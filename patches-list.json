@@ -873,6 +873,38 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Bypasses the PairIP license check so re-signed builds start without its signature, installer and Play redirect checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and \"Get this app from Play\" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex.",
       "default": true,
       "category": null,
@@ -4424,6 +4456,38 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics and Sentry telemetry.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags.",
       "default": true,
       "category": null,
@@ -4918,6 +4982,38 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable auto paywall",
+      "description": "Stops Proxyman's automatic Pro paywall and Black Friday sheet from appearing on foreground.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -7572,6 +7668,38 @@
       "options": []
     },
     {
+      "name": "Hide Pro upsell & billing dialog",
+      "description": "Hides the Proxyman PRO and Manage Subscription rows and suppresses Play Billing error dialogs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ShortPlay tab",
       "description": "Hides the ShortPlay tab from the bottom navigation bar.",
       "default": true,
@@ -7883,6 +8011,38 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide rate prompt",
+      "description": "Removes the \"Enjoy using Proxyman?\" rating row from the More tab.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -10150,6 +10310,38 @@
       "options": []
     },
     {
+      "name": "Proxyman Extra",
+      "description": "Adds a Proxyman Extra entry to the More tab with runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Pure black for OLED screens",
       "description": "Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.",
       "default": false,
@@ -12077,6 +12269,38 @@
       "options": []
     },
     {
+      "name": "Skip onboarding",
+      "description": "Skips the first-launch welcome tour and opens the capture screen directly.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip onboarding tours",
       "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -13176,6 +13400,38 @@
     },
     {
       "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for Proxyman's own and SDK traffic so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.proxyman.proxymanandroid",
+          "name": "Proxyman",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4F46E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.35.0",
+              "versionCodes": {
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
       "description": "Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.",
       "default": false,
       "category": null,
@@ -14024,7 +14280,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks all Pro features and bypasses the PairIP license check.",
+      "description": "Unlocks all Pro features.",
       "default": true,
       "category": null,
       "compatiblePackages": [
