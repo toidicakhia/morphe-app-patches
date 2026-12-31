@@ -137,10 +137,6 @@ public final class ProxymanExtraActivity extends Activity {
         BottomNavBar bottomBar = new BottomNavBar(this);
         bottomBar.setSelectedTab(NAV_SELECTED_TAB);
         bottomBar.setOnTabSelectedListener(name -> {
-            if ("More".equals(name)) {
-                finish();
-                return;
-            }
             ProxymanRuntime.navigateToTab(name);
             finish();
         });

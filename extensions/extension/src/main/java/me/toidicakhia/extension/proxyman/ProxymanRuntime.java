@@ -24,6 +24,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -43,9 +44,12 @@ public final class ProxymanRuntime {
 
     private static volatile WeakReference<Activity> activityRef = NO_ACTIVITY;
     private static volatile Object navController;
+    private static volatile Object tabIndexState;
 
     private static final String ROUTE_PACKAGE =
             "com.proxyman.proxymanandroid.ui.navigation.";
+    /** NavDestination ids are route hash codes and can be negative. */
+    private static final int START_ID_UNRESOLVED = Integer.MIN_VALUE;
 
     private ProxymanRuntime() {}
 
@@ -100,31 +104,62 @@ public final class ProxymanRuntime {
         }
     }
 
+    public static void registerTabIndexState(Object state) {
+        if (state != null) {
+            tabIndexState = state;
+        }
+    }
+
     /**
-     * Selects a bottom navigation tab from the Proxyman Extra screen. Called on
-     * the main thread before the Extra activity finishes, so the main NavHost
-     * controller (registered from its root composable) switches to the route.
+     * Mirrors the stock bottom-bar click handler: update the selected tab index
+     * state (Compose MutableIntState) before navigating so the app's own tab
+     * bookkeeping and pill indicator stay in sync.
+     */
+    private static void updateSelectedTab(int index) {
+        Object state = tabIndexState;
+        if (state == null) {
+            return;
+        }
+        try {
+            Method setter = state.getClass().getMethod("h", int.class);
+            setter.invoke(state, index);
+        } catch (Throwable error) {
+            Log.w("ProxymanExtra", "updateSelectedTab failed", error);
+        }
+    }
+
+    /**
+     * Selects a bottom navigation tab from the Proxyman Extra screen: updates
+     * the app's own selected-tab state and navigates the main NavHost
+     * controller to the tab route with the same NavOptions as a stock bottom
+     * bar click.
      */
     public static void navigateToTab(String tabName) {
         if (tabName == null) {
             return;
         }
         String routeSimpleName;
+        int tabIndex;
         switch (tabName) {
             case "Home":
                 routeSimpleName = "HomeRoute";
+                tabIndex = 0;
                 break;
             case "Pin":
                 routeSimpleName = "PinRoute";
+                tabIndex = 1;
                 break;
             case "Compose":
                 routeSimpleName = "ComposeRoute";
+                tabIndex = 2;
                 break;
             case "Diff":
                 routeSimpleName = "DiffRoute";
+                tabIndex = 3;
                 break;
             case "More":
                 routeSimpleName = "SettingsRoute";
+                tabIndex = 4;
                 break;
             default:
                 return;
@@ -134,30 +169,80 @@ public final class ProxymanRuntime {
             return;
         }
         try {
+            updateSelectedTab(tabIndex);
             ClassLoader loader = controller.getClass().getClassLoader();
             Class<?> routeClass = Class.forName(ROUTE_PACKAGE + routeSimpleName, true, loader);
             Object route = routeClass.getField("INSTANCE").get(null);
             Class<?> function1 = Class.forName("ed.l", true, loader);
             Class<?> yClass = Class.forName("qc.y", true, loader);
             Object y = yClass.getField("a").get(null);
+            final int startDestinationId = resolveStartDestinationId(controller, loader);
             Object callback = java.lang.reflect.Proxy.newProxyInstance(
                     loader,
                     new Class<?>[] { function1 },
                     (proxy, method, args) -> {
                         switch (method.getName()) {
                             case "equals":
-                                return proxy == args[0];
+                                return args[0] == proxy;
                             case "hashCode":
                                 return System.identityHashCode(proxy);
                             case "toString":
                                 return "ProxymanExtraNavigationCallback";
+                            case "invoke":
+                                if (args != null && args.length > 0 && args[0] != null) {
+                                    configureTabNavOptions(args[0], startDestinationId);
+                                }
+                                return y;
                             default:
                                 return y;
                         }
                     });
             Method navigate = controller.getClass().getMethod("j", Object.class, function1);
             navigate.invoke(controller, route, callback);
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            Log.w("ProxymanExtra", "navigateToTab failed", error);
+        }
+    }
+
+    private static int resolveStartDestinationId(Object controller, ClassLoader loader) {
+        try {
+            Method graphGetter = controller.getClass().getMethod("f");
+            Object graph = graphGetter.invoke(controller);
+            if (graph == null) {
+                return START_ID_UNRESOLVED;
+            }
+            Class<?> graphClass = Class.forName("k5.z", true, loader);
+            Class<?> helper = Class.forName("com.google.android.gms.internal.measurement.o5", true, loader);
+            Method startOf = helper.getMethod("q", graphClass);
+            Object start = startOf.invoke(null, graph);
+            if (start == null) {
+                return START_ID_UNRESOLVED;
+            }
+            Field id = start.getClass().getField("f");
+            return id.getInt(start);
+        } catch (Throwable error) {
+            Log.w("ProxymanExtra", "resolveStartDestinationId failed", error);
+            return START_ID_UNRESOLVED;
+        }
+    }
+
+    private static void configureTabNavOptions(Object builder, int startDestinationId) {
+        try {
+            Class<?> builderClass = builder.getClass();
+            if (startDestinationId != START_ID_UNRESOLVED) {
+                builderClass.getMethod("a", int.class).invoke(builder, startDestinationId);
+            }
+            // Same options as the stock bottom bar (va.g1 case 8):
+            // popUpTo(startDestination) with inclusive=false, saveState=true,
+            // launchSingleTop=true and restoreState=true.
+            // NavigateOptionsBuilder fields: b=launchSingleTop, c=restoreState,
+            // d=popUpToId, e=popUpToInclusive, f=saveState.
+            builderClass.getField("e").setBoolean(builder, false);
+            builderClass.getField("f").setBoolean(builder, true);
+            builderClass.getField("b").setBoolean(builder, true);
+            builderClass.getField("c").setBoolean(builder, true);
+        } catch (Throwable error) {
+            Log.w("ProxymanExtra", "configureTabNavOptions failed", error);
         }
     }
 

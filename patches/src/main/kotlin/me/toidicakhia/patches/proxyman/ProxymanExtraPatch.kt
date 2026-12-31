@@ -3,7 +3,12 @@ package me.toidicakhia.patches.proxyman
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.*
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -61,6 +66,37 @@ val proxymanExtraPatch = patch(
         rootComposable.addInstructions(
             navMoveResultIndex + 1,
             "invoke-static {v$navRegister}, $PROXYMAN_RUNTIME->registerNavController(Ljava/lang/Object;)V",
+        )
+
+        // Capture the selected bottom-tab index state (rememberSaveable IntState)
+        // so the Extra screen's bottom bar keeps the app's own tab state in sync.
+        val rootInstructions = rootComposable.instructionList()
+        var tabStateCastIndex = -1
+        for (index in rootInstructions.indices) {
+            val cast = rootInstructions[index] as? Instruction21c ?: continue
+            if (cast.opcode != Opcode.CHECK_CAST) continue
+            val type = cast.reference as? TypeReference ?: continue
+            if (type.toString() != "Le1/f1;") continue
+            var matched = false
+            for (offset in index - 1 downTo maxOf(0, index - 3)) {
+                val reference = (rootInstructions[offset] as? ReferenceInstruction)?.reference as? MethodReference
+                if (reference != null && reference.definingClass == "Lp1/l;" && reference.name == "c") {
+                    matched = true
+                    break
+                }
+            }
+            if (matched) {
+                tabStateCastIndex = index
+                break
+            }
+        }
+        if (tabStateCastIndex < 0) {
+            throw PatchException("${rootComposable.definingClass}->${rootComposable.name}: selected tab state not found")
+        }
+        val tabStateRegister = (rootInstructions[tabStateCastIndex] as Instruction21c).registerA
+        rootComposable.addInstructions(
+            tabStateCastIndex + 1,
+            "invoke-static {v$tabStateRegister}, $PROXYMAN_RUNTIME->registerTabIndexState(Ljava/lang/Object;)V",
         )
 
         // Append the Proxyman Extra row to the More tab main list.
