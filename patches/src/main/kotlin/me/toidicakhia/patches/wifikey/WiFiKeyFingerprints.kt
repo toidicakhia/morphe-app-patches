@@ -645,13 +645,21 @@ val WiFiKeyFairBidStartFingerprint = Fingerprint(
 )
 
 /**
- * SettingsFragment.s(Preference) is the PreferenceFragmentCompat
- * onPreferenceTreeClick override used by the native App Settings screen.
+ * NewAboutFragment.z() builds the More tab's "Common Tools" grid (Browser,
+ * Scan device, Invite, FAQ, App Settings). Pinned by the App Settings tile's
+ * drawable reference so the Extra tile can be appended right after it.
  */
-val WiFiKeySettingsClickFingerprint = Fingerprint(
-    definingClass = "Lcom/lantern/settings/ui/SettingsFragment;",
-    name = "s",
-    parameters = listOf("Landroidx/preference/Preference;"),
-    returnType = "Z",
+val WiFiKeyMoreFragmentDataFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/settings/mine/NewAboutFragment;",
+    name = "z",
+    parameters = emptyList(),
+    returnType = "Ljava/util/ArrayList;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val field = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+            field?.definingClass == "Lcom/lantern/settings/R\$drawable;" &&
+                field.name == "mine_ic_settings"
+        } == true
+    },
 )
