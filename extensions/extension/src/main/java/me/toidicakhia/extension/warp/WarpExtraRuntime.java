@@ -175,7 +175,9 @@ public final class WarpExtraRuntime {
     }
 
     private static void attachSettingsRowInternal(Activity activity) {
-        int anchorId = id(activity, "diagnosticsBtn");
+        // Place the entry right below the Advanced row in the WARP Settings
+        // screen opened from the drawer.
+        int anchorId = id(activity, "moreSettingsBtn");
         if (anchorId == 0) {
             return;
         }
@@ -198,6 +200,11 @@ public final class WarpExtraRuntime {
         }
         View row = LayoutInflater.from(activity).inflate(layoutId, parent, false);
         row.setTag(ROW_TAG);
+        View topSeparator = row.findViewById(id(activity, "rowTopSeparator"));
+        if (topSeparator != null) {
+            // The stock separator below the Advanced row already sits above us.
+            topSeparator.setVisibility(View.GONE);
+        }
         TextView title = row.findViewById(id(activity, "rowTitle"));
         TextView value = row.findViewById(id(activity, "rowValueLong"));
         if (title == null || value == null) {
@@ -220,7 +227,12 @@ public final class WarpExtraRuntime {
             clickTarget.setFocusable(true);
             clickTarget.setOnClickListener(clickListener);
         }
-        int index = parent.indexOfChild(anchor);
+        int index = parent.indexOfChild(anchor) + 1;
+        if (index < parent.getChildCount()
+                && parent.getChildAt(index).getClass() == View.class) {
+            // Skip the separator that follows the Advanced row.
+            index++;
+        }
         parent.addView(row, index);
     }
 

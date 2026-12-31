@@ -83,4 +83,30 @@ class WarpExtraPatchTest {
         assertTrue(source.contains("@style/AppTheme.Settings"))
         assertTrue(source.contains("sensorPortrait"))
     }
+
+    @Test
+    fun `Extra entry sits next to Advanced in WARP Settings`() {
+        val patch = java.io.File(
+            listOf(
+                "patches/src/main/kotlin/me/toidicakhia/patches/cloudflare/warp/WarpExtraPatch.kt",
+                "../patches/src/main/kotlin/me/toidicakhia/patches/cloudflare/warp/WarpExtraPatch.kt",
+            ).first {
+                java.io.File(it).isFile
+            },
+        )
+        val patchSource = patch.readText()
+        assertTrue(patchSource.contains("WarpSettingsActivity"))
+        assertTrue(patchSource.contains("attachSettingsRow"))
+
+        val runtime = java.io.File(
+            listOf(
+                "extensions/extension/src/main/java/me/toidicakhia/extension/warp/WarpExtraRuntime.java",
+                "../extensions/extension/src/main/java/me/toidicakhia/extension/warp/WarpExtraRuntime.java",
+            ).first {
+                java.io.File(it).isFile
+            },
+        )
+        val runtimeSource = runtime.readText()
+        assertTrue(runtimeSource.contains("moreSettingsBtn"))
+    }
 }
