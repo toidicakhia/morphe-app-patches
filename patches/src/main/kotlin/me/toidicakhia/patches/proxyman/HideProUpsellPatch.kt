@@ -8,7 +8,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
 
-private const val LIST_BUILDER = "Ld7/d;"
+private const val LIST_BUILDER = "Lgd/a;"
 
 @Suppress("unused")
 val proxymanHideProUpsellPatch = patch(
@@ -23,7 +23,7 @@ val proxymanHideProUpsellPatch = patch(
     execute {
         // More tab main list: filter out the upsell rows after the row list is built.
         val moreRows = ProxymanMoreRowsFingerprint.match().method
-        val listBuilderIndex = moreRows.requireMethodCall(LIST_BUILDER, "A")
+        val listBuilderIndex = moreRows.requireMethodCall(LIST_BUILDER, "z")
         val moveResultIndex = moreRows.requireMoveResultAfter(listBuilderIndex)
         moreRows.addInstructions(
             moveResultIndex + 1,
@@ -40,7 +40,7 @@ val proxymanHideProUpsellPatch = patch(
         val dialogNewInstanceIndex = instructions.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
                 (instruction as? ReferenceInstruction)?.reference is TypeReference &&
-                ((instruction as ReferenceInstruction).reference as TypeReference).type == "Lya/h4;"
+                ((instruction as ReferenceInstruction).reference as TypeReference).type == "Lya/k4;"
         }
         if (dialogNewInstanceIndex < 0) {
             throw PatchException("Billing error dialog event not found")

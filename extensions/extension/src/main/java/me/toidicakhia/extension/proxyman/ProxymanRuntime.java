@@ -212,8 +212,21 @@ public final class ProxymanRuntime {
                 return START_ID_UNRESOLVED;
             }
             Class<?> graphClass = Class.forName("k5.z", true, loader);
-            Class<?> helper = Class.forName("com.google.android.gms.internal.measurement.o5", true, loader);
-            Method startOf = helper.getMethod("q", graphClass);
+            Method startOf = null;
+            // 1.36 moved the NavGraph start-destination helper from the GMS
+            // measurement package (o5) to d7.d.
+            for (String helperName : new String[] {
+                    "d7.d", "com.google.android.gms.internal.measurement.o5"}) {
+                try {
+                    Class<?> helper = Class.forName(helperName, true, loader);
+                    startOf = helper.getMethod("q", graphClass);
+                    break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (startOf == null) {
+                return START_ID_UNRESOLVED;
+            }
             Object start = startOf.invoke(null, graph);
             if (start == null) {
                 return START_ID_UNRESOLVED;
@@ -232,7 +245,7 @@ public final class ProxymanRuntime {
             if (startDestinationId != START_ID_UNRESOLVED) {
                 builderClass.getMethod("a", int.class).invoke(builder, startDestinationId);
             }
-            // Same options as the stock bottom bar (va.g1 case 8):
+            // Same options as the stock bottom bar (va.l0):
             // popUpTo(startDestination) with inclusive=false, saveState=true,
             // launchSingleTop=true and restoreState=true.
             // NavigateOptionsBuilder fields: b=launchSingleTop, c=restoreState,
@@ -316,22 +329,50 @@ public final class ProxymanRuntime {
             }
             Field iconField = rowClass.getDeclaredField("b");
             Field colorField = rowClass.getDeclaredField("c");
-            Field actionField = rowClass.getDeclaredField("f");
             iconField.setAccessible(true);
             colorField.setAccessible(true);
-            actionField.setAccessible(true);
             Object icon = iconField.get(template);
             long color = colorField.getLong(template);
+            Constructor<?> constructor = null;
+            for (Constructor<?> candidate : rowClass.getDeclaredConstructors()) {
+                Class<?>[] params = candidate.getParameterTypes();
+                if (params.length >= 5
+                        && params[0] == String.class
+                        && params[1] == iconField.getType()
+                        && params[2] == long.class
+                        && params[params.length - 1] == int.class) {
+                    constructor = candidate;
+                    break;
+                }
+            }
+            if (constructor == null) {
+                return rows;
+            }
+            Class<?>[] params = constructor.getParameterTypes();
+            Class<?> actionType = params[params.length - 2];
+            Field actionField = null;
+            for (Field field : rowClass.getDeclaredFields()) {
+                if (field.getType() == actionType) {
+                    actionField = field;
+                    break;
+                }
+            }
+            if (actionField == null) {
+                return rows;
+            }
+            actionField.setAccessible(true);
             Object action = actionField.get(template);
-            Constructor<?> constructor = rowClass.getConstructor(
-                    String.class,
-                    iconField.getType(),
-                    long.class,
-                    String.class,
-                    actionField.getType(),
-                    int.class);
-            Object extraRow = constructor.newInstance(
-                    EXTRA_ROW_TITLE, icon, color, null, action, 24);
+            Object[] args = new Object[params.length];
+            args[0] = EXTRA_ROW_TITLE;
+            args[1] = icon;
+            args[2] = color;
+            for (int i = 3; i < params.length - 1; i++) {
+                args[i] = params[i] == actionType ? action : null;
+            }
+            // 24 is the default-argument mask used by the stock More rows
+            // (1.35: enabled=true; 1.36: status=null).
+            args[params.length - 1] = 24;
+            Object extraRow = constructor.newInstance(args);
             List<Object> result = new ArrayList<>(rows.size() + 1);
             result.addAll(rows);
             result.add(extraRow);
