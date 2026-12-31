@@ -159,19 +159,10 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 ### TDTU Student
 
-`tdtu.edu.vn.apptdtsinhvien` · 2.0.21 · 11 cases
+`tdtu.edu.vn.apptdtsinhvien` · 2.0.21 · 2 cases
 
-- [ ] **Disable activity telemetry** — Blocks client usage telemetry uploads (ActivityLog/WriteLog) inside libapp.so. Requires a merged APK or arm64-v8a split containing libapp.so.
-- [ ] **Disable Impeller renderer** — Forces Flutter to use the Skia rendering backend instead of Impeller Vulkan/GLES to avoid GPU glitches or jank on affected devices.
-- [ ] **Disable in-app update prompts** — Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version.
-- [ ] **Disable Play Store auto-updates** — Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app.
-- [ ] **Fix notification channels** — Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.
-- [ ] **Home screen schedule widgets** — Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch.
-- [ ] **Keep screen awake** — Keeps the device screen awake while viewing TDTU Student (useful for schedules, exam rooms, and PDFs) via FLAG_KEEP_SCREEN_ON.
-- [ ] **Material 3 Expressive UI** — Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.
-- [ ] **Patches settings menu** — Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.
-- [ ] **Remove dead permissions and harden privacy** — Strips unused location/phone permissions and FlutterLocationService, disables dead LocationPlugin registration, caps READ_EXTERNAL_STORAGE at SDK 32, disables cloud backup, enforces HTTPS network security config, and cleans up verified unused assets.
-- [ ] **Unlock screen rotation and multi-window** — Unlocks landscape/auto-rotation and split-screen/freeform multi-window mode for TDTU Student by updating AndroidManifest.xml and making MainActivity.setRequestedOrientation a no-op.
+- [ ] **Home screen schedule widgets** — Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch. **BLOCKED (guest mode only renders a login prompt; no TDTU student account to verify schedule/exam data, per-widget settings, or live preview):** 5 widget providers (Agenda/Month/Today/Week/Countdown) are registered in the patched manifest and "TDTU Agenda" was pinned from TDTU Patches → "Thêm widget" onto the emulator-5570 launcher (dumpsys appwidget bound widget id=2, provider `TdtuWidgetProvider$Agenda`), where it renders "Đăng nhập TDTU Student để xem lịch"; live schedule content requires TDTU login.
+- [ ] **Material 3 Expressive UI** — Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI. **BLOCKED (live schedule hero and barcode/QR Student ID wallet pass require a TDTU student login, so only the guest M3E shell and settings could be verified):** the patched build cold-starts into M3E UI in guest mode with floating pill nav, FAB menu, expressive hero card "Khách tham quan"/"Đang ở chế độ khách", palette picker (TDTU Expressive selected, Dynamic You, Xanh thảo mộc, Tím hoàng hôn), Hệ thống/Tối/Sáng theme, Tiếng Việt/English, Chuyển động Expressive toggle, and a one-tap switch to Classic Flutter UI plus an in-app M3E chip to return; Student ID pass and live schedule data could not be verified without TDTU credentials.
 
 ### TeraBox
 
