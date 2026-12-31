@@ -98,7 +98,7 @@
 
 ## <img src="../.github/assets/apps/com.gnavigation.mobile.png" alt="" width="24" height="24"> G Navigation (com.gnavigation.mobile)
 
-**Supported versions:** `3.2`
+**Supported versions:** `3.3`
 
 | Patch | Details |
 |---|---|

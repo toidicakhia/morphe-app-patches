@@ -439,9 +439,14 @@ object Constants {
         ),
     )
 
-    // G Navigation 3.2 (version code 2227), distributed as an XAPK bundle from
-    // APKPure with a base APK plus arm64-v8a, fr and mdpi splits (Android 12L+).
-    // Signing certificate is unchanged.
+    // G Navigation 3.3 (version code 2236), distributed as an XAPK bundle with a
+    // base APK plus arm64-v8a, locale and xxhdpi splits. APKPure publishes a
+    // minSdk 29 XAPK (base APK SHA-256
+    // 938c1d26522ff02285c3109eeee72b47c00836639a88b846940be71ad299c4a0) and
+    // Google Play ships a minSdk 32 variant of the same build (base APK SHA-256
+    // a4dbc3f8fcf7689eab5b82e252240db9b6f9b194e9db3a6c88db296a18e58093); the
+    // dex and resource files are byte-identical. minSdk is pinned to the 29
+    // floor published by APKPure. Signing certificate is unchanged.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
         packageName = GNAV_PACKAGE_NAME,
@@ -453,9 +458,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.2",
-                versionCode = 2227,
-                minSdk = 32,
+                version = "3.3",
+                versionCode = 2236,
+                minSdk = 29,
             ),
         ),
     )

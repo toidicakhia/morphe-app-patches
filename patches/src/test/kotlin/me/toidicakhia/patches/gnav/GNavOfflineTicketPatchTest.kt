@@ -25,10 +25,10 @@ class GNavOfflineTicketPatchTest {
         )
         return MutableMethod(
             ImmutableMethod(
-                "Lku5;",
+                "Lyv5;",
                 "a",
                 listOf(ImmutableMethodParameter("Ljava/lang/String;", emptySet(), null)),
-                "Lgu5;",
+                "Ltv5;",
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 emptySet(),
                 emptySet(),
@@ -38,19 +38,20 @@ class GNavOfflineTicketPatchTest {
     }
 
     @Test
-    fun `offline ticket bypass returns a local du5 ticket`() {
+    fun `offline ticket bypass returns a local success ticket implementation`() {
         val method = mutableMethod(6)
-        assertEquals(1, injectOfflineTicketBypass(method))
+        assertEquals(1, injectOfflineTicketBypass(method, "Lqv5;"))
         val references = method.implementation!!.instructions.mapNotNull { insn ->
             (insn as? ReferenceInstruction)?.reference?.toString()
         }
-        assertTrue(references.any { it.contains("Ldu5;") }, "Expected du5 ticket construction")
+        assertTrue(references.any { it.contains("Lqv5;-><init>(Ljava/lang/String;)V") },
+            "Expected qv5 ticket construction")
         assertTrue(method.implementation!!.instructions.any { it.opcode == Opcode.RETURN_OBJECT })
     }
 
     @Test
     fun `offline ticket bypass rejects too small register layouts`() {
         val method = mutableMethod(1)
-        assertFailsWith<PatchException> { injectOfflineTicketBypass(method) }
+        assertFailsWith<PatchException> { injectOfflineTicketBypass(method, "Lqv5;") }
     }
 }

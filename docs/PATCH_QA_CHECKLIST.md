@@ -49,7 +49,7 @@ Patch sources at `bfea02d` — 402 patches, 401 app/patch cases across 25 apps: 
 
 ### G Navigation
 
-`com.gnavigation.mobile` · 3.2 · 11 cases
+`com.gnavigation.mobile` · 3.3 · 11 cases
 
 - [ ] **Bypass PairIP** — Disables PairIP license verification and the "Get this app from Play" dialog so re-signed builds start without Google Play checks.
 - [ ] **De-Googled Maps support** — Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.
