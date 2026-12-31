@@ -457,15 +457,13 @@ object Constants {
         ),
     )
 
-    // NCT 8.5.05 (version code 298), distributed as an XAPK bundle from APKPure
+    // NCT 8.5.06 (version code 299), distributed as an XAPK bundle from APKPure
     // (https://apkpure.com/vn/nct-nhaccuatui-nghe-mp3/ht.nct/download) with a
-    // base APK plus arm64-v8a and mdpi splits (Android 12L+, API 32). Google
-    // Play also serves an armeabi-v7a base APK for Android 7.0+ (API 24); both
-    // bases ship byte-identical DEX files. All fingerprints were verified
-    // against both builds (Play armeabi-v7a base APK SHA-256
-    // 88a7e4f67fd3976b609a27b7dee62a0bc05a05d383f49813d83e9ebd554687fb; APKPure
-    // XAPK arm64-v8a base APK SHA-256
-    // 49b628266198518853db92085e1735faa3f795618f94e9535665dda9cbe67584).
+    // base APK plus arm64-v8a and xxhdpi splits (Android 10+, API 29). All
+    // fingerprints were verified against this build (APKPure XAPK arm64-v8a
+    // base APK SHA-256
+    // cb1688f16ce39eb8bf9ac38f995a8d8c1eb2453dfca5a324994440a080ef4bf7; XAPK
+    // SHA-256 d29b1cc31d61b774877288ae195cfb5697cda731a38644049b675b86c5add96c).
     val HTNCT_COMPATIBILITY = Compatibility(
         name = "NCT",
         packageName = "ht.nct",
@@ -476,9 +474,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.5.05",
-                versionCode = 298,
-                minSdk = 24,
+                version = "8.5.06",
+                versionCode = 299,
+                minSdk = 29,
             ),
         ),
     )
