@@ -68,4 +68,19 @@ class WarpExtraPatchTest {
         assertTrue(source.contains("if-eqz v0, :" + "\$label"))
         assertTrue(source.contains("return-void"))
     }
+
+    @Test
+    fun `Extra activity uses the host settings theme`() {
+        val patch = java.io.File(
+            listOf(
+                "patches/src/main/kotlin/me/toidicakhia/patches/cloudflare/warp/WarpExtraPatch.kt",
+                "../patches/src/main/kotlin/me/toidicakhia/patches/cloudflare/warp/WarpExtraPatch.kt",
+            ).first {
+                java.io.File(it).isFile
+            },
+        )
+        val source = patch.readText()
+        assertTrue(source.contains("@style/AppTheme.Settings"))
+        assertTrue(source.contains("sensorPortrait"))
+    }
 }

@@ -27,7 +27,9 @@ private fun addExtraActivity(document: Document) {
     val activity = document.createElement("activity").apply {
         setAttributeNS(ANDROID_NS, "android:name", EXTRA_ACTIVITY_CLASS)
         setAttributeNS(ANDROID_NS, "android:exported", "false")
-        setAttributeNS(ANDROID_NS, "android:theme", "@android:style/Theme.Material.Light.NoActionBar")
+        setAttributeNS(ANDROID_NS, "android:label", "1.1.1.1 Extra")
+        setAttributeNS(ANDROID_NS, "android:screenOrientation", "sensorPortrait")
+        setAttributeNS(ANDROID_NS, "android:theme", "@style/AppTheme.Settings")
     }
     application.appendChild(activity)
 }
