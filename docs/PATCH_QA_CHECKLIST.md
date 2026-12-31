@@ -281,7 +281,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 ### Proxyman
 
-`com.proxyman.proxymanandroid` · 1.35.0 · 9 cases
+`com.proxyman.proxymanandroid` · 1.36.0 · 9 cases
 
 - [x] **Bypass PairIP** — Bypasses the PairIP license check so re-signed builds start without its signature, installer and Play redirect checks. **PASS:** Play 1.35.0 (76) base+arm64 splits patched with Bypass PairIP only (bundle 1.16.4, working tree on dev ca4629d), re-signed and installed on AVD tv360-using (emulator-5558, Android 16, x86_64): cold start shows the first-launch Welcome tour with no PairIP/Play license exit; after Skip, More shows Go Pro and tapping it shows the Billing Unavailable dialog (free state), so Unlock Pro is not pulled in by this patch.
 - [x] **Disable analytics / telemetry** — Disables Firebase Analytics, Crashlytics and Sentry telemetry. **PASS:** Bypass PairIP + Disable analytics / telemetry build: manifest metadata firebase_data_collection_default_enabled / firebase_analytics_collection_enabled / firebase_crashlytics_collection_enabled / google_analytics_adid_collection_enabled set to false and FirebaseInitProvider, SentryInitProvider, SentryPerformanceProvider removed from AndroidManifest.xml; fresh launch 15 s logcat has no FirebaseCrashlytics / TRuntime / firebaselogging / Sentry lines and shared_prefs only contains app_settings_prefs.xml (no com.google.android.gms.measurement.prefs.xml or com.google.firebase.crashlytics.xml). Toggling the Extra switch off restores FirebaseCrashlytics initialization and creates both telemetry pref files.

@@ -43,7 +43,7 @@ This bundle currently contains **395 patches** across **25 apps**. Only the **ex
 | 7 | **[Locket Widget](docs/PATCHES.md#locket-widget-comlocketlocket)** | `150` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](docs/PATCHES.md#nct-htnct)** | `7` | `8.5.05` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](docs/PATCHES.md#netmonster-czmroczisnetmonster)** | `4` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
-| 10 | **[Proxyman](docs/PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.35.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
+| 10 | **[Proxyman](docs/PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.36.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 11 | **[QuickEdit Text Editor](docs/PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `4` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
 | 12 | **[Scientific Calculator 991+](docs/PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `9` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 13 | **[Shopee PH](docs/PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |

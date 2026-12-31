@@ -333,7 +333,7 @@
 
 ## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" width="24" height="24"> Proxyman (com.proxyman.proxymanandroid)
 
-**Supported versions:** `1.35.0`
+**Supported versions:** `1.36.0`
 
 | Patch | Details |
 |---|---|

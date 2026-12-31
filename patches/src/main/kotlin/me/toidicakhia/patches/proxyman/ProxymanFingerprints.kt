@@ -36,7 +36,7 @@ internal object ProxymanSettingsPrefsFingerprint : Fingerprint(
 )
 
 internal object ProxymanAnalyticsToggleFingerprint : Fingerprint(
-    definingClass = "Lsa/c7;",
+    definingClass = "Lsa/o7;",
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
@@ -72,15 +72,15 @@ internal object ProxymanRootComposableFingerprint : Fingerprint(
 )
 
 internal object ProxymanMoreRowsFingerprint : Fingerprint(
-    definingClass = "Lya/m2;",
-    name = "c",
-    parameters = List(18) { "Led/a;" } + listOf("Lya/a5;", "Lya/w1;", "Le1/s;", "I", "I"),
+    definingClass = "Lya/w1;",
+    name = "l",
+    parameters = List(19) { "Led/a;" } + listOf("Lya/f5;", "Lya/a2;", "Le1/s;", "I"),
     returnType = "V",
     strings = listOf("Proxyman PRO", "Manage Subscription", "Certificates"),
 )
 
 internal object ProxymanRateRowsFingerprint : Fingerprint(
-    definingClass = "Lya/y1;",
+    definingClass = "Lya/c2;",
     name = "<clinit>",
     parameters = emptyList(),
     returnType = "V",
@@ -88,7 +88,7 @@ internal object ProxymanRateRowsFingerprint : Fingerprint(
 )
 
 internal object ProxymanMoreRowClickFingerprint : Fingerprint(
-    definingClass = "Lya/q4;",
+    definingClass = "Lya/u4;",
     name = "invoke",
     parameters = emptyList(),
     returnType = "Ljava/lang/Object;",

@@ -43,7 +43,7 @@ Bộ patch này hiện có **395 bản vá** cho **25 ứng dụng**. Lưu ý l�
 | 7 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `150` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 8 | **[NCT](PATCHES.md#nct-htnct)** | `7` | `8.5.05` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `4` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
-| 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.35.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
+| 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.36.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `4` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
 | 12 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `9` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 13 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |

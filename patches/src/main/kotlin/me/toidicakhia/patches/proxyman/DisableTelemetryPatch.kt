@@ -78,7 +78,7 @@ val proxymanDisableTelemetryPatch = patch(
         analyticsToggle.replaceInstruction(toggleSentryIndex, SENTRY_TOGGLE_INIT_CALL)
 
         // Fresh installs default both app switches to off; v3 is the false
-        // register in ha.c.<init> at that point.
+        // register and v4 the key register in ha.c.<init> at that point.
         val preferences = ProxymanSettingsPrefsFingerprint.match().method
         for (key in listOf("analytics_enabled", "crash_report_enabled")) {
             val stringIndex = preferences.indexOfStringConstant(key)
@@ -95,7 +95,7 @@ val proxymanDisableTelemetryPatch = patch(
             }
             preferences.replaceInstruction(
                 getBooleanIndex,
-                "invoke-interface {v2, v6, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z",
+                "invoke-interface {v2, v4, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z",
             )
         }
     }

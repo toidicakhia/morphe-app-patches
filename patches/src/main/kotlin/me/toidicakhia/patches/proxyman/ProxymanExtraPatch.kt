@@ -60,7 +60,7 @@ val proxymanExtraPatch = patch(
         // Expose the app's NavHostController so the Extra screen's bottom
         // navigation bar can switch tabs before closing itself.
         val rootComposable = ProxymanRootComposableFingerprint.match().method
-        val navHostIndex = rootComposable.requireMethodCall("Lt9/e0;", "q0")
+        val navHostIndex = rootComposable.requireMethodCall("La/a;", "g0")
         val navMoveResultIndex = rootComposable.requireMoveResultAfter(navHostIndex)
         val navRegister = rootComposable.getInstruction<OneRegisterInstruction>(navMoveResultIndex).registerA
         rootComposable.addInstructions(
@@ -80,7 +80,7 @@ val proxymanExtraPatch = patch(
             var matched = false
             for (offset in index - 1 downTo maxOf(0, index - 3)) {
                 val reference = (rootInstructions[offset] as? ReferenceInstruction)?.reference as? MethodReference
-                if (reference != null && reference.definingClass == "Lp1/l;" && reference.name == "c") {
+                if (reference != null && reference.definingClass == "Lp1/k;" && reference.name == "c") {
                     matched = true
                     break
                 }
@@ -101,7 +101,7 @@ val proxymanExtraPatch = patch(
 
         // Append the Proxyman Extra row to the More tab main list.
         val moreRows = ProxymanMoreRowsFingerprint.match().method
-        val listBuilderIndex = moreRows.requireMethodCall("Ld7/d;", "A")
+        val listBuilderIndex = moreRows.requireMethodCall("Lgd/a;", "z")
         val moveResultIndex = moreRows.requireMoveResultAfter(listBuilderIndex)
         moreRows.addInstructions(
             moveResultIndex + 1,
