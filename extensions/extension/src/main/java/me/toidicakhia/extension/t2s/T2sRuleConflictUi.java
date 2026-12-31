@@ -1,11 +1,8 @@
 package me.toidicakhia.extension.t2s;
 
-import android.app.Activity;
-import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.widget.Toast;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -18,119 +15,21 @@ import java.util.concurrent.Executors;
  * In-app UI hooks for the T2S "Fix text rule conflicts" patch.
  *
  * <p>All T2S classes are accessed through reflection so this extension stays
- * free of compile-time references to the obfuscated app classes:</p>
- *
- * <ul>
- *   <li>{@link #reportUiConflicts(Object)} is called from the Speaking text
- *       process list lambda and shows a one-time toast when the enabled custom
- *       rules contain conflicts;</li>
- *   <li>{@link #previewInEdit(Object, String)} is called from the rule edit
- *       test action and writes a preview report (original text, matches,
- *       detected conflicts, final text) into the screen's test result area;
- *       it previews the saved rules plus the rule currently being edited.</li>
- * </ul>
+ * free of compile-time references to the obfuscated app classes. The only UI
+ * hook is {@link #previewInEdit(Object, String)}: it is called from the rule
+ * edit test action and writes a preview report (original text, matches,
+ * detected conflicts, final text) into the screen's test result area; it
+ * previews the saved rules plus the rule currently being edited. No popup or
+ * toast is shown when rules are added, imported, or listed.</p>
  */
 public final class T2sRuleConflictUi {
 
     private static final String TAG = "T2sRuleConflictUi";
-    private static final int MAX_TOAST_CHARS = 320;
 
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    private static volatile Context appContext;
-    private static volatile Object lastConflictList;
-    private static volatile String lastConflictMessage;
-
     private T2sRuleConflictUi() {
-    }
-
-    /** Called from TextProcessSettingsActivity.onCreate. */
-    public static void onActivityCreate(Activity activity) {
-        if (activity != null) {
-            appContext = activity.getApplicationContext();
-        }
-        lastConflictList = null;
-        lastConflictMessage = null;
-    }
-
-    /**
-     * Called at the start of rw5.M (Speaking text process list lambda) with
-     * the lambda instance; reads its custom-rule LiveData and reports static
-     * conflicts once per list instance.
-     */
-    public static void reportUiConflicts(Object lambda) {
-        try {
-            if (lambda == null) {
-                return;
-            }
-            Field listLiveField = findField(lambda.getClass(), "I");
-            if (listLiveField == null) {
-                return;
-            }
-            Object liveData = listLiveField.get(lambda);
-            if (liveData == null) {
-                return;
-            }
-            Object value = callMethod(liveData, "getValue", 0, new Object[0]);
-            if (!(value instanceof List<?>)) {
-                return;
-            }
-            final List<?> list = (List<?>) value;
-            if (list == lastConflictList) {
-                return;
-            }
-            lastConflictList = list;
-            WORKER.execute(new Runnable() {
-                @Override
-                public void run() {
-                    showConflicts(list);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void showConflicts(List<?> list) {
-        try {
-            List<T2sRuleEngine.RuleSpec> specs = T2sRuleEngine.specsFromRuleObjects(list);
-            List<String> conflicts = T2sRuleEngine.detectConflicts(specs);
-            if (conflicts.isEmpty()) {
-                lastConflictMessage = null;
-                return;
-            }
-            StringBuilder message = new StringBuilder("T2S rule conflicts: ");
-            int shown = Math.min(2, conflicts.size());
-            for (int i = 0; i < shown; i++) {
-                if (i > 0) {
-                    message.append("; ");
-                }
-                message.append(conflicts.get(i));
-            }
-            if (conflicts.size() > shown) {
-                message.append("; +").append(conflicts.size() - shown).append(" more");
-            }
-            message.append(". Open a rule and tap Test to preview.");
-            final String text = message.length() > MAX_TOAST_CHARS
-                    ? message.substring(0, MAX_TOAST_CHARS - 3) + "..." : message.toString();
-            if (text.equals(lastConflictMessage)) {
-                return;
-            }
-            lastConflictMessage = text;
-            final Context context = appContext;
-            if (context != null) {
-                MAIN.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            Toast.makeText(context, text, Toast.LENGTH_LONG).show();
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                });
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
     /**
