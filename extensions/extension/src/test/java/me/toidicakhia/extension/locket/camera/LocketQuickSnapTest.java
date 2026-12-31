@@ -50,7 +50,7 @@ class LocketQuickSnapTest {
 
     enum VideoPhase { NONE, STARTING }
 
-    enum Stage { PREPARED, UPLOADING, MEDIA_UPLOADED, PUBLISHING, PUBLISHED, RETRY_WAIT, PAUSED_AUTH, FAILED }
+    enum Stage { PREPARED, UPLOADING, MEDIA_UPLOADED, PUBLISHING, PUBLISHED, RETRY_WAIT, PAUSED_AUTH, REJECTED, OUTCOME_UNKNOWN, FAILED }
 
     static final class Draft {
         final UUID a = UUID.randomUUID();
@@ -205,11 +205,19 @@ class LocketQuickSnapTest {
 
     static final class QueuedUpload {
         final String a;
-        final Stage m;
+        Stage m;
+        final boolean H;
+        final int r;
 
         QueuedUpload(String a, Stage m) {
+            this(a, m, false, 0);
+        }
+
+        QueuedUpload(String a, Stage m, boolean maybePublished, int attempts) {
             this.a = a;
             this.m = m;
+            this.H = maybePublished;
+            this.r = attempts;
         }
     }
 
@@ -424,6 +432,45 @@ class LocketQuickSnapTest {
         assertTrue(text.contains("Upload dcebb1ef MEDIA_UPLOADED -> PUBLISHING"), text);
         assertTrue(text.contains("Upload dcebb1ef PUBLISHING -> PAUSED_AUTH"), text);
         assertTrue(text.contains("Upload dcebb1ef failed at PAUSED_AUTH"), text);
+    }
+
+    @Test
+    void pausesRetryWaitUploadsAfterTheAutomaticAttemptBudget() {
+        assertSame(Stage.RETRY_WAIT, LocketUploadStage.limitRetries(Stage.RETRY_WAIT,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS - 1));
+        assertSame(Stage.PAUSED_AUTH, LocketUploadStage.limitRetries(Stage.RETRY_WAIT,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS));
+        assertSame(Stage.PAUSED_AUTH, LocketUploadStage.limitRetriesFromConstructor(
+                Stage.RETRY_WAIT, Stage.UPLOADING, null, null, null,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS));
+        assertSame(Stage.UPLOADING, LocketUploadStage.limitRetries(Stage.UPLOADING, 99));
+        assertSame(Stage.PUBLISHED, LocketUploadStage.limitRetries(Stage.PUBLISHED, 99));
+        assertSame(Stage.RETRY_WAIT, LocketUploadStage.limitRetries(Stage.OUTCOME_UNKNOWN, 1));
+        assertSame(Stage.PAUSED_AUTH, LocketUploadStage.limitRetries(
+                Stage.OUTCOME_UNKNOWN, LocketUploadStage.MAX_AUTO_ATTEMPTS));
+    }
+
+    @Test
+    void recoveryNormalizesLegacyOutcomeUnknownUploads() {
+        String draftId = "6c7d8e9f-0011-4222-8333-444455556666";
+        QueuedUpload legacy = new QueuedUpload(draftId, Stage.OUTCOME_UNKNOWN, false, 2);
+        assertSame(legacy, LocketUploadStage.normalizeRecoveredUpload(legacy));
+        assertSame(Stage.RETRY_WAIT, legacy.m);
+        QueuedUpload exhausted = new QueuedUpload(draftId, Stage.OUTCOME_UNKNOWN, false,
+                LocketUploadStage.MAX_AUTO_ATTEMPTS);
+        LocketUploadStage.normalizeRecoveredUpload(exhausted);
+        assertSame(Stage.PAUSED_AUTH, exhausted.m);
+    }
+
+    @Test
+    void startupRecoveryPausesExhaustedUploadsButKeepsMaybePublishedBehaviour() {
+        String draftId = "5b6c7d8e-9f00-4111-8222-333344445555";
+        assertFalse(LocketUploadStage.shouldPauseRecovery(
+                new QueuedUpload(draftId, Stage.UPLOADING, false, LocketUploadStage.MAX_AUTO_ATTEMPTS - 1)));
+        assertTrue(LocketUploadStage.shouldPauseRecovery(
+                new QueuedUpload(draftId, Stage.UPLOADING, false, LocketUploadStage.MAX_AUTO_ATTEMPTS)));
+        assertTrue(LocketUploadStage.shouldPauseRecovery(
+                new QueuedUpload(draftId, Stage.RETRY_WAIT, true, 1)));
     }
 
     @Test

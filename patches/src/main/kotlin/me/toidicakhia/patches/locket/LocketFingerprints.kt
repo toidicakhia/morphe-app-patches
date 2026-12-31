@@ -1656,6 +1656,13 @@ internal object LocketFriendRowFingerprint : Fingerprint(definingClass = "Li12;"
     parameters = listOf("Lgd6;", "Z", "Ldc3;", "Ljava/lang/String;", "Lcpf;", "La5a;", "F", "F", "J", "Z",
         "Ldc3;", "Lso6;", "I", "I"), returnType = "V")
 
+/** Startup outbox recovery lambda; decides which queued uploads are resumed on launch. */
+internal object LocketOutboxRecoveryFingerprint : Fingerprint(
+    definingClass = "Lwod;", name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"), returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
 /** Full constructor of the queued upload: (6 strings, J, recipients, selfOnly, sentToAll, ...). */
 internal object LocketQueuedUploadInitFingerprint : Fingerprint(definingClass = "Ly3e;", name = "<init>",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
