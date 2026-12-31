@@ -740,7 +740,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -765,7 +765,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3572,7 +3572,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3597,7 +3597,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -3666,6 +3666,65 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Scientific Calculator 991+, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4081,6 +4140,65 @@
     },
     {
       "name": "Disable ad SDK components",
+      "description": "Removes AppLovin, Google Ads, InMobi, Vungle and Fyber/FairBid manifest components and metadata, and stops their runtime startup: AppLovin is never initialized and the AdMob setters the app calls on launch become no-ops.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ad SDK components",
       "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime, and makes the app's ad request engines fail fast instead of crashing on the unstarted SDKs.",
       "default": true,
       "category": null,
@@ -4172,6 +4290,65 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics, Sessions and Google Analytics collection, removes the AppMeasurement upload services and drops every queued Firebase Analytics event before it reaches the measurement SDK. Remote Config, Firebase Auth and Firestore stay available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -5045,6 +5222,65 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rate app prompt",
+      "description": "Stops the RateThisApp prompt from appearing on launch and makes the \"Rate the app\" drawer action a no-op; no RateThisApp preferences are written.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -7588,6 +7824,65 @@
               },
               "isExperimental": false,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide rate and feedback rows",
+      "description": "Hides the \"Rate the app\" and \"Feedback\" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -10288,6 +10583,65 @@
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13603,7 +13957,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -13628,7 +13982,7 @@
                 "X86": 20261229
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": 29,
               "description": null
             }
           ]
