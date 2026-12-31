@@ -20,13 +20,14 @@
 
 package me.toidicakhia.extension.locket.camera;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 @SuppressWarnings("unused")
 public final class LocketCameraSettings {
@@ -39,14 +40,13 @@ public final class LocketCameraSettings {
         }
         try {
             Class<?> type = settings.getClass();
-            List<Field> fields = new ArrayList<>();
-            for (Field field : type.getDeclaredFields()) {
-                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    field.setAccessible(true);
+            List<ReflectField> fields = new ArrayList<>();
+            for (ReflectField field : Reflect.declaredFields(type)) {
+                if (!field.isSynthetic() && !field.isStatic()) {
                     fields.add(field);
                 }
             }
-            fields.sort(Comparator.comparing(Field::getName));
+            fields.sort(Comparator.comparing(ReflectField::getName));
             if (fields.size() != 13) {
                 return settings;
             }
@@ -118,8 +118,7 @@ public final class LocketCameraSettings {
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
             }
-            Constructor<?> constructor = type.getConstructor(paramTypes);
-            constructor.setAccessible(true);
+            ReflectConstructor constructor = Reflect.constructor(type, paramTypes);
             return constructor.newInstance(values);
         } catch (Throwable ignored) {
             return settings;
@@ -128,7 +127,7 @@ public final class LocketCameraSettings {
 
     private static Object enumConstant(Object current, int ordinal) {
         try {
-            Object[] constants = current.getClass().getEnumConstants();
+            Object[] constants = Reflect.enumConstants(current.getClass());
             if (constants == null || ordinal < 0 || ordinal >= constants.length) {
                 return null;
             }
@@ -140,14 +139,12 @@ public final class LocketCameraSettings {
 
     private static Object findResolution(Class<?> type, int width, int height) {
         try {
-            Object[] constants = type.getEnumConstants();
+            Object[] constants = Reflect.enumConstants(type);
             if (constants == null) {
                 return null;
             }
-            Field a = type.getDeclaredField("a");
-            Field b = type.getDeclaredField("b");
-            a.setAccessible(true);
-            b.setAccessible(true);
+            ReflectField a = Reflect.declaredField(type, "a");
+            ReflectField b = Reflect.declaredField(type, "b");
             for (Object candidate : constants) {
                 // l62 stores the sides as char and short; getInt widens both.
                 if (a.getInt(candidate) == width && b.getInt(candidate) == height) {

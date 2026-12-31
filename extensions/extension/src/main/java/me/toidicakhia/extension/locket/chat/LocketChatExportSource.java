@@ -4,7 +4,6 @@
  */
 package me.toidicakhia.extension.locket.chat;
 
-import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import kotlin.jvm.functions.Function0;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /** Adapter for the direct and group conversation models in Locket 2.6.2 (688). */
 final class LocketChatExportSource {
@@ -31,10 +32,10 @@ final class LocketChatExportSource {
         this.vm = vm;
         this.group = group;
         // The same callbacks used by the stock conversation list's load-more trigger.
-        Class<?> callback = Class.forName(group ? "e87" : "wl1", false, vm.getClass().getClassLoader());
+        Class<?> callback = Reflect.findClass(group ? "e87" : "wl1", vm.getClass().getClassLoader());
         loadOlder = (Function0<?>) (group
-                ? callback.getConstructor(vm.getClass(), byte.class).newInstance(vm, (byte) 2)
-                : callback.getConstructor(Object.class, byte.class).newInstance(vm, (byte) 17));
+                ? Reflect.constructor(callback, vm.getClass(), byte.class).newInstance(vm, (byte) 2)
+                : Reflect.constructor(callback, Object.class, byte.class).newInstance(vm, (byte) 17));
     }
 
     static void rememberGroupPage(Object state, Object row) throws ReflectiveOperationException {
@@ -132,15 +133,15 @@ final class LocketChatExportSource {
     }
 
     private static Object flowValue(Object flow) throws ReflectiveOperationException {
-        return flow.getClass().getMethod("getValue").invoke(flow);
+        return Reflect.method(flow.getClass(), "getValue").invoke(flow);
     }
 
     private static boolean jobActive(Object job) throws ReflectiveOperationException {
-        return job != null && (Boolean) job.getClass().getMethod("isActive").invoke(job);
+        return job != null && (Boolean) Reflect.method(job.getClass(), "isActive").invoke(job);
     }
 
     private static Object field(Object model, String name) throws ReflectiveOperationException {
-        Field field = model.getClass().getField(name);
+        ReflectField field = Reflect.field(model.getClass(), name);
         return field.get(model);
     }
 

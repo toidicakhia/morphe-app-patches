@@ -41,12 +41,6 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -57,6 +51,11 @@ import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Live Ghost Mode controller for Locket moments and chats.
@@ -114,7 +113,7 @@ public final class LocketGhostMode {
     private static final Clock SYSTEM_CLOCK = System::currentTimeMillis;
 
     private static final MomentViewInvoker DEFAULT_MOMENT_INVOKER = (historyVm, momentId) -> {
-        Method m = resolveHistoryMarkViewedMethod(historyVm.getClass());
+        ReflectMethod m = Reflect.findMethod(historyVm.getClass(), "w", String.class);
         if (m == null) {
             throw new NoSuchMethodException("Lxe.w(String) not found on " + historyVm.getClass().getName());
         }
@@ -125,23 +124,25 @@ public final class LocketGhostMode {
         ClassLoader cl = chatVm.getClass().getClassLoader();
         Class<?> vmClass = chatVm.getClass();
         Class<?> vmSuper = vmClass.getSuperclass();
-        Class<?> wjgClass = loadClass(cl, "jmg", vmSuper);
-        Class<?> vy3Class = Class.forName("lz3", false, cl);
-        Method scopeMethod = vy3Class.getMethod("W", wjgClass);
-        Object scope = scopeMethod.invoke(null, chatVm);
+        Class<?> wjgClass = Reflect.findClassOr("jmg", cl, vmSuper);
+        Class<?> vy3Class = Reflect.loadClass("lz3", cl, false);
+        ReflectMethod scopeMethod = Reflect.method(vy3Class, "W", wjgClass);
+        Object scope = scopeMethod.invokeStatic(chatVm);
 
-        Class<?> m77Class = Class.forName("y77", false, cl);
-        Class<?> pl3Class = Class.forName("em3", false, cl);
-        Constructor<?> taskCtor = m77Class.getConstructor(vmClass, long.class, pl3Class, byte.class);
+        Class<?> m77Class = Reflect.loadClass("y77", cl, false);
+        Class<?> pl3Class = Reflect.loadClass("em3", cl, false);
+        ReflectConstructor taskCtor =
+                Reflect.constructor(m77Class, vmClass, long.class, pl3Class, byte.class);
         Object task = taskCtor.newInstance(chatVm, timestamp, null, (byte) 0);
 
-        Class<?> kodClass = Class.forName("kod", false, cl);
-        Class<?> po3Class = Class.forName("ep3", false, cl);
-        Class<?> ctxClass = Class.forName("kotlin.coroutines.CoroutineContext", false, cl);
-        Class<?> so3Class = Class.forName("hp3", false, cl);
-        Class<?> fn2Class = Class.forName("kotlin.jvm.functions.Function2", false, cl);
-        Method launchMethod = kodClass.getMethod("L", po3Class, ctxClass, so3Class, fn2Class, int.class);
-        launchMethod.invoke(null, scope, null, null, task, 3);
+        Class<?> kodClass = Reflect.loadClass("kod", cl, false);
+        Class<?> po3Class = Reflect.loadClass("ep3", cl, false);
+        Class<?> ctxClass = Reflect.loadClass("kotlin.coroutines.CoroutineContext", cl, false);
+        Class<?> so3Class = Reflect.loadClass("hp3", cl, false);
+        Class<?> fn2Class = Reflect.loadClass("kotlin.jvm.functions.Function2", cl, false);
+        ReflectMethod launchMethod =
+                Reflect.method(kodClass, "L", po3Class, ctxClass, so3Class, fn2Class, int.class);
+        launchMethod.invokeStatic(scope, null, null, task, 3);
     };
 
     /**
@@ -154,40 +155,45 @@ public final class LocketGhostMode {
             (chatVm, peerId, conversationId) -> {
                 ClassLoader cl = chatVm.getClass().getClassLoader();
                 Class<?> vmClass = chatVm.getClass();
-                Class<?> viewModelBase = loadClass(cl, "jmg", vmClass.getSuperclass());
-                Class<?> lz3Class = Class.forName("lz3", false, cl);
-                Method scopeMethod = lz3Class.getMethod("W", viewModelBase);
-                Object scope = scopeMethod.invoke(null, chatVm);
+                Class<?> viewModelBase = Reflect.findClassOr("jmg", cl, vmClass.getSuperclass());
+                Class<?> lz3Class = Reflect.loadClass("lz3", cl, false);
+                ReflectMethod scopeMethod = Reflect.method(lz3Class, "W", viewModelBase);
+                Object scope = scopeMethod.invokeStatic(chatVm);
 
-                Field repoField = findField(vmClass, "b");
+                ReflectField repoField = Reflect.findField(vmClass, "b");
                 Object directRepo = repoField != null ? repoField.get(chatVm) : null;
                 if (directRepo == null) {
                     throw new NoSuchFieldException("Direct chat repo field b missing on " + vmClass.getName());
                 }
                 Class<?> repoClass = directRepo.getClass();
 
-                Class<?> cf4Class = Class.forName("cf4", false, cl);
-                Object readKind = cf4Class.getField("i").get(null);
-                Class<?> ih4Class = Class.forName("ih4", false, cl);
-                Constructor<?> ih4Ctor = ih4Class.getConstructor(
-                        String.class, cf4Class, String.class, String.class, String.class);
+                Class<?> cf4Class = Reflect.loadClass("cf4", cl, false);
+                Object readKind = Reflect.field(cf4Class, "i").getStatic();
+                Class<?> ih4Class = Reflect.loadClass("ih4", cl, false);
+                ReflectConstructor ih4Ctor = Reflect.constructor(
+                        ih4Class,
+                        String.class,
+                        cf4Class,
+                        String.class,
+                        String.class,
+                        String.class);
                 Object receipt = ih4Ctor.newInstance(
                         peerId == null ? "" : peerId, readKind, conversationId, null, "");
 
-                Class<?> continuationClass = Class.forName("em3", false, cl);
-                final Method sendRead = repoClass.getMethod("c", ih4Class, continuationClass);
+                Class<?> continuationClass = Reflect.loadClass("em3", cl, false);
+                final ReflectMethod sendRead =
+                        Reflect.method(repoClass, "c", ih4Class, continuationClass);
                 final Object repo = directRepo;
                 final Object command = receipt;
                 final String readConvId = conversationId;
-                InvocationHandler handler = (proxy, method, args) -> {
+                ReflectProxy.Handler handler = (proxy, method, args) -> {
                     String name = method.getName();
                     if ("invoke".equals(name) && args != null && args.length == 2) {
                         try {
                             Object result = sendRead.invoke(repo, command, args[1]);
                             LocketLogger.d(TAG, "Direct chat read receipt sent for " + readConvId);
                             return result;
-                        } catch (InvocationTargetException e) {
-                            Throwable cause = e.getCause() != null ? e.getCause() : e;
+                        } catch (Throwable cause) {
                             LocketLogger.w(TAG, "Direct chat read receipt failed for " + readConvId, cause);
                             throw cause;
                         }
@@ -203,15 +209,16 @@ public final class LocketGhostMode {
                     }
                     return null;
                 };
-                Class<?> fn2Class = Class.forName("kotlin.jvm.functions.Function2", false, cl);
-                Object task = Proxy.newProxyInstance(cl, new Class<?>[] { fn2Class }, handler);
+                Class<?> fn2Class = Reflect.loadClass("kotlin.jvm.functions.Function2", cl, false);
+                Object task = ReflectProxy.newProxy(cl, fn2Class, handler);
 
-                Class<?> kodClass = Class.forName("kod", false, cl);
-                Class<?> po3Class = Class.forName("ep3", false, cl);
-                Class<?> ctxClass = Class.forName("kotlin.coroutines.CoroutineContext", false, cl);
-                Class<?> so3Class = Class.forName("hp3", false, cl);
-                Method launchMethod = kodClass.getMethod("L", po3Class, ctxClass, so3Class, fn2Class, int.class);
-                launchMethod.invoke(null, scope, null, null, task, 3);
+                Class<?> kodClass = Reflect.loadClass("kod", cl, false);
+                Class<?> po3Class = Reflect.loadClass("ep3", cl, false);
+                Class<?> ctxClass = Reflect.loadClass("kotlin.coroutines.CoroutineContext", cl, false);
+                Class<?> so3Class = Reflect.loadClass("hp3", cl, false);
+                ReflectMethod launchMethod =
+                        Reflect.method(kodClass, "L", po3Class, ctxClass, so3Class, fn2Class, int.class);
+                launchMethod.invokeStatic(scope, null, null, task, 3);
             };
 
     private static volatile Clock clock = SYSTEM_CLOCK;
@@ -275,10 +282,6 @@ public final class LocketGhostMode {
     // chat composable are refused while false, because the outgoing conversation stays
     // composed during its exit animation after Back.
     private static volatile Boolean CONVERSATION_ROUTE = null;
-
-    // Cached reflection handles.
-    private static final ConcurrentHashMap<Class<?>, Method> HISTORY_MARK_VIEWED_CACHE = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field> CHAT_CONV_ID_FIELD_CACHE = new ConcurrentHashMap<>();
 
     // Floating Chat header overlay state.
     private static volatile Handler cachedMainHandler;
@@ -491,7 +494,7 @@ public final class LocketGhostMode {
             return;
         }
         try {
-            Field stackField = findField(host.getClass(), "j");
+            ReflectField stackField = Reflect.findField(host.getClass(), "j");
             if (stackField == null) {
                 return;
             }
@@ -499,7 +502,7 @@ public final class LocketGhostMode {
             if (stack == null) {
                 return;
             }
-            Method currentMethod = stack.getClass().getMethod("c");
+            ReflectMethod currentMethod = Reflect.method(stack.getClass(), "c");
             Object route = currentMethod.invoke(stack);
             boolean onConversation = isConversationRoute(route);
             CONVERSATION_ROUTE = onConversation;
@@ -525,7 +528,7 @@ public final class LocketGhostMode {
             if (!"d7".equals(route.getClass().getSimpleName())) {
                 return false;
             }
-            Field destField = findField(route.getClass(), "a");
+            ReflectField destField = Reflect.findField(route.getClass(), "a");
             Object destination = destField != null ? destField.get(route) : null;
             if (destination == null) {
                 return false;
@@ -1067,42 +1070,13 @@ public final class LocketGhostMode {
     // Reflection & test hooks
     // ------------------------------------------------------------------
 
-    private static Method resolveHistoryMarkViewedMethod(Class<?> cls) {
-        Method cached = HISTORY_MARK_VIEWED_CACHE.get(cls);
-        if (cached != null) {
-            return cached;
-        }
-        try {
-            Method m = cls.getMethod("w", String.class);
-            m.setAccessible(true);
-            HISTORY_MARK_VIEWED_CACHE.put(cls, m);
-            return m;
-        } catch (NoSuchMethodException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Method m = cur.getDeclaredMethod("w", String.class);
-                m.setAccessible(true);
-                HISTORY_MARK_VIEWED_CACHE.put(cls, m);
-                return m;
-            } catch (NoSuchMethodException | SecurityException ignored) {
-            }
-        }
-        return null;
-    }
-
     private static String extractConversationId(Object chatVm) {
         try {
-            Class<?> cls = chatVm.getClass();
-            Field f = CHAT_CONV_ID_FIELD_CACHE.get(cls);
+            // 2.6.2 group chat ViewModel (Ld87) keeps the conversation id in field b;
+            // the direct/1:1 chat ViewModel (Ltf4) keeps it in field e (b is the repo).
+            ReflectField f = findStringField(chatVm.getClass(), "b", "e");
             if (f == null) {
-                // 2.6.2 group chat ViewModel (Ld87) keeps the conversation id in field b;
-                // the direct/1:1 chat ViewModel (Ltf4) keeps it in field e (b is the repo).
-                f = findStringField(cls, "b", "e");
-                if (f == null) {
-                    return null;
-                }
-                CHAT_CONV_ID_FIELD_CACHE.put(cls, f);
+                return null;
             }
             Object value = f.get(chatVm);
             return value instanceof String ? ((String) value).trim() : null;
@@ -1111,9 +1085,9 @@ public final class LocketGhostMode {
         }
     }
 
-    private static Field findStringField(Class<?> cls, String... names) {
+    private static ReflectField findStringField(Class<?> cls, String... names) {
         for (String name : names) {
-            Field f = findField(cls, name);
+            ReflectField f = Reflect.findField(cls, name);
             if (f != null && f.getType() == String.class) {
                 return f;
             }
@@ -1126,7 +1100,7 @@ public final class LocketGhostMode {
             return null;
         }
         try {
-            Field f = findField(target.getClass(), name);
+            ReflectField f = Reflect.findField(target.getClass(), name);
             if (f == null || f.getType() != String.class) {
                 return null;
             }
@@ -1134,32 +1108,6 @@ public final class LocketGhostMode {
             return value instanceof String ? ((String) value).trim() : null;
         } catch (Throwable ignored) {
             return null;
-        }
-    }
-
-    private static Field findField(Class<?> cls, String name) {
-        try {
-            Field f = cls.getField(name);
-            f.setAccessible(true);
-            return f;
-        } catch (NoSuchFieldException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field f = cur.getDeclaredField(name);
-                f.setAccessible(true);
-                return f;
-            } catch (NoSuchFieldException | SecurityException ignored) {
-            }
-        }
-        return null;
-    }
-
-    private static Class<?> loadClass(ClassLoader cl, String name, Class<?> fallback) {
-        try {
-            return Class.forName(name, false, cl);
-        } catch (ClassNotFoundException e) {
-            return fallback != null ? fallback : Object.class;
         }
     }
 
@@ -1196,8 +1144,6 @@ public final class LocketGhostMode {
         HISTORY_VM_REF.set(new WeakReference<>(null));
         ACTIVE_CHAT.set(null);
         CONVERSATION_ROUTE = null;
-        HISTORY_MARK_VIEWED_CACHE.clear();
-        CHAT_CONV_ID_FIELD_CACHE.clear();
     }
 
     // ------------------------------------------------------------------

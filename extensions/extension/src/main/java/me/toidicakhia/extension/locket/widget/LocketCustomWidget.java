@@ -35,8 +35,6 @@ import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.os.Build;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +43,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Transforms Locket widget models ({@code Lptg;} / {@code Lctg;} and nested view model)
@@ -528,12 +529,6 @@ public final class LocketCustomWidget {
         }
     }
 
-    private static Field accessibleField(Class<?> cls, String name) throws NoSuchFieldException {
-        Field field = cls.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
-    }
-
     private static void logWarnOnce(AtomicBoolean flag, String message, Throwable error) {
         try {
             if (flag.compareAndSet(false, true)) {
@@ -561,91 +556,88 @@ public final class LocketCustomWidget {
 
     private static final class PresentationHandles {
         final Class<?> wigClass;
-        final Field wigA;
-        final Field wigB;
-        final Field wigC;
-        final Field wigD;
-        final Field wigE;
-        final Field wigF;
-        final Field wigG;
-        final Field wigH;
-        final Constructor<?> wigCtor;
+        final ReflectField wigA;
+        final ReflectField wigB;
+        final ReflectField wigC;
+        final ReflectField wigD;
+        final ReflectField wigE;
+        final ReflectField wigF;
+        final ReflectField wigG;
+        final ReflectField wigH;
+        final ReflectConstructor wigCtor;
 
-        final Field mlgA;
-        final Field mlgB;
-        final Field mlgC;
-        final Field mlgD;
-        final Field mlgE;
-        final Field mlgF;
-        final Field mlgG;
-        final Field mlgH;
-        final Field mlgI;
-        final Field mlgJ;
-        final Field mlgK;
-        final Constructor<?> mlgCtor;
+        final ReflectField mlgA;
+        final ReflectField mlgB;
+        final ReflectField mlgC;
+        final ReflectField mlgD;
+        final ReflectField mlgE;
+        final ReflectField mlgF;
+        final ReflectField mlgG;
+        final ReflectField mlgH;
+        final ReflectField mlgI;
+        final ReflectField mlgJ;
+        final ReflectField mlgK;
+        final ReflectConstructor mlgCtor;
 
         final Object cigNone;
 
         PresentationHandles(Class<?> wigClass) throws ReflectiveOperationException {
             this.wigClass = wigClass;
-            this.wigA = accessibleField(wigClass, "a");
-            this.wigB = accessibleField(wigClass, "b");
-            this.wigC = accessibleField(wigClass, "c");
-            this.wigD = accessibleField(wigClass, "d");
-            this.wigE = accessibleField(wigClass, "e");
-            this.wigF = accessibleField(wigClass, "f");
-            this.wigG = accessibleField(wigClass, "g");
-            this.wigH = accessibleField(wigClass, "h");
+            this.wigA = Reflect.declaredField(wigClass, "a");
+            this.wigB = Reflect.declaredField(wigClass, "b");
+            this.wigC = Reflect.declaredField(wigClass, "c");
+            this.wigD = Reflect.declaredField(wigClass, "d");
+            this.wigE = Reflect.declaredField(wigClass, "e");
+            this.wigF = Reflect.declaredField(wigClass, "f");
+            this.wigG = Reflect.declaredField(wigClass, "g");
+            this.wigH = Reflect.declaredField(wigClass, "h");
 
             Class<?> mlgClass = wigA.getType();
             Class<?> cigClass = wigC.getType();
             Class<?> uhgClass = wigF.getType();
 
-            this.wigCtor = wigClass.getDeclaredConstructor(mlgClass, boolean.class, cigClass, boolean.class, int.class,
+            this.wigCtor = Reflect.constructor(wigClass, mlgClass, boolean.class, cigClass, boolean.class, int.class,
                     uhgClass, String.class, int.class);
-            this.wigCtor.setAccessible(true);
 
-            this.mlgA = accessibleField(mlgClass, "a");
-            this.mlgB = accessibleField(mlgClass, "b");
-            this.mlgC = accessibleField(mlgClass, "c");
-            this.mlgD = accessibleField(mlgClass, "d");
-            this.mlgE = accessibleField(mlgClass, "e");
-            this.mlgF = accessibleField(mlgClass, "f");
-            this.mlgG = accessibleField(mlgClass, "g");
-            this.mlgH = accessibleField(mlgClass, "h");
-            this.mlgI = accessibleField(mlgClass, "i");
-            this.mlgJ = accessibleField(mlgClass, "j");
-            this.mlgK = accessibleField(mlgClass, "k");
+            this.mlgA = Reflect.declaredField(mlgClass, "a");
+            this.mlgB = Reflect.declaredField(mlgClass, "b");
+            this.mlgC = Reflect.declaredField(mlgClass, "c");
+            this.mlgD = Reflect.declaredField(mlgClass, "d");
+            this.mlgE = Reflect.declaredField(mlgClass, "e");
+            this.mlgF = Reflect.declaredField(mlgClass, "f");
+            this.mlgG = Reflect.declaredField(mlgClass, "g");
+            this.mlgH = Reflect.declaredField(mlgClass, "h");
+            this.mlgI = Reflect.declaredField(mlgClass, "i");
+            this.mlgJ = Reflect.declaredField(mlgClass, "j");
+            this.mlgK = Reflect.declaredField(mlgClass, "k");
 
-            this.mlgCtor = mlgClass.getDeclaredConstructor(String.class, String.class, String.class, String.class,
+            this.mlgCtor = Reflect.constructor(mlgClass, String.class, String.class, String.class, String.class,
                     String.class, mlgF.getType(), boolean.class, int.class, int.class, int.class, Long.class);
-            this.mlgCtor.setAccessible(true);
 
-            Field cigNoneField = accessibleField(cigClass, "c");
+            ReflectField cigNoneField = Reflect.declaredField(cigClass, "c");
             this.cigNone = cigNoneField.get(null);
         }
     }
 
     private static final class ImagesHandles {
         final Class<?> kigClass;
-        final Field kigA;
-        final Field kigB;
-        final Field kigC;
-        final Field kigD;
-        final Field kigE;
-        final Constructor<?> kigCtor;
+        final ReflectField kigA;
+        final ReflectField kigB;
+        final ReflectField kigC;
+        final ReflectField kigD;
+        final ReflectField kigE;
+        final ReflectConstructor kigCtor;
 
         ImagesHandles(Class<?> kigClass) throws ReflectiveOperationException {
             this.kigClass = kigClass;
-            this.kigA = accessibleField(kigClass, "a");
-            this.kigB = accessibleField(kigClass, "b");
-            this.kigC = accessibleField(kigClass, "c");
-            this.kigD = accessibleField(kigClass, "d");
-            this.kigE = accessibleField(kigClass, "e");
+            this.kigA = Reflect.declaredField(kigClass, "a");
+            this.kigB = Reflect.declaredField(kigClass, "b");
+            this.kigC = Reflect.declaredField(kigClass, "c");
+            this.kigD = Reflect.declaredField(kigClass, "d");
+            this.kigE = Reflect.declaredField(kigClass, "e");
 
             this.kigCtor =
-                    kigClass.getDeclaredConstructor(Bitmap.class, Bitmap.class, Bitmap.class, Bitmap.class, Map.class);
-            this.kigCtor.setAccessible(true);
+                    Reflect.constructor(kigClass, Bitmap.class, Bitmap.class, Bitmap.class, Bitmap.class, Map.class);
         }
     }
 }

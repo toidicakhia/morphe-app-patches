@@ -46,6 +46,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -539,15 +542,15 @@ public final class LocketUsernameLookup {
 
     private static boolean hasAppCheckToken(long timeoutSeconds) {
         try {
-            Class<?> appCheck = Class.forName("com.google.firebase.appcheck.FirebaseAppCheck");
-            Object instance = appCheck.getMethod("getInstance").invoke(null);
-            Object task = appCheck.getMethod("getToken", boolean.class).invoke(instance, false);
+            Class<?> appCheck = Reflect.loadClass("com.google.firebase.appcheck.FirebaseAppCheck");
+            Object instance = Reflect.method(appCheck, "getInstance").invoke(null);
+            Object task = Reflect.method(appCheck, "getToken", boolean.class).invoke(instance, false);
             Object result = Tasks.await((Task<?>) task, timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS);
             if (result == null) {
                 LocketLogger.d(TAG, "AppCheck token unavailable (null result), using fallback");
                 return false;
             }
-            Object token = result.getClass().getMethod("getToken").invoke(result);
+            Object token = Reflect.method(result.getClass(), "getToken").invoke(result);
             String value = token == null ? "" : String.valueOf(token);
             boolean usable = value.length() > 100 && value.split("\\.").length == 3;
             LocketLogger.d(TAG,
@@ -658,13 +661,12 @@ public final class LocketUsernameLookup {
 
     private static String currentFirebaseUid() {
         try {
-            Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
-            Object instance = auth.getMethod("getInstance").invoke(null);
+            Class<?> auth = Reflect.loadClass("com.google.firebase.auth.FirebaseAuth");
+            Object instance = Reflect.method(auth, "getInstance").invoke(null);
             if (instance == null) {
                 return null;
             }
-            java.lang.reflect.Field userField = auth.getDeclaredField("f");
-            userField.setAccessible(true);
+            ReflectField userField = Reflect.declaredField(auth, "f");
             Object user = userField.get(instance);
             return extractUserUid(user);
         } catch (Throwable ignored) {
@@ -675,11 +677,9 @@ public final class LocketUsernameLookup {
     /** Locket 2.6.2 inlined getUid(): the UID is field {@code a} of the user's profile, field {@code b}. */
     static String uidFromProfile(Object user) {
         try {
-            java.lang.reflect.Field profileField = user.getClass().getDeclaredField("b");
-            profileField.setAccessible(true);
+            ReflectField profileField = Reflect.declaredField(user.getClass(), "b");
             Object profile = profileField.get(user);
-            java.lang.reflect.Field uidField = profile.getClass().getDeclaredField("a");
-            uidField.setAccessible(true);
+            ReflectField uidField = Reflect.declaredField(profile.getClass(), "a");
             Object uid = uidField.get(profile);
             return uid instanceof String && ((String) uid).matches("[A-Za-z0-9_-]{16,128}") ? (String) uid : null;
         } catch (Throwable error) {
@@ -694,7 +694,7 @@ public final class LocketUsernameLookup {
         // 2.6.2 renames FirebaseUser.getUid() to b().
         for (String name : new String[] {"getUid", "b"}) {
             try {
-                Object uid = user.getClass().getMethod(name).invoke(user);
+                Object uid = Reflect.method(user.getClass(), name).invoke(user);
                 if (uid instanceof String && !((String) uid).isEmpty()) {
                     return (String) uid;
                 }
@@ -707,11 +707,10 @@ public final class LocketUsernameLookup {
 
     private static AuthTokenEntry fetchAuthTokenBlocking(boolean forceRefresh) {
         try {
-            Class<?> auth = Class.forName("com.google.firebase.auth.FirebaseAuth");
-            Object instance = auth.getMethod("getInstance").invoke(null);
+            Class<?> auth = Reflect.loadClass("com.google.firebase.auth.FirebaseAuth");
+            Object instance = Reflect.method(auth, "getInstance").invoke(null);
 
-            java.lang.reflect.Field userField = auth.getDeclaredField("f");
-            userField.setAccessible(true);
+            ReflectField userField = Reflect.declaredField(auth, "f");
             Object user = userField.get(instance);
             if (user == null) {
                 LocketLogger.d(TAG, "No current Firebase user for fetchUserV2");
@@ -730,12 +729,11 @@ public final class LocketUsernameLookup {
             } else {
                 LocketLogger.d(TAG, "ID token result class: " + result.getClass().getName());
                 try {
-                    Object value = result.getClass().getMethod("getToken").invoke(result);
+                    Object value = Reflect.method(result.getClass(), "getToken").invoke(result);
                     token = value == null ? null : String.valueOf(value);
-                } catch (NoSuchMethodException ignored) {
+                } catch (Throwable ignored) {
 
-                    java.lang.reflect.Field tokenField = result.getClass().getDeclaredField("a");
-                    tokenField.setAccessible(true);
+                    ReflectField tokenField = Reflect.declaredField(result.getClass(), "a");
                     Object value = tokenField.get(result);
                     token = value == null ? null : String.valueOf(value);
                 }
@@ -753,7 +751,7 @@ public final class LocketUsernameLookup {
 
     private static Object getAccessTokenTask(Class<?> authClass, Object auth, Object user, boolean forceRefresh)
             throws Exception {
-        for (java.lang.reflect.Method method : authClass.getDeclaredMethods()) {
+        for (ReflectMethod method : Reflect.declaredMethods(authClass)) {
             if (!"d".equals(method.getName()) || method.getParameterCount() != 2) {
                 continue;
             }
@@ -761,7 +759,6 @@ public final class LocketUsernameLookup {
             if (parameters[1] != boolean.class || !parameters[0].isAssignableFrom(user.getClass())) {
                 continue;
             }
-            method.setAccessible(true);
             return method.invoke(auth, user, forceRefresh);
         }
         throw new NoSuchMethodException("FirebaseAuth getAccessToken");

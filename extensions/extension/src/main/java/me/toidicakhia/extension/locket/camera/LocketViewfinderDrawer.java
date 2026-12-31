@@ -40,7 +40,6 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.Toast;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -48,6 +47,8 @@ import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Collapsible bottom-right viewfinder tool drawer ({@code ^} / {@code v} capsule) rendered
@@ -169,13 +170,6 @@ public final class LocketViewfinderDrawer {
     private static volatile boolean gridStyleLoaded;
     private static volatile boolean micPermissionCached;
     private static volatile boolean cachedMicPermissionGranted;
-
-    // Cached reflection handles for Lhm2 (CaptureUi: a=review, d=busy, m=recording, n=videoReview)
-    private static volatile Class<?> cachedCaptureUiClass;
-    private static volatile Field captureUiReviewField;
-    private static volatile Field captureUiBusyField;
-    private static volatile Field captureUiRecordingField;
-    private static volatile Field captureUiVideoReviewField;
 
     private LocketViewfinderDrawer() {}
 
@@ -541,35 +535,21 @@ public final class LocketViewfinderDrawer {
         }
         try {
             Class<?> cls = captureUi.getClass();
-            if (cls != cachedCaptureUiClass) {
-                captureUiReviewField = findBooleanField(cls, "a");
-                captureUiBusyField = findBooleanField(cls, "d");
-                captureUiRecordingField = findBooleanField(cls, "m");
-                captureUiVideoReviewField = findBooleanField(cls, "n");
-                cachedCaptureUiClass = cls;
-            }
-            return readBooleanField(captureUiReviewField, captureUi)
-                    || readBooleanField(captureUiBusyField, captureUi)
-                    || readBooleanField(captureUiRecordingField, captureUi)
-                    || readBooleanField(captureUiVideoReviewField, captureUi);
+            return readBooleanField(findBooleanField(cls, "a"), captureUi)
+                    || readBooleanField(findBooleanField(cls, "d"), captureUi)
+                    || readBooleanField(findBooleanField(cls, "m"), captureUi)
+                    || readBooleanField(findBooleanField(cls, "n"), captureUi);
         } catch (Throwable ignored) {
             return false;
         }
     }
 
-    private static Field findBooleanField(Class<?> cls, String name) {
-        try {
-            Field f = cls.getDeclaredField(name);
-            if (f.getType() == boolean.class) {
-                f.setAccessible(true);
-                return f;
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
+    private static ReflectField findBooleanField(Class<?> cls, String name) {
+        ReflectField f = Reflect.findDeclaredField(cls, name);
+        return f != null && f.getType() == boolean.class ? f : null;
     }
 
-    private static boolean readBooleanField(Field f, Object target) {
+    private static boolean readBooleanField(ReflectField f, Object target) {
         if (f == null || target == null) {
             return false;
         }

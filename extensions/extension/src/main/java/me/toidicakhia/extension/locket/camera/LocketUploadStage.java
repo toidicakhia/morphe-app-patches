@@ -18,11 +18,12 @@
  */
 package me.toidicakhia.extension.locket.camera;
 
-import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Follows Locket's own upload queue. Every stage change builds a new queued upload ({@code Ly3e;}),
@@ -90,8 +91,7 @@ public final class LocketUploadStage {
     }
 
     private static Object read(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
+        ReflectField field = Reflect.declaredField(target.getClass(), name);
         return field.get(target);
     }
 

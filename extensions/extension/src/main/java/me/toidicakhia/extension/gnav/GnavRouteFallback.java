@@ -26,6 +26,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -134,9 +136,9 @@ public final class GnavRouteFallback {
      */
     private static Object parseOsrmRoute(String body) {
         try {
-            Class<?> parser = Class.forName("hm8");
-            java.lang.reflect.Method method = parser.getMethod("V", String.class);
-            return method.invoke(null, body);
+            Class<?> parser = Reflect.loadClass("hm8");
+            ReflectMethod method = Reflect.findMethod(parser, "V", String.class);
+            return method != null ? method.invokeStatic(body) : null;
         } catch (Throwable ignored) {
             return null;
         }
