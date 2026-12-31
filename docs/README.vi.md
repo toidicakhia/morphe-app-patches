@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 385 bản vá cho 25 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 387 bản vá cho 25 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-385-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-25-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-387-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-25-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -30,7 +30,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ patch này hiện có **385 bản vá** cho **25 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
+Bộ patch này hiện có **387 bản vá** cho **25 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
 
 | \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -44,7 +44,7 @@ Bộ patch này hiện có **385 bản vá** cho **25 ứng dụng**. Lưu ý l�
 | 8 | **[NCT](PATCHES.md#nct-htnct)** | `7` | `8.5.05` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
 | 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `4` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `1` | `1.35.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
-| 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `2` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
+| 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `4` | `1.12.13` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
 | 12 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `9` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 13 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
 | 14 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `14` | `3.88.18` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |

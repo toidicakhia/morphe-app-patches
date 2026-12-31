@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`main`) · **391 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`main`) · **393 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -349,8 +349,10 @@
 
 | Patch | Details |
 |---|---|
-| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Facebook event collection. |
-| **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt. |
+| **Disable analytics / telemetry** | Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags. |
+| **Disable rate prompt** | Disables the free-version Play Store rating prompt and stops the launch/hit tracker that triggers it. |
+| **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt, the Google Mobile Ads and Meta Audience Network SDK components, ad-ID permissions and SDK startup. |
+| **Unlock Pro** | Shows QuickEdit as the Pro build: uses the QuickEdit Pro title and hides the Remove Ads menu item and Settings upsell. |
 
 ---
 

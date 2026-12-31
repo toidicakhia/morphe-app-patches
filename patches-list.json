@@ -4424,7 +4424,7 @@
     },
     {
       "name": "Disable analytics / telemetry",
-      "description": "Disables Firebase Analytics, Crashlytics and Facebook event collection.",
+      "description": "Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -5281,6 +5281,40 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rate prompt",
+      "description": "Disables the free-version Play Store rating prompt and stops the launch/hit tracker that triggers it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.13",
+              "versionCodes": {
+                "ARM64_V8A": 286,
+                "ARMEABI_V7A": 286,
+                "X86_64": 286,
+                "X86": 286
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -10900,7 +10934,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.",
+      "description": "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt, the Google Mobile Ads and Meta Audience Network SDK components, ad-ID permissions and SDK startup.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -14013,6 +14047,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Shows QuickEdit as the Pro build: uses the QuickEdit Pro title and hides the Remove Ads menu item and Settings upsell.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.13",
+              "versionCodes": {
+                "ARM64_V8A": 286,
+                "ARMEABI_V7A": 286,
+                "X86_64": 286,
+                "X86": 286
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
