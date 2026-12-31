@@ -657,7 +657,7 @@
 |---|---|
 | **Block installed-app list upload** | Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022. |
 | **Block Wi-Fi password upload** | Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint. |
-| **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
+| **Bypass signature check** | Skips the signature check that closes the repacked app on startup and feeds the native request crypto the original signing certificate so Wi-Fi hotspot key queries keep working in re-signed builds. |
 | **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
 | **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime, and makes the app's ad request engines fail fast instead of crashing on the unstarted SDKs. |
 | **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |

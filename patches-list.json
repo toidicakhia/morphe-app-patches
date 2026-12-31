@@ -1773,7 +1773,7 @@
     },
     {
       "name": "Bypass signature check",
-      "description": "Skips the signature check that closes the repacked app on startup.",
+      "description": "Skips the signature check that closes the repacked app on startup and feeds the native request crypto the original signing certificate so Wi-Fi hotspot key queries keep working in re-signed builds.",
       "default": true,
       "category": null,
       "compatiblePackages": [
