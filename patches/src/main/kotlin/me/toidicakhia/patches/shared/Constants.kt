@@ -392,11 +392,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261228.19 (version code 26122819), distributed as an XAPK
+    // Claude 1.261229.19 (version code 26122919), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
     // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 192e2c7c0136a1e5ec8ccebd2f3eeeb6dec2d761854082c4057b612b8df95903).
+    // 2126f2b3dd8d35b65fdea3ce601fa968037826607934c00311bb9033e591c555).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -408,32 +408,32 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261228.19",
-                versionCode = 26122819,
+                version = "1.261229.19",
+                versionCode = 26122919,
                 minSdk = 26,
             ),
         ),
     )
 
-    // QuickEdit Text Editor 1.12.13 (version code 286), distributed as an APKM
-    // bundle with a base APK plus arm64-v8a/armeabi-v7a/x86/x86_64 splits
-    // (Android 7.0+). The signing certificate is unchanged from the Play build
-    // and every fingerprint was verified against this exact build (base APK
-    // SHA-256 e8c86f4d2fef04af150f335f16f3f03aeab607ecf63f5c4408db3e55a15077d7).
+    // QuickEdit Text Editor 1.12.14 (version code 288), distributed as an XAPK
+    // bundle from APKPure with a base APK plus arm64-v8a split (Android 7.0+).
+    // The signing certificate is unchanged from the Play build and every
+    // fingerprint was verified against this exact build (base APK SHA-256
+    // d91deeb19776f191e3744fa8b309b227f93c36f080553a8191a162407fce4d75).
     // The app has no in-app purchase: the ad-free build is a separate paid
     // package (com.rhmsoft.edit.pro).
     val QUICKEDIT_COMPATIBILITY = Compatibility(
         name = "QuickEdit Text Editor",
         packageName = "com.rhmsoft.edit",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x5D75FE,
         signatures = setOf(
             "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce",
         ),
         targets = listOf(
             AppTarget(
-                version = "1.12.13",
-                versionCode = 286,
+                version = "1.12.14",
+                versionCode = 288,
                 minSdk = 24,
             ),
         ),

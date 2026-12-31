@@ -82,7 +82,7 @@ val quickEditRemoveAdsPatch = patch(name = "Remove ads",
         // Anchor/rect AdView request.
         QuickEditRectAdLoadFingerprint.matchSingle().method.returnEarly()
 
-        // Exit confirmation ad dialog. Both exit paths (VQ.b callers) return right
+        // Exit confirmation ad dialog. Both exit paths (WQ.b callers) return right
         // after it, so replacing the dialog with a no-op would leave Exit unable
         // to close the app; close the activity directly instead.
         QuickEditNativeAdDialogFingerprint.matchSingle().method.addInstructions(0, FINISH_ACTIVITY_SMALI)

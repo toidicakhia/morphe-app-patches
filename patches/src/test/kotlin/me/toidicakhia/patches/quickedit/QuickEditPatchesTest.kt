@@ -18,12 +18,12 @@ class QuickEditPatchesTest {
     )
 
     @Test
-    fun `compatibility targets QuickEdit 1_12_13`() {
+    fun `compatibility targets QuickEdit 1_12_14`() {
         val compat = QUICKEDIT_COMPATIBILITY
         assertEquals("QuickEdit Text Editor", compat.name)
         assertEquals("com.rhmsoft.edit", compat.packageName)
-        assertEquals(ApkFileType.APKM, compat.apkFileType)
-        assertEquals(listOf("1.12.13"), compat.targets.map { it.version })
+        assertEquals(ApkFileType.XAPK, compat.apkFileType)
+        assertEquals(listOf("1.12.14"), compat.targets.map { it.version })
     }
 
     @Test

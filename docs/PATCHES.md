@@ -53,7 +53,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261228.19`
+**Supported versions:** `1.261229.19`
 
 | Patch | Details |
 |---|---|
@@ -353,7 +353,7 @@
 
 ## 📦 QuickEdit Text Editor (com.rhmsoft.edit)
 
-**Supported versions:** `1.12.13`
+**Supported versions:** `1.12.14`
 
 | Patch | Details |
 |---|---|
