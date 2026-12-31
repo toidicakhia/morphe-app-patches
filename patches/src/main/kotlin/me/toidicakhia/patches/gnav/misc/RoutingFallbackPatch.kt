@@ -8,7 +8,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -203,16 +205,27 @@ internal fun injectOsrmFallbackOnUnauthorized(method: MutableMethod): Int {
 /**
  * Lets routes produced by the OSRM fallback skip the G Navigation traffic-rules validation,
  * which needs a live account session and would otherwise reject the fallback route with
- * ROUTING_SIGN_IN_REQUIRED.
+ * ROUTING_SIGN_IN_REQUIRED. The validated route object (first parameter) is passed to the
+ * extension so the bypass applies only to routes produced by the fallback, never to an
+ * account-produced route that happens to share the process.
  */
 internal fun injectFallbackValidationBypass(method: MutableMethod): Int {
     val implementation = method.implementation
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    if (AccessFlags.STATIC.isSet(method.accessFlags)) {
+        throw PatchException("Expected instance traffic validation method ${method.definingClass}->${method.name}")
+    }
+    if (method.parameterTypes.firstOrNull()?.toString() != "Lx76;") {
+        throw PatchException(
+            "Expected route parameter Lx76; in ${method.definingClass}->${method.name}",
+        )
+    }
     if (implementation.registerCount < 1) {
         throw PatchException("Method has no registers: ${method.definingClass}->${method.name}")
     }
     val smali = """
-        invoke-static {}, $FALLBACK_CLASS->shouldBypassTrafficValidation()Z
+        move-object/from16 v0, p1
+        invoke-static {v0}, $FALLBACK_CLASS->shouldBypassTrafficValidation(Ljava/lang/Object;)Z
         move-result v0
         if-eqz v0, :continue_normal_validation
         const/4 v0, 0x1
@@ -223,13 +236,27 @@ internal fun injectFallbackValidationBypass(method: MutableMethod): Int {
     return 1
 }
 
+private fun findTrafficValidationConnectionRegister(insns: List<Instruction>): Int {
+    for (insn in insns) {
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+        if (ref.definingClass != "Ljava/net/HttpURLConnection;" || ref.name != "getResponseCode") continue
+        val five = insn as? FiveRegisterInstruction ?: continue
+        if (five.registerCount == 1) return five.registerC
+    }
+    throw PatchException(
+        "Missing HttpURLConnection getResponseCode call in traffic validation method",
+    )
+}
+
 /**
  * Makes the traffic-rules validation fail open when the validation endpoint fails.
  * G Navigation posts validated routes to /v1/route/validate with the account token; when
  * the session is missing/rejected or the server returns an error, blocking navigation
  * leaves the user stranded (for example after an OSRM fallback route was calculated).
- * Replacing the validation error mapping call with `return true` lets the route start
- * while a successful server response still blocks routes with real violations.
+ * The error mapper call carries the branch label used by the non-2xx paths, so it is
+ * replaced (not preceded) by `disconnect()` + `return true`: inserting instructions before
+ * a labelled instruction leaves direct branches to that label jumping past them. A
+ * successful 2xx response still goes through the normal parser and violation rules.
  */
 internal fun injectTrafficValidationFailOpen(
     method: MutableMethod,
@@ -255,7 +282,29 @@ internal fun injectTrafficValidationFailOpen(
                 "$errorMapperClass->$errorMapperName in ${method.definingClass}->${method.name}",
         )
     }
-    method.addInstructions(target, "const/4 v0, 0x1\nreturn v0")
+    val resultInsn = insns.getOrNull(target + 1)
+    if (resultInsn == null ||
+        (resultInsn.opcode != Opcode.MOVE_RESULT_OBJECT && resultInsn.opcode != Opcode.MOVE_RESULT)
+    ) {
+        throw PatchException(
+            "Expected move-result after traffic validation error mapper call in " +
+                "${method.definingClass}->${method.name}",
+        )
+    }
+    val resultRegister = (resultInsn as OneRegisterInstruction).registerA
+    if (resultRegister > 15) {
+        throw PatchException(
+            "Result register v$resultRegister is too high for const/4 in " +
+                "${method.definingClass}->${method.name}",
+        )
+    }
+    val connectionRegister = findTrafficValidationConnectionRegister(insns)
+    method.replaceInstruction(
+        target,
+        "invoke-virtual {v$connectionRegister}, Ljava/net/HttpURLConnection;->disconnect()V",
+    )
+    method.replaceInstruction(target + 1, "const/4 v$resultRegister, 0x1")
+    method.addInstructions(target + 2, "return v$resultRegister")
     return 1
 }
 

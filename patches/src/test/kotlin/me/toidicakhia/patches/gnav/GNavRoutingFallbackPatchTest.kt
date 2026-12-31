@@ -23,6 +23,7 @@ import me.toidicakhia.patches.gnav.misc.RouteGatewayRequestFingerprint
 import me.toidicakhia.patches.gnav.misc.TrafficRulesSignInFingerprint
 import me.toidicakhia.patches.gnav.misc.TrafficRulesValidationParserFingerprint
 import me.toidicakhia.patches.gnav.misc.TrafficValidationErrorMapperFingerprint
+import me.toidicakhia.patches.gnav.misc.injectFallbackValidationBypass
 import me.toidicakhia.patches.gnav.misc.injectOsrmFallbackOnUnauthorized
 import me.toidicakhia.patches.gnav.misc.injectOsrmFallbackWithoutSession
 import me.toidicakhia.patches.gnav.misc.injectRouteRequestCapture
@@ -211,11 +212,18 @@ class GNavRoutingFallbackPatchTest {
     }
 
     @Test
-    fun `injectTrafficValidationFailOpen returns true before mapping validation errors`() {
+    fun `injectTrafficValidationFailOpen replaces the labelled error mapper with disconnect and true`() {
+        val getResponseCodeRef = ImmutableMethodReference(
+            "Ljava/net/HttpURLConnection;",
+            "getResponseCode",
+            emptyList(),
+            "I",
+        )
         val method = mutableMethod(
             returnType = "Z",
             registerCount = 4,
             instructions = listOf(
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 2, 0, 0, 0, 0, getResponseCodeRef),
                 ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, zv4ARef),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
@@ -224,10 +232,100 @@ class GNavRoutingFallbackPatchTest {
 
         assertEquals(1, injectTrafficValidationFailOpen(method, "Lzv4;", "A"))
         val insns = method.implementation!!.instructions.toList()
-        assertEquals(Opcode.CONST_4, insns[0].opcode)
-        assertEquals(1, (insns[0] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals(Opcode.RETURN, insns[1].opcode)
-        assertEquals(Opcode.INVOKE_STATIC, insns[2].opcode)
+        assertEquals(Opcode.INVOKE_VIRTUAL, insns[1].opcode)
+        assertEquals(
+            "Ljava/net/HttpURLConnection;->disconnect()V",
+            (insns[1] as ReferenceInstruction).reference.toString(),
+        )
+        assertEquals(Opcode.CONST_4, insns[2].opcode)
+        assertEquals(1, (insns[2] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.RETURN, insns[3].opcode)
+        assertTrue(method.references().none { it.startsWith("Lzv4;->A") })
+        // A move-result instruction must directly follow an invoke for ART to verify the dex.
+        insns.forEachIndexed { index, insn ->
+            if (insn.opcode == Opcode.MOVE_RESULT || insn.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                assertTrue(
+                    index > 0 && insns[index - 1].opcode.name.startsWith("INVOKE_"),
+                    "move-result at index $index does not follow an invoke",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `injectTrafficValidationFailOpen fails loudly without connection or move-result`() {
+        val methodWithoutConnection = mutableMethod(
+            returnType = "Z",
+            registerCount = 4,
+            instructions = listOf(
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, zv4ARef),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ),
+        )
+        assertFailsWith<PatchException> {
+            injectTrafficValidationFailOpen(methodWithoutConnection, "Lzv4;", "A")
+        }
+        val methodWithoutMoveResult = mutableMethod(
+            returnType = "Z",
+            registerCount = 4,
+            instructions = listOf(
+                ImmutableInstruction35c(
+                    Opcode.INVOKE_VIRTUAL,
+                    1,
+                    2,
+                    0,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference("Ljava/net/HttpURLConnection;", "getResponseCode", emptyList(), "I"),
+                ),
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 1, 0, 0, 0, zv4ARef),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ),
+        )
+        assertFailsWith<PatchException> {
+            injectTrafficValidationFailOpen(methodWithoutMoveResult, "Lzv4;", "A")
+        }
+    }
+
+    @Test
+    fun `injectFallbackValidationBypass passes the validated route to the extension`() {
+        val method = mutableMethod(
+            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+            registerCount = 28,
+            paramTypes = listOf("Lx76;", "Lzh8;"),
+            returnType = "Z",
+            isStatic = false,
+        )
+
+        assertEquals(1, injectFallbackValidationBypass(method))
+        assertTrue(
+            "Lme/toidicakhia/extension/gnav/GnavRouteFallback;->shouldBypassTrafficValidation(Ljava/lang/Object;)Z" in
+                method.references(),
+        )
+        val insns = method.implementation!!.instructions.toList()
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, insns[0].opcode)
+    }
+
+    @Test
+    fun `injectFallbackValidationBypass fails loudly on a static or non-route method`() {
+        val staticMethod = mutableMethod(
+            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+            registerCount = 4,
+            paramTypes = listOf("Lx76;", "Lzh8;"),
+            returnType = "Z",
+            isStatic = true,
+        )
+        assertFailsWith<PatchException> { injectFallbackValidationBypass(staticMethod) }
+        val otherMethod = mutableMethod(
+            instructions = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+            registerCount = 4,
+            paramTypes = listOf("Ljava/lang/String;", "Lzh8;"),
+            returnType = "Z",
+            isStatic = false,
+        )
+        assertFailsWith<PatchException> { injectFallbackValidationBypass(otherMethod) }
     }
 
     @Test
