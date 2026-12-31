@@ -66,18 +66,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Widget friends** — Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra. **BLOCKED (requires the home-screen widget on a launcher, not exercised):** widget friends filter hook present in the applied build
 - [ ] **Widget refresh interval** — Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. **BLOCKED (requires the home-screen widget on a launcher, not exercised):** widget refresh interval patch applied in the 148-patch build
 
-### NCT
-
-`ht.nct` · 8.5.06 · 7 cases
-
-- [ ] **Disable analytics / telemetry** — Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection.
-- [ ] **Download without login** — Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.
-- [ ] **Fix Facebook login** — Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.
-- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
-- [ ] **Remove ads** — Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners.
-- [ ] **Save downloads to internal storage** — Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.
-- [ ] **Unlock VIP** — Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.
-
 ### NetMonster
 
 `cz.mroczis.netmonster` · 5.5.0 · 1 case
@@ -137,20 +125,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Home screen schedule widgets** — Adds resizable Material 3 Expressive home screen widgets for TDTU classes and exams (Agenda, Month, Today, Week strip, Countdown), each with its own settings and live preview. Includes the Material 3 Expressive UI patch. **BLOCKED (guest mode only renders a login prompt; no TDTU student account to verify schedule/exam data, per-widget settings, or live preview):** 5 widget providers (Agenda/Month/Today/Week/Countdown) are registered in the patched manifest and "TDTU Agenda" was pinned from TDTU Patches → "Thêm widget" onto the emulator-5570 launcher (dumpsys appwidget bound widget id=2, provider `TdtuWidgetProvider$Agenda`), where it renders "Đăng nhập TDTU Student để xem lịch"; live schedule content requires TDTU login.
 - [ ] **Material 3 Expressive UI** — Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI. **BLOCKED (live schedule hero and barcode/QR Student ID wallet pass require a TDTU student login, so only the guest M3E shell and settings could be verified):** the patched build cold-starts into M3E UI in guest mode with floating pill nav, FAB menu, expressive hero card "Khách tham quan"/"Đang ở chế độ khách", palette picker (TDTU Expressive selected, Dynamic You, Xanh thảo mộc, Tím hoàng hôn), Hệ thống/Tối/Sáng theme, Tiếng Việt/English, Chuyển động Expressive toggle, and a one-tap switch to Classic Flutter UI plus an in-app M3E chip to return; Student ID pass and live schedule data could not be verified without TDTU credentials.
 
-### TeraBox
-
-`com.dubox.drive` · 4.32.5 · 1 case
-
-- [ ] **Bypass SSL pinning** — Bypasses certificate pinning and trusts user certificates for TLS inspection.
-
-### Universal Copy
-
-`com.camel.corp.universalcopy` · 8.0.2 · 3 cases
-
-- [ ] **Bypass PairIP** — Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.
-- [ ] **Remove Internet permission** — Removes the INTERNET permission. Network features and ads will no longer work.
-- [ ] **Unlock Plus** — Unlocks Plus.
-
 ### VTV Go for Smart TV
 
 `vn.vtv.vtvgotv` · 13.01.01 · 10 cases
@@ -196,13 +170,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Mute Code Duel music** — Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.
 - [ ] **Remember lesson position** — Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches.
 - [ ] **Skip completion screens** — Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.
-
-### WeDJ
-
-`com.pioneerdj.WeDJ` · 1.1.4.5 · 2 cases
-
-- [ ] **Disable analytics / telemetry** — Stops WeDJ's Mobylog tracker from uploading usage events.
-- [ ] **Unlock unlimited playback** — Unlocks Unlimited Playback and removes the free-version track limit.
 
 ### WiFi Master
 
