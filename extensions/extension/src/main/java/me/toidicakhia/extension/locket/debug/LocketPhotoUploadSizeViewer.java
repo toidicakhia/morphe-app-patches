@@ -74,7 +74,17 @@ public final class LocketPhotoUploadSizeViewer {
         return photo == null ? LocketStrings.t("locket.photo_upload_size_empty") : photo.summary();
     }
 
-    record PhotoSize(long bytes, int width, int height) {
+    static final class PhotoSize {
+        final long bytes;
+        final int width;
+        final int height;
+
+        PhotoSize(long bytes, int width, int height) {
+            this.bytes = bytes;
+            this.width = width;
+            this.height = height;
+        }
+
         String summary() {
             if (bytes < 0) {
                 return LocketStrings.t("locket.photo_upload_size_unavailable");

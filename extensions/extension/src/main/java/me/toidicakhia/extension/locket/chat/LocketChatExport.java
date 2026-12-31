@@ -49,7 +49,18 @@ public final class LocketChatExport {
     private static final AtomicReference<Document> PENDING = new AtomicReference<>();
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss");
 
-    private record Document(LocketChatExportSource.Snapshot snapshot, LocketChatTranscript.Format format) {}
+    private static final class Document {
+        private final LocketChatExportSource.Snapshot snapshot;
+        private final LocketChatTranscript.Format format;
+
+        Document(LocketChatExportSource.Snapshot snapshot, LocketChatTranscript.Format format) {
+            this.snapshot = snapshot;
+            this.format = format;
+        }
+
+        LocketChatExportSource.Snapshot snapshot() { return snapshot; }
+        LocketChatTranscript.Format format() { return format; }
+    }
 
     private LocketChatExport() {}
 
