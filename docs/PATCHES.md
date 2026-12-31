@@ -342,7 +342,7 @@
 | **Disable auto paywall** | Stops Proxyman's automatic Pro paywall and Black Friday sheet from appearing on foreground. |
 | **Hide Pro upsell & billing dialog** | Hides the Proxyman PRO and Manage Subscription rows and suppresses Play Billing error dialogs. |
 | **Hide rate prompt** | Removes the "Enjoy using Proxyman?" rating row from the More tab. |
-| **Proxyman Extra** | Adds a Proxyman Extra entry to the More tab with runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt. |
+| **Proxyman Extra** | Adds a Proxyman Extra entry to the More tab that opens an App Settings-style screen with runtime switches for telemetry, onboarding, Pro upsell, billing dialogs, auto paywall and rating prompt. |
 | **Skip onboarding** | Skips the first-launch welcome tour and opens the capture screen directly. |
 | **Trust user certificates** | Trusts user-installed certificates for Proxyman's own and SDK traffic so HTTPS can be inspected. |
 | **Unlock Pro** | Unlocks all Pro features. |

@@ -21,6 +21,7 @@ package me.toidicakhia.extension.proxyman;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
@@ -211,13 +212,21 @@ public final class ProxymanRuntime {
                 @Override
                 public void run() {
                     if (!activity.isFinishing() && !activity.isDestroyed()) {
-                        new ProxymanExtraDialog(activity).show();
+                        launchExtra(activity);
                     }
                 }
             });
             return;
         }
-        new ProxymanExtraDialog(activity).show();
+        launchExtra(activity);
+    }
+
+    private static void launchExtra(Activity activity) {
+        try {
+            Intent intent = new Intent(activity, ProxymanExtraActivity.class);
+            activity.startActivity(intent);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static String rowTitle(Object row) {
