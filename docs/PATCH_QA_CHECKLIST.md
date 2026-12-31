@@ -1,6 +1,6 @@
 # Patch QA checklist
 
-Patch sources at `bfea02d` — 402 patches, 401 app/patch cases across 25 apps: 196 pending below, 205 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md).
+Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps**: 196 pending here and 205 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md). Unchecked or absent cases are not failed QA results.
 
 ### 1.1.1.1
 

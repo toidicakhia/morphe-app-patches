@@ -16,23 +16,14 @@
 
 </div>
 
----
-
 > [!TIP]
-> Bạn gặp lỗi, muốn đề xuất tính năng mới hoặc cần cập nhật khi ứng dụng có bản mới? Hãy **[mở issue](https://github.com/toidicakhia/morphe-app-patches/issues)** và chọn đúng mẫu nhé:
->
-> * **Bug report** — báo lỗi trên phiên bản đang được hỗ trợ
-> * **Feature request** — đề xuất ý tưởng bản vá hoặc cải tiến mới
-> * **Suggest new app** — yêu cầu thêm ứng dụng chưa có trong danh sách
-> * **Suggest app update** — báo khi ứng dụng đã có phiên bản mới hơn
-
----
+> Gặp lỗi, muốn thêm tính năng hoặc cần hỗ trợ ứng dụng/phiên bản khác? Hãy **[mở issue](https://github.com/toidicakhia/morphe-app-patches/issues)** với mẫu phù hợp: **Bug report** (lỗi trên phiên bản được hỗ trợ), **Feature request** (ý tưởng/cải tiến bản vá), **Suggest new app** hoặc **Suggest app update**.
 
 ## Danh sách ứng dụng
 
-Bộ patch này hiện có **402 bản vá** cho **25 ứng dụng**. Lưu ý là chỉ các **phiên bản đúng như bên dưới** mới được hỗ trợ — nếu ứng dụng lên bản mới hơn thì thường sẽ cần cập nhật lại fingerprint.
+Bộ này có **402 bản vá** cho **25 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
 
-| \# | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
+| # | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `17` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `6` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
@@ -60,52 +51,46 @@ Bộ patch này hiện có **402 bản vá** cho **25 ứng dụng**. Lưu ý l�
 | 24 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 25 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `21` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
-> Xem mô tả chi tiết, các tùy chọn và lưu ý tương thích của từng bản vá tại **[PATCHES.md](PATCHES.md)**, và lịch sử cập nhật tại **[CHANGELOG.md](../CHANGELOG.md)**.
-
----
+Xem **[PATCHES.md](PATCHES.md)** để biết mô tả, tùy chọn và lưu ý tương thích; **[CHANGELOG.md](../CHANGELOG.md)** để xem lịch sử phát hành.
 
 ## Cách sử dụng
 
-1. **Cài Morphe** — Tải [Morphe Manager](https://github.com/MorpheApp/morphe-manager) (cho Android) hoặc [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) (cho máy tính).
-2. **Thêm nguồn patch** — Nhấn nút **Thêm vào Morphe** ở đầu trang, hoặc dán URL của file `patches-bundle.json` được tạo tự động.
-3. **Chọn & patch** — Chọn ứng dụng bạn muốn cùng các bản vá cần áp dụng rồi tiến hành patch.
-4. **Cài đặt APK** — Nếu báo xung đột chữ ký, bạn hãy gỡ ứng dụng gốc trước khi cài bản đã patch.
+1. Cài [Morphe Manager](https://github.com/MorpheApp/morphe-manager) (Android) hoặc [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop).
+2. Nhấn **Thêm vào Morphe** ở đầu trang hoặc thêm thủ công URL của `patches-bundle.json` được tạo sẵn.
+3. Chọn ứng dụng và bản vá cần áp dụng.
+4. Cài APK; gỡ ứng dụng gốc trước nếu xung đột chữ ký.
 
 > [!NOTE]
-> File APK sau khi patch sẽ được ký bằng khóa khác. Vì vậy, **hãy sao lưu dữ liệu ứng dụng** trước khi gỡ bản gốc nhé. Ngoài ra, một số bản vá có chủ đích tắt bớt quyền hoặc tính năng nhất định (ví dụ như bỏ quyền Internet trên Universal Copy).
+> APK sau khi vá được ký bằng khóa khác. Hãy **sao lưu dữ liệu** trước khi thay ứng dụng gốc; một số bản vá cố ý loại bỏ quyền hoặc tính năng (ví dụ quyền Internet của Universal Copy).
+>
+> Nếu bản dựng có **Cài đặt bản vá**, các công tắc khi chạy mặc định đều tắt. Hãy bật công tắc chính, xác nhận cảnh báo rồi bật ít nhất một tùy chọn của bản vá.
 
 > [!WARNING]
-> **Azota Student:** Chỉ sử dụng các bản vá này khi được phép. Việc sử dụng chúng trong kỳ thi có thể vi phạm quy định của nhà trường. Bạn chịu trách nhiệm về cách mình sử dụng các bản vá này.
+> **Azota Student:** Chỉ sử dụng khi được phép. Dùng trong kỳ thi có thể vi phạm quy định của trường; bạn tự chịu trách nhiệm về cách sử dụng.
 >
-> **Shopee:** Các bản vá này là không chính thức và không liên kết với Shopee. Tự động hóa Nông Trại/điểm danh, bỏ qua chứng chỉ/kiểm tra root/cập nhật và thay đổi telemetry có thể vi phạm điều khoản sử dụng của Shopee và dẫn đến hạn chế hoặc khóa tài khoản vĩnh viễn. Bạn tự chịu trách nhiệm khi sử dụng, tốt nhất chỉ dùng trên tài khoản bạn có thể chấp nhận mất.
->
-> Nếu bản dựng có **Cài đặt bản vá**, tất cả công tắc bản vá khi chạy mặc định đều tắt. Để sử dụng một bản vá, hãy bật công tắc chính, xác nhận cảnh báo rồi bật ít nhất một tùy chọn của bản vá.
-
----
+> **Shopee:** Đây là bản vá không chính thức, không liên kết với Shopee. Tự động hóa Nông Trại/điểm danh, bỏ qua ghim chứng chỉ/kiểm tra root/cập nhật và thay đổi telemetry có thể vi phạm điều khoản, khiến tài khoản bị hạn chế hoặc khóa vĩnh viễn. Hãy tự cân nhắc rủi ro, tốt nhất chỉ dùng tài khoản có thể chấp nhận mất.
 
 ## Giới hạn đã biết
 
 ### Claude — đăng nhập cần Play Integrity xác nhận ứng dụng
 
-Bản đã patch (ký lại) của `com.anthropic.claude` không đăng nhập được. Server của Anthropic (`/auth/verify_google_mobile`, `/auth/verify_magic_link`) yêu cầu verdict Play Integrity có `appRecognitionVerdict: PLAY_RECOGNIZED`, mà verdict này gắn với chứng chỉ ký của APK. APK ký lại luôn trả về `UNRECOGNIZED_APP` / `UNRECOGNIZED_VERSION`, nên mọi cách đăng nhập — Google, mã 6 số qua email, magic link — đều bị từ chối với lỗi *"sign-in could not be completed because the app could not be verified with Google Play"*. Token do Google ký và quyết định nằm ở server Anthropic, nên không bản vá phía client nào tạo ra được. Không chỉ bản mod: bản tải từ Play trên máy root, máy không có Google hoặc máy ảo cũng bị chặn y như vậy khi verdict thiết bị không đạt.
+Bản `com.anthropic.claude` được ký lại không thể đăng nhập. `/auth/verify_google_mobile` và `/auth/verify_magic_link` của Anthropic yêu cầu `appRecognitionVerdict: PLAY_RECOGNIZED`, gắn với chứng chỉ ký APK. APK ký lại trả về `UNRECOGNIZED_APP` / `UNRECOGNIZED_VERSION`, khiến đăng nhập Google, mã email và magic link đều báo *"sign-in could not be completed because the app could not be verified with Google Play"*. Token do Google ký và server Anthropic quyết định, nên bản vá phía client không thể tạo kết quả hợp lệ. Bản gốc trên máy root, không có Google hoặc máy ảo cũng bị từ chối nếu kết quả kiểm tra thiết bị không đạt.
 
-Cách duy nhất giữ được đăng nhập là để ứng dụng giữ nguyên chữ ký gốc của Anthropic: chế độ patch **Root mount** của Morphe, mount đè APK đã patch lên bản cài gốc nên Android vẫn thấy đúng package, chứng chỉ và thư mục dữ liệu cũ. Các bản vá vẫn hoạt động ở chế độ này; patch MicroG-RE không cần thiết và đã bị tắt cho mount install. Máy cũng phải ẩn root đủ tốt để vẫn đạt `MEETS_DEVICE_INTEGRITY`, còn **Fake clean Sift device signals** lo phần dò root của chính ứng dụng.
-
-Không có root thì bản patch không đăng nhập được — hãy dùng Claude trên trình duyệt. Cơ chế này do phía Anthropic áp đặt, bộ patch này không thể vượt qua.
+Chỉ chế độ **Root mount** giữ được chữ ký gốc của Anthropic bằng cách mount APK đã vá lên bản cài gốc, giữ nguyên package, chứng chỉ và thư mục dữ liệu. Các bản vá hoạt động ở chế độ này; MicroG-RE không cần thiết và bị tắt. Root phải được ẩn đủ tốt để đạt `MEETS_DEVICE_INTEGRITY`, còn **Fake clean Sift device signals** xử lý cơ chế dò root của Claude. Nếu không có root, hãy dùng Claude trên trình duyệt; bộ vá không thể thay đổi cơ chế kiểm tra từ phía Anthropic.
 
 ### Locket Widget — Giới hạn của Camera Styles
 
-Camera Styles xử lý ảnh tĩnh, ảnh thu nhỏ và poster, nhưng khung hình video ghi lại thì không — CameraX Recorder ghi trực tiếp, bỏ qua cả bộ ghi bitmap lẫn bề mặt xem trước. Phần xem trước trực tiếp chỉ chạy shader GPU đầy đủ cho Fisheye (API 33+ qua `RenderEffect`, bản cũ hơn qua GLES surface warp); các style còn lại dùng lớp phủ xấp xỉ, nên 13 preset iOS chỉ gần đúng. Khung hình và xoay của camera trước/sau vẫn cần kiểm tra thực tế trên thiết bị. Xem [camera-styles.md](camera-styles.md) để biết chi tiết pipeline kết xuất.
+Xem trước trực tiếp chỉ mô phỏng Camera Styles, nên màu sắc, grain và khung hình có thể khác ảnh cuối cùng. Hãy chụp rồi kiểm tra màn hình xem lại; hiện chưa có bản sửa.
+
+Camera Styles xử lý ảnh tĩnh, thumbnail và poster nhưng không xử lý video vì CameraX Recorder ghi trực tiếp, bỏ qua bộ ghi bitmap và bề mặt xem trước. Xem trước bằng GPU đầy đủ chỉ có ở Fisheye (`RenderEffect` từ API 33, GLES warp trên bản cũ); các style khác, gồm 13 preset iOS, dùng lớp phủ xấp xỉ. Khung hình và xoay camera trước/sau vẫn cần kiểm tra trên thiết bị. Xem [camera-styles.md](camera-styles.md) để biết quy trình kết xuất.
 
 ### W3Schools — Phạm vi của Quiz study helper
 
-Quiz study helper thêm nút Fill answer và Learn why trong bài học, Weekly Quests, Advent Calendar, checkpoint và milestone, đồng thời ghi nhớ đáp án Code Clash (Battle Area) đã gặp để tự tô đáp án và điền một chạm khi gặp lại. Trợ lý không hoạt động trong bài thi vì bài thi được chấm hoàn toàn phía server, còn Daily Quests chỉ là màn hình xem trước. Bật/tắt trong Settings → W3Schools patches.
-
----
+Quiz study helper thêm Fill answer và Learn why vào bài học, Weekly Quests, Advent Calendar, checkpoint và milestone. Trợ lý ghi nhớ đáp án Code Clash (Battle Area) đã gặp để tô sáng và điền một chạm khi gặp lại. Trợ lý không hoạt động trong bài thi chấm phía server, còn Daily Quests chỉ là màn hình xem trước. Bật/tắt trong **Settings → W3Schools patches**.
 
 ## Tự build từ mã nguồn
 
-Yêu cầu môi trường: **JDK 21**, **Android SDK 36** (cấu hình qua biến `ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`), và tài khoản GitHub có token quyền `read:packages` để tải từ Morphe GitHub Packages registry.
+Yêu cầu **JDK 21**, **Android SDK 36** (`ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`) và tài khoản GitHub có token quyền `read:packages` cho Morphe GitHub Packages registry.
 
 ```bash
 export GITHUB_ACTOR=<tên tài khoản GitHub của bạn>
@@ -114,31 +99,22 @@ export GITHUB_TOKEN=<token có quyền read:packages>
 ./gradlew :patches:buildAndroid
 ```
 
-File bundle sau khi build sẽ nằm ở `patches/build/libs/patches-*.mpp` và có thể dùng trực tiếp với Morphe Desktop hoặc Morphe CLI.\
-Xem thêm **[CONTRIBUTING.md](CONTRIBUTING.md)** để biết hướng dẫn đầy đủ về cài đặt, build và phát triển.
-
----
+Bundle được tạo tại `patches/build/libs/patches-*.mpp`, dùng với Morphe Desktop hoặc CLI. Xem **[CONTRIBUTING.md](CONTRIBUTING.md)** để biết hướng dẫn cài đặt và phát triển đầy đủ.
 
 ## Đóng góp
 
-Mọi đóng góp đều rất được hoan nghênh — từ thêm bản vá mới, cập nhật fingerprint, sửa lỗi cho đến hoàn thiện tài liệu.
+Mình hoan nghênh bản vá mới, cập nhật fingerprint, sửa lỗi và cải thiện tài liệu.
 
-* **Báo lỗi & đề xuất tính năng:** Mở báo cáo qua [GitHub Issues](https://github.com/toidicakhia/morphe-app-patches/issues).
-* **Gửi Pull Request:** Đọc **[CONTRIBUTING.md](CONTRIBUTING.md)** trước để nắm rõ yêu cầu, quy chuẩn code và một số mẹo khi làm việc với patch.
-
----
+* **Báo lỗi & đề xuất:** Dùng [GitHub Issues](https://github.com/toidicakhia/morphe-app-patches/issues).
+* **Pull request:** Đọc **[CONTRIBUTING.md](CONTRIBUTING.md)** để biết yêu cầu, quy chuẩn mã nguồn và mẹo phát triển bản vá.
 
 ## Cộng đồng
 
-Tham gia Discord server để được hỗ trợ, cập nhật bản vá và thảo luận:
-
-**[Tham gia toidicakhia's patches trên Discord →](https://discord.gg/evvcz7Muyj)**
-
----
+Tham gia **[toidicakhia's patches trên Discord](https://discord.gg/evvcz7Muyj)** để được hỗ trợ, nhận cập nhật và thảo luận.
 
 ## Ủng hộ
 
-Toàn bộ bản vá ở đây đều được mình duy trì miễn phí trong thời gian rảnh. Nếu thấy hữu ích, bạn có thể mời mình một ly cà phê để có thêm động lực cập nhật fingerprint mỗi khi ứng dụng ra bản mới. Mọi sự ủng hộ đều hoàn toàn tự nguyện — thực ra chỉ cần bạn dùng patch, gắn sao (star) cho repo hay báo lỗi giúp mình thôi là đã quý lắm rồi!
+Các bản vá được duy trì miễn phí trong thời gian rảnh. Quyên góp giúp trang trải công sức cập nhật fingerprint nhưng hoàn toàn tự nguyện; dùng bản vá, gắn sao repository và báo lỗi cũng là cách giúp dự án.
 
 | Kênh | Liên kết / Thông tin |
 | --- | --- |
@@ -154,24 +130,21 @@ Toàn bộ bản vá ở đây đều được mình duy trì miễn phí trong 
 </details>
 
 > [!CAUTION]
-> Hãy kiểm tra kỹ **mạng chuyển** (`ERC20` cho ETH, `TRC20` cho USDT) trước khi gửi tiền mã hóa nhé.
-
----
+> Kiểm tra kỹ mạng chuyển: **ERC20** cho ETH và **TRC20** cho USDT.
 
 ## Ghi nhận đóng góp
 
-* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget & Widget Privacy Blur, Monthly Rewind 24/7, No-Crop photo fit và các nghiên cứu về patch Locket (GPL-3.0-or-later; bản quyền, ghi nhận tác giả và thông báo của repo gốc được giữ nguyên trong các file phái sinh và phần About trong ứng dụng).
-* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Các patch và extension Locket được chuyển thể (Full-res avatar viewer & save, Moment drafts, EXIF scrubber, No-Crop photo fit, Custom Captions Studio, Custom Home Screen Widget, Compact camera layout và nhiều hơn nữa), cùng những bản sửa lỗi rất thú vị (GPL-3.0).
-* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Các bản vá dành cho W3Schools (GPL-3.0).
-* **[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)** — Patch Claude và TeraBox, cùng các tham chiếu thiết kế GmsCore / patches menu (GPL-3.0-only).
-* **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Bản tham chiếu cho patch Claude GmsCore/MicroG: stub cổng Play Integrity, dò hook theo cấu trúc và chỉnh manifest giả mạo chữ ký.
-* **[Nity Mods — Nityanantan](https://github.com/nityanantan23/nity-mods)** — Trình chạy Nông Trại Shopee trong ứng dụng, bảng điều khiển, lịch chạy hằng ngày và bộ chuyển đổi Egret (AGPL-3.0-or-later).
-* **[Roveridev Patches — GabrielCR99](https://github.com/GabrielCR99/roveridev-morphe-patches)** — Patch và extension Spoof signature cho Shopee (GPL-3.0-only).
+* **[KazeXor Patches — k4z3x0r](https://github.com/k4z3x0r/kazexor-patches)** — Custom Captions Studio, Custom Home Screen Widget & Widget Privacy Blur, Monthly Rewind 24/7, No-Crop và nghiên cứu bản vá Locket (GPL-3.0-or-later).
+* **[RyuuseiAkira/locket-patches](https://github.com/RyuuseiAkira/locket-patches)** — Bản vá/extension Locket, gồm xem/lưu avatar độ phân giải đầy đủ, Moment drafts, EXIF scrubber, No-Crop, captions, widget màn hình chính, camera gọn và các bản sửa lỗi (GPL-3.0).
+* **[RyuuseiAkira/w3s-patches](https://github.com/RyuuseiAkira/w3s-patches)** — Bản vá W3Schools (GPL-3.0).
+* **[hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches)** — Bản vá Claude/TeraBox và tham chiếu thiết kế GmsCore/menu bản vá (GPL-3.0-only).
+* **[WaggBR/Wagg13Patch_Morphe](https://github.com/WaggBR/Wagg13Patch_Morphe)** — Tham chiếu GmsCore/MicroG cho Claude: Play Integrity stub, structural hooks và chỉnh manifest giả mạo chữ ký.
+* **[Nity Mods — Nityanantan](https://github.com/nityanantan23/nity-mods)** — Trình chạy Nông Trại Shopee, bảng điều khiển, lịch chạy hằng ngày và bộ chuyển đổi Egret (AGPL-3.0-or-later).
+* **[Roveridev Patches — GabrielCR99](https://github.com/GabrielCR99/roveridev-morphe-patches)** — Bản vá và extension giả mạo chữ ký Shopee (GPL-3.0-only).
+* **[Calendula by Jean-Luc Makiola](https://codeberg.org/jlmakiola/calendula)** — Bộ widget màn hình chính TDTU, tùy chọn và quy tắc hàng/đếm ngược được triển khai lại bằng Java (GPL-3.0-or-later).
 
-Xem [NOTICE](../NOTICE) để biết đầy đủ thông tin ghi công bên thứ ba.
-
----
+Xem **[NOTICE](../NOTICE)** để biết đầy đủ bản quyền, ghi công, giấy phép và thông báo phiên bản chỉnh sửa; các thông tin này cũng được giữ trong mã nguồn phái sinh và màn hình About liên quan.
 
 ## Giấy phép
 
-Dự án này được phát hành theo giấy phép **[GNU General Public License v3.0](../LICENSE)**, trong khi các thành phần Nông Trại Shopee phái sinh từ Nity Mods vẫn tuân theo **[GNU Affero General Public License v3.0 or later](../LICENSES/AGPL-3.0-or-later.txt)** (kết hợp với các tác phẩm GPL-3.0 theo §13).
+Dự án phát hành theo **[GNU General Public License v3.0](../LICENSE)**. Các thành phần Nông Trại Shopee phái sinh từ Nity Mods vẫn theo **[GNU Affero General Public License v3.0 or later](../LICENSES/AGPL-3.0-or-later.txt)** (kết hợp với tác phẩm GPL-3.0 theo GPL-3.0 §13 và AGPL-3.0 §13).
