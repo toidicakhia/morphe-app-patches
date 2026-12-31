@@ -643,3 +643,15 @@ val WiFiKeyFairBidStartFingerprint = Fingerprint(
     parameters = listOf("Landroid/content/Context;"),
     returnType = "V",
 )
+
+/**
+ * SettingsFragment.s(Preference) is the PreferenceFragmentCompat
+ * onPreferenceTreeClick override used by the native App Settings screen.
+ */
+val WiFiKeySettingsClickFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/settings/ui/SettingsFragment;",
+    name = "s",
+    parameters = listOf("Landroidx/preference/Preference;"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
