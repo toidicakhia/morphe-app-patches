@@ -401,7 +401,7 @@ Patch sources at `b1be51c` — 343 patches, 357 app/patch cases across 22 apps.
 
 ### VTVGo
 
-`vn.vtv.vtvgo` · 12.12.27 · 14 cases
+`vn.vtv.vtvgo` · 13.01.01 · 14 cases
 
 - [ ] **Block product ad banners** — Points the product-ad API at a missing endpoint. Ads in content responses are not affected.
 - [ ] **Bypass forced updates** — Spoofs the app version reported to VTVGo's force-update check (shows as 99.99.99) so the mandatory-update screen never blocks this build.

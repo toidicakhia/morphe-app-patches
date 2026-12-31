@@ -165,12 +165,13 @@ object Constants {
         ),
     )
 
-    // VTVGo 12.12.27 (version code 260952), distributed as XAPK/APKM bundles
+    // VTVGo 13.01.01 (version code 270101), distributed as XAPK/APKM bundles
     // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). Obfuscated
-    // class names were remapped from 12.12.18, so the fingerprints target the
-    // names in this build (base APK SHA-256
-    // ba443468b693609797593e9af6388f3ab9570eff0e1c4f0b6b144168b8974b81);
-    // the signing certificate and target method signatures are unchanged.
+    // class names are unchanged from 12.12.27, so the fingerprints target the
+    // same names (base APK SHA-256
+    // c486edb9f0afe667cebd431b51d121e5a7349ef3c052f27552db78d8db982c63);
+    // the signing certificate is unchanged, and BetterPlayer's redesigned
+    // setTrackParameters (now .locals 0) is handled by the video-quality patch.
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
         packageName = "vn.vtv.vtvgo",
@@ -181,8 +182,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.27",
-                versionCode = 260952,
+                version = "13.01.01",
+                versionCode = 270101,
                 minSdk = 32,
             ),
         ),
