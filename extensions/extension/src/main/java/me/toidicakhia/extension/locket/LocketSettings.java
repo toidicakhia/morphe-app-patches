@@ -306,7 +306,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting MOMENT_DRAFTS_SHOW_PILL = new FeatureBoolSetting(
                     "locket_extra_moment_drafts_show_pill", true, LocketPreferences.PROVIDER, "momentDrafts")
             .desc(
-                    "Shows a quick-access drafts button on the camera screen when drafts are saved. Takes effect immediately.", "locket.shows_a_quick_access_drafts_button_on_the_camera_screen_when");
+                    "Shows the Draft button on the Send screen, and the Drafts button on the camera screen when drafts are saved. Takes effect immediately.", "locket.shows_a_quick_access_drafts_button_on_the_camera_screen_when");
     public static final FeatureBoolSetting MONTHLY_REWIND = new FeatureBoolSetting("locket_extra_monthly_rewind", true,
                     LocketPreferences.PROVIDER, "monthlyRewind")
             .desc(
@@ -691,7 +691,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting QUICK_ACTION_PILL = new FeatureBoolSetting("locket_extra_quick_action_pill",
                     true, LocketPreferences.PROVIDER, "historyBridge")
             .desc(
-                    "Shows the floating quick-action pill on Viewfinder (Bookmark, Search) and History (Bookmark, Search, Add to VIP). Takes effect immediately.", "locket.shows_the_floating_quick_action_pill_on_viewfinder_bookmark");
+                    "Shows the floating quick-action pill on Viewfinder and History. Choose its buttons below. Takes effect immediately.", "locket.shows_the_floating_quick_action_pill_on_viewfinder_bookmark");
     public static final FeatureBoolSetting PILL_SHOW_BOOKMARK = new FeatureBoolSetting(
                     "locket_extra_pill_show_bookmark", true, LocketPreferences.PROVIDER, "historySearchBookmarks")
             .desc("Shows the Bookmark icon in the floating quick-action pill. Takes effect immediately.", "locket.shows_the_bookmark_icon_in_the_floating_quick_action_pill_ta");
@@ -701,6 +701,18 @@ public final class LocketSettings {
     public static final FeatureBoolSetting PILL_SHOW_VIP = new FeatureBoolSetting("locket_extra_pill_show_vip", true,
                     LocketPreferences.PROVIDER, "vipAutoSave")
             .desc("Shows the Add to VIP icon in the History floating quick-action pill. Takes effect immediately.", "locket.shows_the_add_to_vip_icon_in_the_history_floating_quick_acti");
+    public static final FeatureBoolSetting PILL_SHOW_GHOST_VIEW = new FeatureBoolSetting(
+                    "locket_extra_pill_show_ghost_view", true, LocketPreferences.PROVIDER, "ghostLockets")
+            .desc("Shows the Mark as viewed icon in the History pill while Ghost mode for Lockets is on. Takes effect immediately.", "locket.desc_pill_show_ghost_view");
+    public static final FeatureBoolSetting PILL_SHOW_EXPORT = new FeatureBoolSetting("locket_extra_pill_show_export",
+                    true, LocketPreferences.PROVIDER, "historyBridge")
+            .desc("Shows the Export animation icon in the History pill on friends' videos. Takes effect immediately.", "locket.desc_pill_show_export");
+    public static final FeatureBoolSetting PILL_SHOW_METADATA = new FeatureBoolSetting(
+                    "locket_extra_pill_show_metadata", true, LocketPreferences.PROVIDER, "historyBridge")
+            .desc("Shows the EXIF & Metadata icon in the History pill. Takes effect immediately.", "locket.desc_pill_show_metadata");
+    public static final FeatureBoolSetting PILL_SHOW_SHUFFLE = new FeatureBoolSetting("locket_extra_pill_show_shuffle",
+                    true, LocketPreferences.PROVIDER, "historySearchBookmarks")
+            .desc("Shows the Shuffle icon in the History pill. Takes effect immediately.", "locket.desc_pill_show_shuffle");
     public static final FeatureBoolSetting VIEWFINDER_ICONS_VISIBLE = new FeatureBoolSetting(
                     "locket_extra_viewfinder_icons_visible", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the collapsible viewfinder tools drawer on the camera screen. Takes effect immediately.", "locket.shows_the_collapsible_viewfinder_tools_drawer_on_the_camera");
@@ -716,6 +728,9 @@ public final class LocketSettings {
     public static final FeatureBoolSetting DRAWER_SHOW_DRAFTS = new FeatureBoolSetting(
                     "locket_extra_drawer_show_drafts", true, LocketPreferences.PROVIDER, "viewfinderDrawer")
             .desc("Shows the drafts shortcut inside the viewfinder drawer. Takes effect immediately.", "locket.shows_the_drafts_shortcut_inside_the_viewfinder_drawer_takes");
+    public static final FeatureBoolSetting DRAWER_SHOW_DUAL = new FeatureBoolSetting("locket_extra_drawer_show_dual",
+                    true, LocketPreferences.PROVIDER, "dualCamera")
+            .desc("Shows the dual camera tool inside the viewfinder drawer. Takes effect immediately.", "locket.desc_drawer_show_dual");
     public static final FeatureBoolSetting ALWAYS_ON_FLASH = new FeatureBoolSetting("locket_extra_always_on_flash",
                     true, LocketPreferences.PROVIDER, "alwaysOnFlash")
             .desc(

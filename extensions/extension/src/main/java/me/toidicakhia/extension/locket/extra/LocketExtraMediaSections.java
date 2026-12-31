@@ -610,7 +610,7 @@ final class LocketExtraMediaSections {
                     draftsRow,
                     draftsGroup,
                     "camera moment drafts save later",
-                    "show floating draft pill saved drafts",
+                    "show floating draft pill button saved drafts",
                     LocketExtraDialog.FilterCategory.CAMERA,
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.MOMENT_DRAFTS)
                             || LocketExtraFormat.isBoolModified(LocketSettings.MOMENT_DRAFTS_SHOW_PILL));

@@ -454,7 +454,8 @@ public final class LocketViewfinderDrawer {
     private static void syncDraftOverlaySuppression() {
         try {
             LocketDraftOverlay.setSuppressedByDrawer(isDraftsIconVisible());
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LocketLogger.w(TAG, "Failed syncing drafts badge with drawer", t);
         }
     }
 
@@ -653,7 +654,7 @@ public final class LocketViewfinderDrawer {
 
     /**
      * Returns the ordered bottom-to-top list of visible tool IDs enabled right now:
-     * {@code [Grid, Timer, Mic, Drafts]}.
+     * {@code [Grid, Timer, Mic, Drafts, Dual camera]}.
      */
     public static int[] resolveVisibleIcons() {
         int[] icons = resolveVisibleIcons(LocketSettings.isViewfinderDrawerPatchApplied(), LocketSettings.isPaused(),
@@ -663,7 +664,7 @@ public final class LocketViewfinderDrawer {
                 LocketSettings.DRAWER_SHOW_MIC.get(),
                 LocketSettings.MOMENT_DRAFTS.isActive(), LocketSettings.DRAWER_SHOW_DRAFTS.get());
         if (!LocketSettings.isViewfinderDrawerPatchApplied() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()
-                || !LocketSettings.DUAL_CAMERA.isActive()) {
+                || !LocketSettings.DUAL_CAMERA.isActive() || !LocketSettings.DRAWER_SHOW_DUAL.get()) {
             return icons;
         }
         int[] withDual = Arrays.copyOf(icons, icons.length + 1);

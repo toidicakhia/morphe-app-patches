@@ -45,6 +45,7 @@ import java.util.function.Function;
 import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
+import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.shared.reflect.Reflect;
@@ -840,6 +841,40 @@ class LocketQuickActionPillTest {
         LocketQuickActionPill.composeHistoryPill(composer, boxScope, new FakeAo7(received, null, null));
         assertEquals(3, harness.emittedBoxes.size());
         assertEquals(2, harness.clickLambdas.size());
+    }
+
+    @Test
+    void eachHistoryPillSwitchHidesExactlyItsOwnButton() throws Exception {
+        enableAllHistoryPillButtons();
+        PillComposeHarness harness = installComposeHarness(true);
+        FakeComposer composer = new FakeComposer();
+        FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
+        FakeAo7 viewer = new FakeAo7(new FakeWl7("received", "friend", "", "", 0L, "Alex", false, true,
+                "https://storage.googleapis.com/locket/video.mp4"), null, null);
+        FeatureBoolSetting[] switches = {
+                LocketSettings.PILL_SHOW_BOOKMARK, LocketSettings.PILL_SHOW_SEARCH, LocketSettings.PILL_SHOW_VIP,
+                LocketSettings.PILL_SHOW_GHOST_VIEW, LocketSettings.PILL_SHOW_EXPORT,
+                LocketSettings.PILL_SHOW_METADATA, LocketSettings.PILL_SHOW_SHUFFLE
+        };
+        harness.emittedBoxes.clear();
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, viewer);
+        assertEquals(1 + switches.length, harness.emittedBoxes.size());
+
+        SharedPreferences prefs = LocketPreferences.get();
+        for (FeatureBoolSetting hidden : switches) {
+            prefs.edit().putBoolean(hidden.key(), false).apply();
+            harness.emittedBoxes.clear();
+            LocketQuickActionPill.composeHistoryPill(composer, boxScope, viewer);
+            assertEquals(switches.length, harness.emittedBoxes.size(), hidden.key());
+            prefs.edit().putBoolean(hidden.key(), true).apply();
+        }
+
+        for (FeatureBoolSetting hidden : switches) {
+            prefs.edit().putBoolean(hidden.key(), false).apply();
+        }
+        harness.emittedBoxes.clear();
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, viewer);
+        assertTrue(harness.emittedBoxes.isEmpty());
     }
 
     private static void enableAllHistoryPillButtons() throws Exception {

@@ -11,12 +11,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
@@ -29,7 +27,6 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 /** A date sticker baked into a photo draft from the review screen. */
 public final class LocketCountdownSticker {
     private static final String TAG = "LocketCountdownSticker";
-    private static final String BUTTON_TAG = "locket_countdown_sticker_button";
     private static WeakReference<Activity> hostRef = new WeakReference<>(null);
     private static boolean open;
 
@@ -38,40 +35,14 @@ public final class LocketCountdownSticker {
     public static void apply(Activity activity) {
         hostRef = new WeakReference<>(activity);
         LocketCaptureBridge.addListener(LocketCountdownSticker::syncButton);
-        syncButton();
+        // Wait until Locket has set its content, which would replace the button.
+        new Handler(Looper.getMainLooper()).post(LocketCountdownSticker::syncButton);
     }
 
     public static void syncButton() {
         Activity activity = hostRef.get();
-        if (!LocketUiKit.isActivityAlive(activity)) return;
-        ViewGroup content = activity.findViewById(android.R.id.content);
-        if (content == null) return;
-        View button = content.findViewWithTag(BUTTON_TAG);
-        boolean show = LocketSettings.COUNTDOWN_STICKER.isActive()
-                && LocketCaptureBridge.currentPhoto() != null;
-        if (!show) {
-            if (button != null) content.removeView(button);
-            return;
-        }
-        if (button != null) return;
-        TextView add = new TextView(activity);
-        add.setTag(BUTTON_TAG);
-        add.setText(LocketStrings.t("locket.countdown_sticker_short"));
-        add.setTextSize(12f);
-        add.setTextColor(0xFFFFFFFF);
-        add.setGravity(Gravity.CENTER);
-        add.setMinHeight(LocketUiKit.dp(activity, 48));
-        add.setPadding(LocketUiKit.dp(activity, 12), 0, LocketUiKit.dp(activity, 12), 0);
-        add.setBackground(LocketUiKit.roundedRect(0xD91A1A1D, LocketUiKit.dp(activity, 18),
-                LocketUiKit.dp(activity, 1), 0x44FFFFFF));
-        LocketUiKit.setButtonRole(add);
-        add.setOnClickListener(v -> open(activity));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.END);
-        params.setMarginEnd(LocketUiKit.dp(activity, 34));
-        params.topMargin = LocketUiKit.dp(activity, 112) + LocketPhotoEditor.topInset(activity);
-        content.addView(add, params);
+        LocketReviewButtons.sync(activity, LocketReviewButtons.POSITION_STICKER,
+                LocketSettings.COUNTDOWN_STICKER.isActive(), "locket.countdown_sticker_short", () -> open(activity));
     }
 
     private static void open(Activity activity) {
