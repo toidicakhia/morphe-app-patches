@@ -135,6 +135,65 @@ val QuickEditInterstitialAdShowFingerprint = Fingerprint(
 )
 
 /**
+ * pf0.l(Context) returns true for the free build (package name is not
+ * com.rhmsoft.edit.pro). Forcing it false switches every Pro check the app
+ * makes: the QuickEdit Pro title and the Remove Ads upsell entries disappear.
+ */
+val QuickEditProCheckFingerprint = Fingerprint(
+    definingClass = "Lpf0;",
+    name = "l",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("com.rhmsoft.edit.pro"),
+)
+
+/**
+ * YN.y(Context) shows the free-version "Rate Now / No thanks / Later"
+ * Play Store rating dialog once the local tracker reaches its thresholds.
+ */
+val QuickEditRatePromptFingerprint = Fingerprint(
+    definingClass = "LYN;",
+    name = "y",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("tracker", "launches", "hits"),
+)
+
+/**
+ * BaseApplication.onCreate() updates the local usage tracker (tracker prefs:
+ * launches, track_time) that gates the rating dialog.
+ */
+val QuickEditTrackerLaunchFingerprint = Fingerprint(
+    definingClass = "Lcom/rhmsoft/edit/activity/BaseApplication;",
+    name = "onCreate",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    strings = listOf("tracker", "launches", "track_time"),
+)
+
+/**
+ * kv0.n(Context, LWE, LiM) initializes the Google Mobile Ads SDK with the
+ * app id and test device configuration built by the startup runnable.
+ */
+val QuickEditMobileAdsInitFingerprint = Fingerprint(
+    definingClass = "Lkv0;",
+    name = "n",
+    parameters = listOf("Landroid/content/Context;", "LWE;", "LiM;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Lads_mobile_sdk/z01;" && reference.name == "a"
+            } == true
+        } == true
+    },
+)
+
+/**
  * zzj.d(MainActivity, ...) requests the built-in UMP consent info update and
  * shows the consent form when required.
  */
