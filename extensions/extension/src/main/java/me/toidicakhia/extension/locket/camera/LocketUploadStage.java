@@ -38,6 +38,14 @@ public final class LocketUploadStage {
     }
 
     private static final String TAG = "LocketUploadStage";
+    /**
+     * Automatic attempt budget of one Locket upload. WorkManager runs the send worker up to six
+     * times (attempt 0..5); after that the row stays RETRY_WAIT in the outbox, and Locket's
+     * startup recovery resumes it on every app launch, producing one upload attempt per launch
+     * forever. Past this budget the upload is paused for a manual Retry instead.
+     */
+    static final int MAX_AUTO_ATTEMPTS = 6;
+
     private static final Map<String, Listener> WAITING = new ConcurrentHashMap<>();
     private static final Map<String, StageTrace> STAGES = new ConcurrentHashMap<>();
     private static final long STAGE_TRACE_LIMIT = 200L;
@@ -63,6 +71,98 @@ public final class LocketUploadStage {
     public static void forget(UUID draftId) {
         if (draftId != null) {
             WAITING.remove(draftId.toString());
+        }
+    }
+
+    /**
+     * Hook at the start of Locket's queued upload constructor. The arguments after the stage are
+     * the constructor parameters p15..p19 (resume stage, object path, uploaded URL, failure and
+     * attempts), passed only because the smali range invoke cannot skip them.
+     */
+    public static Object limitRetriesFromConstructor(Object stage, Object resumeStage, String objectPath,
+            String uploadedUrl, Object failure, int attempts) {
+        try {
+            return limitRetries(stage, attempts);
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Upload retry limit unavailable", error);
+            return stage;
+        }
+    }
+
+    /**
+     * Ends the automatic retry chain once its budget is spent: RETRY_WAIT is resumed by Locket on
+     * every app start, so a permanently failing upload would otherwise repeat once per launch
+     * forever. PAUSED_AUTH is a terminal stage with the normal failure notification and Retry
+     * button; tapping Retry still sends the upload again.
+     */
+    static Object limitRetries(Object stage, int attempts) {
+        if (!(stage instanceof Enum)) {
+            return stage;
+        }
+        String name = ((Enum<?>) stage).name();
+        if ("OUTCOME_UNKNOWN".equals(name)) {
+            // The publish outcome is unknown, not failed: retry (the server deduplicates the
+            // same queued upload) until the automatic budget is spent, then leave a Retry button.
+            return replaceStage(stage, attempts >= MAX_AUTO_ATTEMPTS ? "PAUSED_AUTH" : "RETRY_WAIT");
+        }
+        if (attempts < MAX_AUTO_ATTEMPTS || !"RETRY_WAIT".equals(name)) {
+            return stage;
+        }
+        return replaceStage(stage, "PAUSED_AUTH");
+    }
+
+    private static Object replaceStage(Object stage, String name) {
+        Object replacement = Reflect.enumConstantByName(stage.getClass(), name);
+        return replacement != null ? replacement : stage;
+    }
+
+    /**
+     * Hook right after Locket reads a queued upload from the outbox on launch. Rows saved by an
+     * older build can still hold OUTCOME_UNKNOWN (shown as a never-ending "Uploading..." row) or
+     * an exhausted RETRY_WAIT; normalize them so they retry or offer Retry.
+     */
+    public static Object normalizeRecoveredUpload(Object upload) {
+        try {
+            if (upload == null) {
+                return null;
+            }
+            Object stage = read(upload, "m");
+            Object attempts = read(upload, "r");
+            int count = attempts instanceof Integer ? (Integer) attempts : 0;
+            Object next = limitRetries(stage, count);
+            if (next != stage) {
+                Reflect.declaredField(upload.getClass(), "m").set(upload, next);
+                String id = shortDraftId(String.valueOf(read(upload, "a")));
+                LocketLogger.i(TAG, "Upload " + id + " recovered " + nameOf(stage)
+                        + " -> " + nameOf(next));
+            }
+            return upload;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Upload recovery normalization unavailable", error);
+            return upload;
+        }
+    }
+
+    private static String nameOf(Object stage) {
+        return stage instanceof Enum ? ((Enum<?>) stage).name() : String.valueOf(stage);
+    }
+
+    /**
+     * Replacement for the {@code maybePublished} check in Locket's startup outbox recovery. Rows
+     * left in UPLOADING or another auto-resumed stage by a killed worker would otherwise be
+     * resumed on every launch forever; once the attempt budget is spent they pause like a
+     * maybe-published upload instead.
+     */
+    public static boolean shouldPauseRecovery(Object upload) {
+        try {
+            if (Boolean.TRUE.equals(read(upload, "H"))) {
+                return true;
+            }
+            Object attempts = read(upload, "r");
+            return attempts instanceof Integer && ((Integer) attempts) >= MAX_AUTO_ATTEMPTS;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Upload recovery check unavailable", error);
+            return false;
         }
     }
 
@@ -108,15 +208,17 @@ public final class LocketUploadStage {
             if (STAGES.size() >= STAGE_TRACE_LIMIT) {
                 STAGES.clear();
             }
-            STAGES.put(draftId, new StageTrace(stage, nowMs));
+            trace = new StageTrace(stage, nowMs);
+            STAGES.put(draftId, trace);
             LocketLogger.i(TAG, "Upload " + shortId + " -> " + stage);
         } else if (!trace.stage.equals(stage)) {
             long totalMs = Math.max(0L, nowMs - trace.startedAtMs);
             long spentMs = Math.max(0L, nowMs - trace.changedAtMs);
             LocketLogger.i(TAG, "Upload " + shortId + " " + trace.stage + " -> " + stage
                     + " after " + formatSeconds(spentMs) + "s (total " + totalMs + " ms)");
-            trace = new StageTrace(stage, trace.startedAtMs);
-            trace.changedAtMs = nowMs;
+            StageTrace next = new StageTrace(stage, trace.startedAtMs);
+            next.changedAtMs = nowMs;
+            trace = next;
             STAGES.put(draftId, trace);
         } else {
             return;
