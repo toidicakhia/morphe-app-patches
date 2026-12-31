@@ -2,6 +2,7 @@ package me.toidicakhia.patches.vtvgotv
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.Fingerprint
 import me.toidicakhia.patches.shared.Constants.VTVGOTV_COMPATIBILITY
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,6 +61,47 @@ class VtvgotvPatchesTest {
             vtvgotvDisablePlayStoreAutoUpdatesPatch.compatibility?.map { it.packageName }?.toSet(),
         )
         assertEquals(1, vtvgotvDisablePlayStoreAutoUpdatesPatch.dependencies.size)
+    }
+
+    @Test
+    fun `analytics patch gates Crashlytics, Sessions and analytics collection off`() {
+        @Suppress("UNCHECKED_CAST")
+        fun <T> Fingerprint.internalGetter(name: String): T =
+            javaClass.getMethod(name).invoke(this) as T
+
+        assertEquals(
+            "Lpi8;",
+            CrashlyticsStartupEnableFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"),
+        )
+        assertEquals(
+            "c",
+            CrashlyticsStartupEnableFingerprint.internalGetter<String?>("getName\$morphe_patcher"),
+        )
+        assertEquals(
+            emptyList<String>(),
+            CrashlyticsStartupEnableFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"),
+        )
+        assertEquals(
+            "Ljava/lang/Object;",
+            CrashlyticsStartupEnableFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"),
+        )
+
+        assertEquals(
+            "Lac1;",
+            FirebaseAnalyticsEnableFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"),
+        )
+        assertEquals(
+            "l",
+            FirebaseAnalyticsEnableFingerprint.internalGetter<String?>("getName\$morphe_patcher"),
+        )
+        assertEquals(
+            listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+            FirebaseAnalyticsEnableFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"),
+        )
+        assertEquals(
+            "Ljava/lang/Object;",
+            FirebaseAnalyticsEnableFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"),
+        )
     }
 
     @Test
