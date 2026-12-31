@@ -24,6 +24,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.os.Parcel;
 import android.util.Base64;
 import android.util.Log;
 
@@ -99,7 +100,19 @@ public final class WiFiKeySignatureSpoof {
         try {
             Signature[] current = info.signatures;
             if (current != null && current.length > 0) {
-                info.signatures = originalSignatures();
+                // Android caches PackageInfo per process (API 30+), so mutating
+                // the returned instance would also change what stock callers see.
+                // Spoof a parcel copy and leave the original untouched.
+                Parcel parcel = Parcel.obtain();
+                try {
+                    info.writeToParcel(parcel, 0);
+                    parcel.setDataPosition(0);
+                    PackageInfo spoofed = PackageInfo.CREATOR.createFromParcel(parcel);
+                    spoofed.signatures = originalSignatures();
+                    return spoofed;
+                } finally {
+                    parcel.recycle();
+                }
             }
         } catch (Throwable t) {
             Log.w(TAG, "Unable to spoof PackageInfo signatures", t);
