@@ -282,7 +282,7 @@ public final class LocketPhotoEditor {
         return output;
     }
 
-    private static Matrix matrix(LocketCropMath math, float window, float x, float y) {
+    static Matrix matrix(LocketCropMath math, float window, float x, float y) {
         Matrix matrix = new Matrix();
         matrix.postTranslate(-math.centerX(), -math.centerY());
         matrix.postScale(math.scale() * window, math.scale() * window);
@@ -301,6 +301,8 @@ public final class LocketPhotoEditor {
         private final ScaleGestureDetector pinch;
         private float lastX;
         private float lastY;
+        private float lastFocusX;
+        private float lastFocusY;
         private int activePointer = -1;
 
         CropView(Context context, Bitmap source, LocketCropMath math) {
@@ -312,8 +314,23 @@ public final class LocketPhotoEditor {
             setContentDescription(LocketStrings.t("locket.crop_photo_hint"));
             pinch = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 @Override
+                public boolean onScaleBegin(ScaleGestureDetector detector) {
+                    lastFocusX = detector.getFocusX();
+                    lastFocusY = detector.getFocusY();
+                    return true;
+                }
+
+                @Override
                 public boolean onScale(ScaleGestureDetector detector) {
-                    math.zoomBy(detector.getScaleFactor());
+                    float window = window();
+                    float focusX = detector.getFocusX();
+                    float focusY = detector.getFocusY();
+                    float focusDx = (focusX - getWidth() / 2f) / window;
+                    float focusDy = (focusY - getHeight() / 2f) / window;
+                    math.zoomAround(detector.getScaleFactor(), focusDx, focusDy);
+                    math.drag((focusX - lastFocusX) / window, (focusY - lastFocusY) / window);
+                    lastFocusX = focusX;
+                    lastFocusY = focusY;
                     invalidate();
                     return true;
                 }
@@ -358,18 +375,33 @@ public final class LocketPhotoEditor {
                 case MotionEvent.ACTION_DOWN:
                     follow(event, 0);
                     return true;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    lastFocusX = pinch.getFocusX();
+                    lastFocusY = pinch.getFocusY();
+                    return true;
                 case MotionEvent.ACTION_POINTER_UP:
                     if (event.getPointerId(event.getActionIndex()) == activePointer) {
                         follow(event, event.getActionIndex() == 0 ? 1 : 0);
+                    } else {
+                        int index = event.findPointerIndex(activePointer);
+                        if (index >= 0) {
+                            follow(event, index);
+                        }
                     }
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    int index = event.findPointerIndex(activePointer);
-                    if (index >= 0) {
-                        math.drag((event.getX(index) - lastX) / window(), (event.getY(index) - lastY) / window());
-                        follow(event, index);
-                        invalidate();
+                    if (!pinch.isInProgress() && event.getPointerCount() == 1) {
+                        int index = event.findPointerIndex(activePointer);
+                        if (index >= 0) {
+                            math.drag((event.getX(index) - lastX) / window(), (event.getY(index) - lastY) / window());
+                            follow(event, index);
+                            invalidate();
+                        }
                     }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    activePointer = -1;
                     return true;
                 default:
                     return true;

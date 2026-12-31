@@ -20,11 +20,14 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import android.os.Handler;
+import android.os.Looper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.shared.reflect.Reflect;
 import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
@@ -36,6 +39,21 @@ public final class LocketRecordVideo {
     private static final long VIDEO_DURATION_MS = 60_000L;
 
     private LocketRecordVideo() {}
+
+    public static boolean shouldHideModePill() {
+        return LocketSettings.HIDE_CAMERA_MODE_PILL.isActive();
+    }
+
+    public static void onModePillHidden(boolean selectedVideo, boolean enabled, Function1<Boolean, ?> callback) {
+        LocketHoldShutter.bindSelector(selectedVideo, enabled, callback);
+        if (selectedVideo && enabled && callback != null && !LocketHoldShutter.isHoldingForVideo()) {
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!LocketHoldShutter.isHoldingForVideo()) {
+                    callback.invoke(Boolean.FALSE);
+                }
+            });
+        }
+    }
 
     public static Object enableVideoGates(Object gatesMap) {
         if (!(gatesMap instanceof Map)) {

@@ -111,6 +111,18 @@ internal object LocketAppCheckTokenFingerprint : Fingerprint(definingClass = "La
     parameters = emptyList(), returnType = "Lcom/google/android/gms/tasks/Task;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.DECLARED_SYNCHRONIZED))
 
+internal object LocketInteropAppCheckTokenFingerprint : Fingerprint(definingClass = "Lr24;", name = "c",
+    parameters = listOf("Z"), returnType = "Lcom/google/android/gms/tasks/Task;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+
+internal object LocketAppCheckFetchTokenFingerprint : Fingerprint(definingClass = "Lr24;", name = "b",
+    parameters = emptyList(), returnType = "Lcom/google/android/gms/tasks/Task;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+
+internal object LocketCameraBindFingerprint : Fingerprint(definingClass = "Lza2;", name = "w",
+    parameters = listOf("Z", "Z"), returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+
 internal object LocketShareComposerFingerprint : Fingerprint(
     filters = listOf(string("Locket-share-")),
 )
@@ -1017,6 +1029,30 @@ internal object LocketHistoryCardLayoutFingerprint : Fingerprint(
         string("history-card-photo"),
         string("history-card-byline"),
     ),
+)
+
+internal object LocketHistoryZoomTransformFingerprint : Fingerprint(
+    definingClass = "Lxh6;",
+    name = "a",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object LocketHistoryZoomResetFingerprint : Fingerprint(
+    definingClass = "Ljd7;",
+    name = "invokeSuspend",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+internal object LocketHistoryZoomLayerFingerprint : Fingerprint(
+    definingClass = "Ls67;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**

@@ -181,6 +181,10 @@ public final class LocketSettings {
                     "locket_extra_hold_shutter_video", true, LocketPreferences.PROVIDER, "holdShutterVideo")
             .desc("Hold the Photo shutter to record video and lift your finger to stop.",
                     "locket.hold_shutter_video_description");
+    public static final FeatureBoolSetting HIDE_CAMERA_MODE_PILL = new FeatureBoolSetting(
+                    "locket_extra_hide_camera_mode_pill", false, LocketPreferences.PROVIDER, "recordVideo")
+            .desc("Hides the Photo/Video switcher pill on the camera screen. Hold shutter for video still works.",
+                    "locket.hide_camera_mode_pill_description");
     public static final FeatureBoolSetting MUSIC_CAPTION = new FeatureBoolSetting(
                     "locket_extra_music_caption", true, LocketPreferences.PROVIDER, "musicCaption")
             .desc("Restores the stock Now Playing music-caption card. Availability of music recognition and content is unchanged. Applies after restart.", "locket.music_caption_description");
@@ -488,7 +492,7 @@ public final class LocketSettings {
                                     ? LocketStrings.t("locket.one_minute")
                                     : LocketStrings.t("locket.d_minutes", seconds / 60));
     public static final FeatureChoiceSetting<Integer> VIDEO_SIZE = new FeatureChoiceSetting<>("locket_extra_video_size",
-                    0, LocketPreferences.PROVIDER, "videoCrop", 0, 720, 576, 480, 368, 256, 176)
+                    0, LocketPreferences.PROVIDER, "videoCrop", 0, 1080, 720, 576, 480, 368, 256, 176)
             .describe(size -> size <= 0
                     ? "Auto (fit 6 MiB). Applies to the next video."
                     : size + "x" + size + ". Applies to the next video.")
