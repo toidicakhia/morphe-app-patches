@@ -115,7 +115,7 @@ private fun insertRuleSearchUi() {
         """,
     )
 
-    // Composable search box inserted above the "Pre-made rules" section.
+    // Shared composable search box rendered in the Custom rules header row.
     helperClass.addSyntheticStaticMethod(
         name = "t2sSearchField",
         parameterTypes = listOf("Ll/h95;", "Ll/jg3;", "Ll/fn0;"),
