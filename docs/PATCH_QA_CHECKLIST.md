@@ -179,21 +179,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 - [ ] **Bypass SSL pinning** — Bypasses certificate pinning and trusts user certificates for TLS inspection.
 
-### TV360
-
-`com.viettel.tv360` · 6.7.4 · 10 cases
-
-- [ ] **Bypass forced updates** — Reports the server's forced-update and update-prompt flags as off so TV360 never blocks on or asks about a newer release.
-- [ ] **Bypass PairIP** — Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and "Get this app from Play" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex.
-- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics, CleverTap and Facebook event logging.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Keep screen awake** — Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout.
-- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
-- [ ] **Remove ads** — Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads.
-- [ ] **Remove phone-state and legacy storage permissions** — Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.
-- [ ] **Trust user certificates** — Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.
-
 ### TV360 SmartTV
 
 `com.viettel.tv360.tv` · 6.5 · 8 cases
