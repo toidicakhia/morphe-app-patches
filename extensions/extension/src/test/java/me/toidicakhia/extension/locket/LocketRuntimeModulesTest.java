@@ -419,7 +419,7 @@ public class LocketRuntimeModulesTest {
     // ------------------------------------------------------------------
 
     private static void resetSettingsState(InMemorySharedPreferences preferences) throws Exception {
-        LocketSettings.setPausedForTest(false);
+        LocketSettings.setPausedForTest(preferences == null ? null : false);
         for (String id : PATCH_IDS) {
             LocketSettings.unmarkApplied(id);
         }

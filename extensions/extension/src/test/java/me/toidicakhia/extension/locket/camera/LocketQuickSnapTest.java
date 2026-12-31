@@ -331,7 +331,7 @@ class LocketQuickSnapTest {
             stock = new SendLambda(null, new SendAction(null), model, "me", "pending", LocketQuickSnap.SEND_KIND);
         });
         Object other = new Object[] {null, "action"};
-        assertGivesUp("exception java.lang.NoSuchFieldException", () -> {
+        assertGivesUp("exception me.toidicakhia.extension.shared.reflect.ReflectionException", () -> {
             LocketQuickSnap.captureDraftReporter(page, null, null, LocketQuickSnap.DRAFT_REPORT_KIND);
             LocketQuickSnap.captureSendReactor(other, null, null, null, null, null, LocketQuickSnap.SEND_KIND);
         });

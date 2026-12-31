@@ -52,6 +52,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 class LocketQuickActionPillTest {
 
@@ -881,45 +882,45 @@ class LocketQuickActionPillTest {
         Class<?> handlesClass = Class.forName(LocketComposeBridge.class.getName() + "$Handles");
         Class<?> callbackAdapterClass = Class.forName(LocketComposeBridge.class.getName() + "$CallbackAdapter");
 
-        Method start = FakeComposer.class.getDeclaredMethod("h0", int.class);
-        Method end = FakeComposer.class.getDeclaredMethod("r", boolean.class);
-        Method lp1Align = FakeBoxScope.class.getDeclaredMethod("a", Object.class, Object.class);
-        Method mp1Align = FakeBoxScopeInstance.class.getDeclaredMethod("a", Object.class, Object.class);
-        Method mp1MatchParent = FakeBoxScopeInstance.class.getDeclaredMethod("b", Object.class);
-        Method np1Align = FakeBoxWithConstraintsScope.class.getDeclaredMethod("a", Object.class, Object.class);
-        Method np1MaxH = FakeBoxWithConstraintsScope.class.getDeclaredMethod("c");
-        Method np1MaxW = FakeBoxWithConstraintsScope.class.getDeclaredMethod("d");
-        Method padding = PillComposeStaticOps.class.getDeclaredMethod(
-                "L", Object.class, float.class, float.class, float.class, float.class);
-        Method sizeWh = PillComposeStaticOps.class.getDeclaredMethod(
-                "n", Object.class, float.class, float.class);
-        Method sizeSquare = PillComposeStaticOps.class.getDeclaredMethod(
-                "m", Object.class, float.class);
-        Method rounded = PillComposeStaticOps.class.getDeclaredMethod("rounded", float.class);
-        Method clip = PillComposeStaticOps.class.getDeclaredMethod("clip", Object.class, Object.class);
-        Method drawBehind = PillComposeStaticOps.class.getDeclaredMethod("drawBehind", Object.class, Object.class);
-        Method clickable = PillComposeStaticOps.class.getDeclaredMethod(
-                "clickable", Object.class, boolean.class, String.class, Object.class, Object.class, int.class);
-        Method clickableNoInd = PillComposeStaticOps.class.getDeclaredMethod(
+        ReflectMethod start = ReflectMethod.of(FakeComposer.class.getDeclaredMethod("h0", int.class));
+        ReflectMethod end = ReflectMethod.of(FakeComposer.class.getDeclaredMethod("r", boolean.class));
+        ReflectMethod lp1Align = ReflectMethod.of(FakeBoxScope.class.getDeclaredMethod("a", Object.class, Object.class));
+        ReflectMethod mp1Align = ReflectMethod.of(FakeBoxScopeInstance.class.getDeclaredMethod("a", Object.class, Object.class));
+        ReflectMethod mp1MatchParent = ReflectMethod.of(FakeBoxScopeInstance.class.getDeclaredMethod("b", Object.class));
+        ReflectMethod np1Align = ReflectMethod.of(FakeBoxWithConstraintsScope.class.getDeclaredMethod("a", Object.class, Object.class));
+        ReflectMethod np1MaxH = ReflectMethod.of(FakeBoxWithConstraintsScope.class.getDeclaredMethod("c"));
+        ReflectMethod np1MaxW = ReflectMethod.of(FakeBoxWithConstraintsScope.class.getDeclaredMethod("d"));
+        ReflectMethod padding = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
+                "L", Object.class, float.class, float.class, float.class, float.class));
+        ReflectMethod sizeWh = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
+                "n", Object.class, float.class, float.class));
+        ReflectMethod sizeSquare = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
+                "m", Object.class, float.class));
+        ReflectMethod rounded = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod("rounded", float.class));
+        ReflectMethod clip = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod("clip", Object.class, Object.class));
+        ReflectMethod drawBehind = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod("drawBehind", Object.class, Object.class));
+        ReflectMethod clickable = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
+                "clickable", Object.class, boolean.class, String.class, Object.class, Object.class, int.class));
+        ReflectMethod clickableNoInd = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
                 "clickableNoInd", Object.class, Object.class, Object.class, boolean.class,
-                String.class, Object.class, Object.class);
-        Method combinedClickable = PillComposeStaticOps.class.getDeclaredMethod(
+                String.class, Object.class, Object.class));
+        ReflectMethod combinedClickable = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
                 "combinedClickable", Object.class, Object.class, boolean.class, String.class,
-                Object.class, Object.class, Object.class, int.class);
-        Method emitBox = PillComposeStaticOps.class.getDeclaredMethod(
-                "emitBox", Object.class, Object.class, int.class);
-        Method tween = PillComposeStaticOps.class.getDeclaredMethod(
-                "tween", int.class, int.class, Object.class, int.class);
-        Method animFloat = PillComposeStaticOps.class.getDeclaredMethod(
+                Object.class, Object.class, Object.class, int.class));
+        ReflectMethod emitBox = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
+                "emitBox", Object.class, Object.class, int.class));
+        ReflectMethod tween = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
+                "tween", int.class, int.class, Object.class, int.class));
+        ReflectMethod animFloat = ReflectMethod.of(PillComposeStaticOps.class.getDeclaredMethod(
                 "animateFloatAsState", float.class, Object.class, float.class, String.class,
-                Object.class, Object.class, int.class, int.class);
-        Method getValue = FakeState.class.getDeclaredMethod("getValue");
-        Method graphicsLayer = includeGraphicsLayer
+                Object.class, Object.class, int.class, int.class));
+        ReflectMethod getValue = ReflectMethod.of(FakeState.class.getDeclaredMethod("getValue"));
+        ReflectMethod graphicsLayer = ReflectMethod.of(includeGraphicsLayer
                 ? PillComposeStaticOps.class.getDeclaredMethod("graphicsLayer", Object.class, Object.class)
-                : null;
-        Method graphicsLayerSetAlpha = includeGraphicsLayer
+                : null);
+        ReflectMethod graphicsLayerSetAlpha = ReflectMethod.of(includeGraphicsLayer
                 ? FakeGraphicsLayerScope.class.getDeclaredMethod("c", float.class)
-                : null;
+                : null);
 
         Constructor<?> targetCtor = null;
         for (Constructor<?> ctor : handlesClass.getDeclaredConstructors()) {

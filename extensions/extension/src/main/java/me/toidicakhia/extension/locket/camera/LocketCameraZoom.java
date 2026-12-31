@@ -22,8 +22,6 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.hardware.camera2.CameraCharacteristics;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,15 +30,18 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 @SuppressWarnings("unused")
 public final class LocketCameraZoom {
 
     private static final String TAG = "LocketCameraZoom";
-    private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
-    private static final Map<Class<?>, Field[]> SESSION_FIELDS = new ConcurrentHashMap<>();
-    private static final Map<Class<?>, Field[]> STATE_SESSION_FIELDS = new ConcurrentHashMap<>();
-    private static final Field[] NO_FIELDS = new Field[0];
+    private static final Map<Class<?>, ReflectMethod> SETTERS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, ReflectField[]> SESSION_FIELDS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, ReflectField[]> STATE_SESSION_FIELDS = new ConcurrentHashMap<>();
+    private static final ReflectField[] NO_FIELDS = new ReflectField[0];
 
     private static final ThreadLocal<Boolean> APPLYING = new ThreadLocal<>();
 
@@ -71,11 +72,11 @@ public final class LocketCameraZoom {
     private static volatile ZoomController activeController;
     private static volatile ZoomController frontController;
     private static volatile ZoomController backController;
-    private static final ConcurrentHashMap<Class<?>, Field> STATE_HOLDER_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectField> STATE_HOLDER_FIELDS = new ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> MISSING_STATE_HOLDER_FIELDS = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<Class<?>, Field> RATIO_REFERENCE_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectField> RATIO_REFERENCE_FIELDS = new ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> MISSING_RATIO_REFERENCE_FIELDS = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<Class<?>, Field> ZOOM_VALUE_FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, ReflectField> ZOOM_VALUE_FIELDS = new ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> MISSING_ZOOM_VALUE_FIELDS = ConcurrentHashMap.newKeySet();
 
     private LocketCameraZoom() {}
@@ -287,7 +288,7 @@ public final class LocketCameraZoom {
             return Boolean.FALSE;
         }
         String lens = lensName(controller.facing);
-        Method setter = setterFor(instance.getClass());
+        ReflectMethod setter = setterFor(instance.getClass());
         if (setter == null) {
             appendFailure(failures, lens + " has no setter");
             return Boolean.FALSE;
@@ -342,18 +343,18 @@ public final class LocketCameraZoom {
             return Float.NaN;
         }
         try {
-            Field holder = stateHolderField(instance.getClass());
+            ReflectField holder = stateHolderField(instance.getClass());
             Object state = holder != null ? holder.get(instance) : null;
             if (state == null) {
                 return Float.NaN;
             }
-            Field reference = ratioReferenceField(state.getClass());
+            ReflectField reference = ratioReferenceField(state.getClass());
             Object holder2 = reference != null ? reference.get(state) : null;
             Object value = holder2 instanceof AtomicReference ? ((AtomicReference<?>) holder2).get() : holder2;
             if (value == null) {
                 return Float.NaN;
             }
-            Field ratio = zoomValueField(value.getClass());
+            ReflectField ratio = zoomValueField(value.getClass());
             return ratio != null && ratio.getType() == float.class ? ratio.getFloat(value) : Float.NaN;
         } catch (Throwable ignored) {
             return Float.NaN;
@@ -420,10 +421,10 @@ public final class LocketCameraZoom {
         }
         try {
             Class<?> controllerClass = controller.getClass();
-            Field[] stateFields = SESSION_FIELDS.get(controllerClass);
+            ReflectField[] stateFields = SESSION_FIELDS.get(controllerClass);
             if (stateFields == null) {
-                Field stateField = findField(controllerClass, "i");
-                stateFields = stateField != null ? new Field[] {stateField} : NO_FIELDS;
+                ReflectField stateField = findField(controllerClass, "i");
+                stateFields = stateField != null ? new ReflectField[] {stateField} : NO_FIELDS;
                 SESSION_FIELDS.put(controllerClass, stateFields);
             }
             if (stateFields.length == 0) {
@@ -434,10 +435,10 @@ public final class LocketCameraZoom {
                 return false;
             }
             Class<?> stateClass = state.getClass();
-            Field[] sessionFields = STATE_SESSION_FIELDS.get(stateClass);
+            ReflectField[] sessionFields = STATE_SESSION_FIELDS.get(stateClass);
             if (sessionFields == null) {
-                Field sessionField = findField(stateClass, "Z");
-                sessionFields = sessionField != null ? new Field[] {sessionField} : NO_FIELDS;
+                ReflectField sessionField = findField(stateClass, "Z");
+                sessionFields = sessionField != null ? new ReflectField[] {sessionField} : NO_FIELDS;
                 STATE_SESSION_FIELDS.put(stateClass, sessionFields);
             }
             return sessionFields.length > 0 && sessionFields[0].get(state) != null;
@@ -453,7 +454,7 @@ public final class LocketCameraZoom {
             if (internal == null) {
                 return -1;
             }
-            Method method = internal.getClass().getMethod("h", Class.class);
+            ReflectMethod method = Reflect.method(internal.getClass(), "h", Class.class);
             Object characteristics = method.invoke(internal, CameraCharacteristics.class);
             if (!(characteristics instanceof CameraCharacteristics)) {
                 return -1;
@@ -466,22 +467,21 @@ public final class LocketCameraZoom {
     }
 
     private static Object readField(Object instance, String name) throws Exception {
-        Field field = findField(instance.getClass(), name);
+        ReflectField field = findField(instance.getClass(), name);
         return field != null ? field.get(instance) : null;
     }
 
-    private static Method setterFor(Class<?> type) {
-        Method cached = SETTERS.get(type);
+    private static ReflectMethod setterFor(Class<?> type) {
+        ReflectMethod cached = SETTERS.get(type);
         if (cached != null) {
             return cached;
         }
-        Method found = null;
+        ReflectMethod found = null;
         try {
-            found = type.getMethod("e", float.class);
+            found = Reflect.method(type, "e", float.class);
         } catch (Throwable ignored) {
-            for (Method method : type.getDeclaredMethods()) {
+            for (ReflectMethod method : Reflect.declaredMethods(type)) {
                 if (method.getParameterCount() == 1 && method.getParameterTypes()[0] == float.class) {
-                    method.setAccessible(true);
                     found = method;
                     break;
                 }
@@ -493,43 +493,37 @@ public final class LocketCameraZoom {
         return found;
     }
 
-    private static Field resolveCachedField(
-            Class<?> cls, String name, ConcurrentHashMap<Class<?>, Field> cache, java.util.Set<Class<?>> missing) {
-        Field cached = cache.get(cls);
+    private static ReflectField resolveCachedField(
+            Class<?> cls, String name, ConcurrentHashMap<Class<?>, ReflectField> cache, java.util.Set<Class<?>> missing) {
+        ReflectField cached = cache.get(cls);
         if (cached != null) {
             return cached;
         }
         if (missing.contains(cls)) {
             return null;
         }
-        Field found = findField(cls, name);
+        ReflectField found = findField(cls, name);
         if (found != null) {
-            Field existing = cache.putIfAbsent(cls, found);
+            ReflectField existing = cache.putIfAbsent(cls, found);
             return existing != null ? existing : found;
         }
         missing.add(cls);
         return null;
     }
 
-    private static Field stateHolderField(Class<?> cls) {
+    private static ReflectField stateHolderField(Class<?> cls) {
         return resolveCachedField(cls, "i", STATE_HOLDER_FIELDS, MISSING_STATE_HOLDER_FIELDS);
     }
 
-    private static Field ratioReferenceField(Class<?> cls) {
+    private static ReflectField ratioReferenceField(Class<?> cls) {
         return resolveCachedField(cls, "i", RATIO_REFERENCE_FIELDS, MISSING_RATIO_REFERENCE_FIELDS);
     }
 
-    private static Field zoomValueField(Class<?> cls) {
+    private static ReflectField zoomValueField(Class<?> cls) {
         return resolveCachedField(cls, "a", ZOOM_VALUE_FIELDS, MISSING_ZOOM_VALUE_FIELDS);
     }
 
-    private static Field findField(Class<?> cls, String name) {
-        try {
-            Field field = cls.getField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException | SecurityException e) {
-            return null;
-        }
+    private static ReflectField findField(Class<?> cls, String name) {
+        return Reflect.findField(cls, name);
     }
 }

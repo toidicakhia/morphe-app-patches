@@ -7,13 +7,13 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiDensity;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Shrinks every dp-sized control (dock pill, Friends pill, avatars,
@@ -46,9 +46,8 @@ public final class LocketCompactPreviewScale {
             return unit;
         }
         try {
-            for (Field field : Unit.class.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers()) && field.getType() == Unit.class) {
-                    field.setAccessible(true);
+            for (ReflectField field : Reflect.declaredFields(Unit.class)) {
+                if (field.isStatic() && field.getType() == Unit.class) {
                     unit = field.get(null);
                     cachedKotlinUnit = unit;
                     return unit;

@@ -22,7 +22,6 @@ package me.toidicakhia.extension.locket;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
-import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,6 +49,8 @@ import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
 import me.toidicakhia.extension.shared.settings.LongSetting;
 import me.toidicakhia.extension.shared.settings.StringSetting;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Handles settings for Locket.
@@ -1464,8 +1465,7 @@ public final class LocketSettings {
             return null;
         }
         try {
-            Field senderField = message.getClass().getDeclaredField("b");
-            senderField.setAccessible(true);
+            ReflectField senderField = Reflect.declaredField(message.getClass(), "b");
             Object sender = senderField.get(message);
             return Boolean.valueOf(uid.equals(sender));
         } catch (Throwable ignored) {

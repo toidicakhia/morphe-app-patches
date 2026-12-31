@@ -25,9 +25,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +33,9 @@ import java.util.WeakHashMap;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 @SuppressWarnings("unused")
 public final class LocketZoomPicker {
@@ -81,12 +81,12 @@ public final class LocketZoomPicker {
     private static volatile Runnable pendingPostExitZoom;
 
     private static volatile Class<?> cachedCaptureUiClass;
-    private static volatile Field captureUiCameraFailedField;
+    private static volatile ReflectField captureUiCameraFailedField;
     private static volatile Class<?> cachedZoomStateClass;
-    private static volatile Field zoomStateMinField;
-    private static volatile Field zoomStateMaxField;
-    private static volatile Field zoomStateRatioField;
-    private static volatile Constructor<?> zoomStateCtor;
+    private static volatile ReflectField zoomStateMinField;
+    private static volatile ReflectField zoomStateMaxField;
+    private static volatile ReflectField zoomStateRatioField;
+    private static volatile ReflectConstructor zoomStateCtor;
     private static volatile boolean kotlinUnitResolved;
     private static volatile Object cachedKotlinUnit;
 
@@ -387,10 +387,9 @@ public final class LocketZoomPicker {
         }
         try {
             Class<?> cls = captureUi.getClass();
-            Field field = captureUiCameraFailedField;
+            ReflectField field = captureUiCameraFailedField;
             if (cls != cachedCaptureUiClass) {
-                field = cls.getDeclaredField("j");
-                field.setAccessible(true);
+                field = Reflect.declaredField(cls, "j");
                 captureUiCameraFailedField = field;
                 cachedCaptureUiClass = cls;
             }
@@ -404,14 +403,10 @@ public final class LocketZoomPicker {
         try {
             Class<?> cls = zoomState.getClass();
             if (cls != cachedZoomStateClass) {
-                Field a = cls.getDeclaredField("a");
-                Field b = cls.getDeclaredField("b");
-                Field c = cls.getDeclaredField("c");
-                a.setAccessible(true);
-                b.setAccessible(true);
-                c.setAccessible(true);
-                Constructor<?> ctor = cls.getDeclaredConstructor(float.class, float.class, float.class);
-                ctor.setAccessible(true);
+                ReflectField a = Reflect.declaredField(cls, "a");
+                ReflectField b = Reflect.declaredField(cls, "b");
+                ReflectField c = Reflect.declaredField(cls, "c");
+                ReflectConstructor ctor = Reflect.constructor(cls, float.class, float.class, float.class);
                 zoomStateMinField = a;
                 zoomStateMaxField = b;
                 zoomStateRatioField = c;
@@ -430,10 +425,9 @@ public final class LocketZoomPicker {
 
     private static Object createZoomState(Class<?> cls, float min, float max, float ratio) {
         try {
-            Constructor<?> ctor = cls == cachedZoomStateClass ? zoomStateCtor : null;
+            ReflectConstructor ctor = cls == cachedZoomStateClass ? zoomStateCtor : null;
             if (ctor == null) {
-                ctor = cls.getDeclaredConstructor(float.class, float.class, float.class);
-                ctor.setAccessible(true);
+                ctor = Reflect.constructor(cls, float.class, float.class, float.class);
             }
             return ctor.newInstance(min, max, ratio);
         } catch (Throwable ignored) {
@@ -486,18 +480,17 @@ public final class LocketZoomPicker {
         }
         Object resolved = null;
         try {
-            Class<?> unitClass = Class.forName("kotlin.Unit");
+            Class<?> unitClass = Reflect.loadClass("kotlin.Unit");
             for (String fieldName : new String[] {"a", "INSTANCE"}) {
                 try {
-                    Field f = unitClass.getDeclaredField(fieldName);
-                    if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
+                    ReflectField f = Reflect.declaredField(unitClass, fieldName);
+                    if (f.isStatic() && unitClass.isAssignableFrom(f.getType())) {
                         resolved = f.get(null);
                         if (resolved != null) {
                             break;
                         }
                     }
-                } catch (NoSuchFieldException ignored) {
+                } catch (Throwable ignored) {
                 }
             }
         } catch (Throwable ignored) {

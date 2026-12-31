@@ -35,8 +35,6 @@ import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.os.Build;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +43,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 
 /**
  * Transforms Locket widget models ({@code Lptg;} / {@code Lctg;} and nested view model)
@@ -528,9 +529,8 @@ public final class LocketCustomWidget {
         }
     }
 
-    private static Field accessibleField(Class<?> cls, String name) throws NoSuchFieldException {
-        Field field = cls.getDeclaredField(name);
-        field.setAccessible(true);
+    private static ReflectField accessibleField(Class<?> cls, String name) throws NoSuchFieldException {
+        ReflectField field = Reflect.declaredField(cls, name);
         return field;
     }
 
@@ -561,28 +561,28 @@ public final class LocketCustomWidget {
 
     private static final class PresentationHandles {
         final Class<?> wigClass;
-        final Field wigA;
-        final Field wigB;
-        final Field wigC;
-        final Field wigD;
-        final Field wigE;
-        final Field wigF;
-        final Field wigG;
-        final Field wigH;
-        final Constructor<?> wigCtor;
+        final ReflectField wigA;
+        final ReflectField wigB;
+        final ReflectField wigC;
+        final ReflectField wigD;
+        final ReflectField wigE;
+        final ReflectField wigF;
+        final ReflectField wigG;
+        final ReflectField wigH;
+        final ReflectConstructor wigCtor;
 
-        final Field mlgA;
-        final Field mlgB;
-        final Field mlgC;
-        final Field mlgD;
-        final Field mlgE;
-        final Field mlgF;
-        final Field mlgG;
-        final Field mlgH;
-        final Field mlgI;
-        final Field mlgJ;
-        final Field mlgK;
-        final Constructor<?> mlgCtor;
+        final ReflectField mlgA;
+        final ReflectField mlgB;
+        final ReflectField mlgC;
+        final ReflectField mlgD;
+        final ReflectField mlgE;
+        final ReflectField mlgF;
+        final ReflectField mlgG;
+        final ReflectField mlgH;
+        final ReflectField mlgI;
+        final ReflectField mlgJ;
+        final ReflectField mlgK;
+        final ReflectConstructor mlgCtor;
 
         final Object cigNone;
 
@@ -601,9 +601,8 @@ public final class LocketCustomWidget {
             Class<?> cigClass = wigC.getType();
             Class<?> uhgClass = wigF.getType();
 
-            this.wigCtor = wigClass.getDeclaredConstructor(mlgClass, boolean.class, cigClass, boolean.class, int.class,
+            this.wigCtor = Reflect.constructor(wigClass, mlgClass, boolean.class, cigClass, boolean.class, int.class,
                     uhgClass, String.class, int.class);
-            this.wigCtor.setAccessible(true);
 
             this.mlgA = accessibleField(mlgClass, "a");
             this.mlgB = accessibleField(mlgClass, "b");
@@ -617,23 +616,22 @@ public final class LocketCustomWidget {
             this.mlgJ = accessibleField(mlgClass, "j");
             this.mlgK = accessibleField(mlgClass, "k");
 
-            this.mlgCtor = mlgClass.getDeclaredConstructor(String.class, String.class, String.class, String.class,
+            this.mlgCtor = Reflect.constructor(mlgClass, String.class, String.class, String.class, String.class,
                     String.class, mlgF.getType(), boolean.class, int.class, int.class, int.class, Long.class);
-            this.mlgCtor.setAccessible(true);
 
-            Field cigNoneField = accessibleField(cigClass, "c");
+            ReflectField cigNoneField = accessibleField(cigClass, "c");
             this.cigNone = cigNoneField.get(null);
         }
     }
 
     private static final class ImagesHandles {
         final Class<?> kigClass;
-        final Field kigA;
-        final Field kigB;
-        final Field kigC;
-        final Field kigD;
-        final Field kigE;
-        final Constructor<?> kigCtor;
+        final ReflectField kigA;
+        final ReflectField kigB;
+        final ReflectField kigC;
+        final ReflectField kigD;
+        final ReflectField kigE;
+        final ReflectConstructor kigCtor;
 
         ImagesHandles(Class<?> kigClass) throws ReflectiveOperationException {
             this.kigClass = kigClass;
@@ -644,8 +642,7 @@ public final class LocketCustomWidget {
             this.kigE = accessibleField(kigClass, "e");
 
             this.kigCtor =
-                    kigClass.getDeclaredConstructor(Bitmap.class, Bitmap.class, Bitmap.class, Bitmap.class, Map.class);
-            this.kigCtor.setAccessible(true);
+                    Reflect.constructor(kigClass, Bitmap.class, Bitmap.class, Bitmap.class, Bitmap.class, Map.class);
         }
     }
 }

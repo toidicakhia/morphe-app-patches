@@ -4,12 +4,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 /**
  * In-app UI hooks for the T2S "Fix text rule conflicts" patch.
@@ -103,7 +104,7 @@ public final class T2sRuleConflictUi {
 
     private static List<T2sRuleEngine.RuleSpec> liveRuleSpecs(Object vm) {
         try {
-            Field engineField = findField(vm.getClass(), "K");
+            ReflectField engineField = Reflect.findField(vm.getClass(), "K");
             if (engineField == null) {
                 return new ArrayList<>();
             }
@@ -115,7 +116,7 @@ public final class T2sRuleConflictUi {
             if (px5 == null) {
                 return new ArrayList<>();
             }
-            Field customContainerField = findField(px5.getClass(), "F");
+            ReflectField customContainerField = Reflect.findField(px5.getClass(), "F");
             if (customContainerField == null) {
                 return new ArrayList<>();
             }
@@ -123,7 +124,7 @@ public final class T2sRuleConflictUi {
             if (customContainer == null) {
                 return new ArrayList<>();
             }
-            Field rulesField = findField(customContainer.getClass(), "D");
+            ReflectField rulesField = Reflect.findField(customContainer.getClass(), "D");
             if (rulesField == null) {
                 return new ArrayList<>();
             }
@@ -138,7 +139,7 @@ public final class T2sRuleConflictUi {
 
     private static long editRuleId(Object vm) {
         try {
-            Field wrapperField = findField(vm.getClass(), "L");
+            ReflectField wrapperField = Reflect.findField(vm.getClass(), "L");
             if (wrapperField == null) {
                 return 0L;
             }
@@ -146,7 +147,7 @@ public final class T2sRuleConflictUi {
             if (wrapper == null) {
                 return 0L;
             }
-            Field originalField = findField(wrapper.getClass(), "a");
+            ReflectField originalField = Reflect.findField(wrapper.getClass(), "a");
             if (originalField == null) {
                 return 0L;
             }
@@ -154,7 +155,7 @@ public final class T2sRuleConflictUi {
             if (original == null) {
                 return 0L;
             }
-            Field idField = findField(original.getClass(), "a");
+            ReflectField idField = Reflect.findField(original.getClass(), "a");
             if (idField == null) {
                 return 0L;
             }
@@ -177,7 +178,7 @@ public final class T2sRuleConflictUi {
 
     private static Object readLiveValue(Object vm, String fieldName) {
         try {
-            Field field = findField(vm.getClass(), fieldName);
+            ReflectField field = Reflect.findField(vm.getClass(), fieldName);
             if (field == null) {
                 return null;
             }
@@ -197,7 +198,7 @@ public final class T2sRuleConflictUi {
 
     private static void setPreviewOutput(Object vm, String report) {
         try {
-            Field outputField = findField(vm.getClass(), "T");
+            ReflectField outputField = Reflect.findField(vm.getClass(), "T");
             if (outputField == null) {
                 return;
             }
@@ -211,49 +212,14 @@ public final class T2sRuleConflictUi {
     }
 
     private static Object callMethod(Object target, String name, int parameterCount, Object[] args) {
-        Method method = findMethod(target.getClass(), name, parameterCount);
+        ReflectMethod method = Reflect.findMethodByCount(target.getClass(), name, parameterCount);
         if (method == null) {
             return null;
         }
         try {
-            method.setAccessible(true);
             return method.invoke(target, args);
         } catch (Throwable ignored) {
             return null;
         }
-    }
-
-    private static Method findMethod(Class<?> type, String name, int parameterCount) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            Method[] methods = current.getDeclaredMethods();
-            for (int i = 0; i < methods.length; i++) {
-                Method method = methods[i];
-                if (method.getName().equals(name) && method.getParameterTypes().length == parameterCount) {
-                    return method;
-                }
-            }
-        }
-        Class<?>[] interfaces = type.getInterfaces();
-        for (int i = 0; i < interfaces.length; i++) {
-            Method method = findMethod(interfaces[i], name, parameterCount);
-            if (method != null) {
-                return method;
-            }
-        }
-        return null;
-    }
-
-    private static Field findField(Class<?> type, String name) {
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            try {
-                Field field = current.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 }

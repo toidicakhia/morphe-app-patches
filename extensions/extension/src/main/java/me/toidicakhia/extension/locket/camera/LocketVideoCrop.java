@@ -36,6 +36,10 @@ import java.io.OutputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 @SuppressWarnings("unused")
 public final class LocketVideoCrop {
@@ -285,15 +289,14 @@ public final class LocketVideoCrop {
         }
         try {
             Class<?> type = settings.getClass();
-            java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
-            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+            java.util.List<ReflectField> fields = new java.util.ArrayList<>();
+            for (ReflectField field : Reflect.declaredFields(type)) {
 
-                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    field.setAccessible(true);
+                if (!field.isSynthetic() && !field.isStatic()) {
                     fields.add(field);
                 }
             }
-            fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+            fields.sort(java.util.Comparator.comparing(ReflectField::getName));
             Object[] values = new Object[fields.size()];
             for (int i = 0; i < fields.size(); i++) {
                 values[i] = fields.get(i).get(settings);
@@ -306,13 +309,9 @@ public final class LocketVideoCrop {
             for (int i = 0; i < fields.size(); i++) {
                 paramTypes[i] = fields.get(i).getType();
             }
-            java.lang.reflect.Constructor<?> constructor;
-            try {
-                constructor = type.getConstructor(paramTypes);
-            } catch (NoSuchMethodException ignored) {
-
-                constructor = null;
-                for (java.lang.reflect.Constructor<?> candidate : type.getConstructors()) {
+            ReflectConstructor constructor = Reflect.findConstructor(type, paramTypes);
+            if (constructor == null) {
+                for (ReflectConstructor candidate : Reflect.publicConstructors(type)) {
                     if (candidate.getParameterCount() == fields.size()) {
                         constructor = candidate;
                         break;
@@ -326,7 +325,6 @@ public final class LocketVideoCrop {
                     values[i] = coerceValue(values[i], ctorTypes[i]);
                 }
             }
-            constructor.setAccessible(true);
             Object applied = constructor.newInstance(values);
             LocketLogger.i(TAG, "Applied video bitrate " + bitrate);
             return applied;
@@ -399,13 +397,11 @@ public final class LocketVideoCrop {
         }
         try {
             Class<?> type = format.getClass();
-            java.lang.reflect.Method builderMethod = type.getMethod("a");
+            ReflectMethod builderMethod = Reflect.method(type, "a");
             Object builder = builderMethod.invoke(format);
-            java.lang.reflect.Field bitrateField = builder.getClass().getField("h");
-            bitrateField.setAccessible(true);
+            ReflectField bitrateField = Reflect.field(builder.getClass(), "h");
             bitrateField.setInt(builder, bitrate);
-            java.lang.reflect.Constructor<?> constructor = type.getConstructor(builder.getClass());
-            constructor.setAccessible(true);
+            ReflectConstructor constructor = Reflect.constructor(type, builder.getClass());
             Object applied = constructor.newInstance(builder);
             LocketLogger.i(TAG, "Applied audio bitrate " + bitrate);
             return applied;

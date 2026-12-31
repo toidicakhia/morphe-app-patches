@@ -28,12 +28,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.Locale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
 
 @SuppressWarnings("unused")
 public final class LocketCameraControls {
@@ -64,19 +65,19 @@ public final class LocketCameraControls {
     private static volatile WeakReference<Object> flashToggleCallbackRef = new WeakReference<>(null);
     private static volatile WeakReference<Object> zoomToggleCallbackRef = new WeakReference<>(null);
 
-    private static volatile Field contentKeyField;
-    private static volatile Field contentLambdaField;
-    private static volatile Field lambdaTagField;
-    private static volatile Field lambdaUiStateField;
-    private static volatile Field lambdaCallbackField;
-    private static volatile Field uiStateReviewScreenField;
-    private static volatile Field uiStateFlashEnabledField;
-    private static volatile Field uiStateVideoModeField;
-    private static volatile java.lang.reflect.Method cameraFrontFacingMethod;
-    private static volatile Field uiStateZoomField;
-    private static volatile Field zoomMinField;
-    private static volatile Field zoomMaxField;
-    private static volatile Field zoomRatioField;
+    private static volatile ReflectField contentKeyField;
+    private static volatile ReflectField contentLambdaField;
+    private static volatile ReflectField lambdaTagField;
+    private static volatile ReflectField lambdaUiStateField;
+    private static volatile ReflectField lambdaCallbackField;
+    private static volatile ReflectField uiStateReviewScreenField;
+    private static volatile ReflectField uiStateFlashEnabledField;
+    private static volatile ReflectField uiStateVideoModeField;
+    private static volatile ReflectMethod cameraFrontFacingMethod;
+    private static volatile ReflectField uiStateZoomField;
+    private static volatile ReflectField zoomMinField;
+    private static volatile ReflectField zoomMaxField;
+    private static volatile ReflectField zoomRatioField;
 
     private LocketCameraControls() {}
 
@@ -109,10 +110,9 @@ public final class LocketCameraControls {
             return;
         }
         try {
-            java.lang.reflect.Method method = cameraFrontFacingMethod;
+            ReflectMethod method = cameraFrontFacingMethod;
             if (method == null) {
-                method = Class.forName("q32").getMethod("f");
-                method.setAccessible(true);
+                method = Reflect.method(Reflect.loadClass("q32"), "f");
                 cameraFrontFacingMethod = method;
             }
             Object result = method.invoke(camera);
@@ -181,13 +181,7 @@ public final class LocketCameraControls {
             return false;
         }
         try {
-            Method invoke;
-            try {
-                invoke = callback.getClass().getMethod("invoke");
-            } catch (NoSuchMethodException ignored) {
-                invoke = callback.getClass().getDeclaredMethod("invoke");
-            }
-            invoke.setAccessible(true);
+            ReflectMethod invoke = Reflect.method(callback.getClass(), "invoke");
             invoke.invoke(callback);
             return true;
         } catch (Throwable t) {
@@ -202,9 +196,9 @@ public final class LocketCameraControls {
         }
         try {
             Class<?> type = zoom.getClass();
-            Field minField = zoomMinField(type);
-            Field maxField = zoomMaxField(type);
-            Field ratioField = zoomRatioField(type);
+            ReflectField minField = zoomMinField(type);
+            ReflectField maxField = zoomMaxField(type);
+            ReflectField ratioField = zoomRatioField(type);
             float min = minField != null && minField.getType() == float.class ? minField.getFloat(zoom) : Float.NaN;
             float max = maxField != null && maxField.getType() == float.class ? maxField.getFloat(zoom) : Float.NaN;
             float ratio =
@@ -253,7 +247,7 @@ public final class LocketCameraControls {
     private static void inspectSecondaryControlContent(Object content) throws Exception {
         Object lambda = content;
         if ("dc3".equals(content.getClass().getSimpleName())) {
-            Field inner = contentLambdaField(content.getClass());
+            ReflectField inner = contentLambdaField(content.getClass());
             lambda = inner != null ? inner.get(content) : null;
             if (lambda == null) {
                 return;
@@ -262,7 +256,7 @@ public final class LocketCameraControls {
         if (!"bl2".equals(lambda.getClass().getSimpleName())) {
             return;
         }
-        Field tag = lambdaTagField(lambda.getClass());
+        ReflectField tag = lambdaTagField(lambda.getClass());
         if (tag == null) {
             return;
         }
@@ -277,7 +271,7 @@ public final class LocketCameraControls {
     }
 
     private static void captureLambdaCallback(Object lambda, boolean isFlash) throws Exception {
-        Field toggleField = lambdaCallbackField(lambda.getClass());
+        ReflectField toggleField = lambdaCallbackField(lambda.getClass());
         Object callback = toggleField != null ? toggleField.get(lambda) : null;
         if (callback != null) {
             if (isFlash) {
@@ -291,11 +285,11 @@ public final class LocketCameraControls {
     private static Object flashLambda(Object content) throws Exception {
         Object lambda = content;
         if ("dc3".equals(content.getClass().getSimpleName())) {
-            Field key = contentKeyField(content.getClass());
+            ReflectField key = contentKeyField(content.getClass());
             if (key != null && key.getType() == int.class && key.getInt(content) != FLASH_CONTENT_KEY) {
                 return null;
             }
-            Field inner = contentLambdaField(content.getClass());
+            ReflectField inner = contentLambdaField(content.getClass());
             lambda = inner != null ? inner.get(content) : null;
             if (lambda == null) {
                 return null;
@@ -308,12 +302,12 @@ public final class LocketCameraControls {
         if (!"bl2".equals(lambda.getClass().getSimpleName())) {
             return false;
         }
-        Field tag = lambdaTagField(lambda.getClass());
+        ReflectField tag = lambdaTagField(lambda.getClass());
         return tag != null && tag.getByte(lambda) == 0;
     }
 
     private static Object captureUiState(Object lambda) throws Exception {
-        Field uiField = lambdaUiStateField(lambda.getClass());
+        ReflectField uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
         return uiState != null && "wm2".equals(uiState.getClass().getSimpleName()) ? uiState : null;
     }
@@ -324,15 +318,15 @@ public final class LocketCameraControls {
             return;
         }
         Class<?> cls = uiState.getClass();
-        Field reviewField = uiStateReviewScreenField(cls);
+        ReflectField reviewField = uiStateReviewScreenField(cls);
         if (reviewField != null && reviewField.getType() == boolean.class) {
             reviewScreen = reviewField.getBoolean(uiState);
         }
-        Field flashField = uiStateFlashEnabledField(cls);
+        ReflectField flashField = uiStateFlashEnabledField(cls);
         if (flashField != null && flashField.getType() == boolean.class) {
             flashEnabled = flashField.getBoolean(uiState);
         }
-        Field modeField = uiStateVideoModeField(cls);
+        ReflectField modeField = uiStateVideoModeField(cls);
         if (modeField != null && modeField.getType() == boolean.class) {
             videoMode = modeField.getBoolean(uiState);
         }
@@ -341,7 +335,7 @@ public final class LocketCameraControls {
 
     private static void readZoomFromUiState(Object uiState) throws Exception {
         // 🐉 camera-controls-cd50be
-        Field field = uiStateZoomField(uiState.getClass());
+        ReflectField field = uiStateZoomField(uiState.getClass());
         Object zoom = field != null ? field.get(uiState) : null;
         if (zoom == null) {
             return;
@@ -349,15 +343,15 @@ public final class LocketCameraControls {
         Class<?> type = zoom.getClass();
         float previousMin = zoomMinRatio;
         float previousMax = zoomMaxRatio;
-        Field min = zoomMinField(type);
+        ReflectField min = zoomMinField(type);
         if (min != null && min.getType() == float.class) {
             zoomMinRatio = min.getFloat(zoom);
         }
-        Field max = zoomMaxField(type);
+        ReflectField max = zoomMaxField(type);
         if (max != null && max.getType() == float.class) {
             zoomMaxRatio = max.getFloat(zoom);
         }
-        Field ratio = zoomRatioField(type);
+        ReflectField ratio = zoomRatioField(type);
         if (ratio != null && ratio.getType() == float.class) {
             zoomRatio = ratio.getFloat(zoom);
         }
@@ -366,8 +360,8 @@ public final class LocketCameraControls {
         }
     }
 
-    private static Field contentKeyField(Class<?> cls) {
-        Field field = contentKeyField;
+    private static ReflectField contentKeyField(Class<?> cls) {
+        ReflectField field = contentKeyField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "a");
             contentKeyField = field;
@@ -375,8 +369,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field contentLambdaField(Class<?> cls) {
-        Field field = contentLambdaField;
+    private static ReflectField contentLambdaField(Class<?> cls) {
+        ReflectField field = contentLambdaField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "c");
             contentLambdaField = field;
@@ -384,8 +378,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field lambdaTagField(Class<?> cls) {
-        Field field = lambdaTagField;
+    private static ReflectField lambdaTagField(Class<?> cls) {
+        ReflectField field = lambdaTagField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "a");
             lambdaTagField = field;
@@ -393,8 +387,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field lambdaUiStateField(Class<?> cls) {
-        Field field = lambdaUiStateField;
+    private static ReflectField lambdaUiStateField(Class<?> cls) {
+        ReflectField field = lambdaUiStateField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "b");
             lambdaUiStateField = field;
@@ -402,8 +396,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field lambdaCallbackField(Class<?> cls) {
-        Field field = lambdaCallbackField;
+    private static ReflectField lambdaCallbackField(Class<?> cls) {
+        ReflectField field = lambdaCallbackField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "e");
             lambdaCallbackField = field;
@@ -411,8 +405,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field uiStateReviewScreenField(Class<?> cls) {
-        Field field = uiStateReviewScreenField;
+    private static ReflectField uiStateReviewScreenField(Class<?> cls) {
+        ReflectField field = uiStateReviewScreenField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "a");
             uiStateReviewScreenField = field;
@@ -420,8 +414,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field uiStateFlashEnabledField(Class<?> cls) {
-        Field field = uiStateFlashEnabledField;
+    private static ReflectField uiStateFlashEnabledField(Class<?> cls) {
+        ReflectField field = uiStateFlashEnabledField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "f");
             uiStateFlashEnabledField = field;
@@ -429,8 +423,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field uiStateVideoModeField(Class<?> cls) {
-        Field field = uiStateVideoModeField;
+    private static ReflectField uiStateVideoModeField(Class<?> cls) {
+        ReflectField field = uiStateVideoModeField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "o");
             uiStateVideoModeField = field;
@@ -438,8 +432,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field uiStateZoomField(Class<?> cls) {
-        Field field = uiStateZoomField;
+    private static ReflectField uiStateZoomField(Class<?> cls) {
+        ReflectField field = uiStateZoomField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "B");
             uiStateZoomField = field;
@@ -447,8 +441,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field zoomMinField(Class<?> cls) {
-        Field field = zoomMinField;
+    private static ReflectField zoomMinField(Class<?> cls) {
+        ReflectField field = zoomMinField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "a");
             zoomMinField = field;
@@ -456,8 +450,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field zoomMaxField(Class<?> cls) {
-        Field field = zoomMaxField;
+    private static ReflectField zoomMaxField(Class<?> cls) {
+        ReflectField field = zoomMaxField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "b");
             zoomMaxField = field;
@@ -465,8 +459,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field zoomRatioField(Class<?> cls) {
-        Field field = zoomRatioField;
+    private static ReflectField zoomRatioField(Class<?> cls) {
+        ReflectField field = zoomRatioField;
         if (field == null || field.getDeclaringClass() != cls) {
             field = findField(cls, "c");
             zoomRatioField = field;
@@ -474,22 +468,8 @@ public final class LocketCameraControls {
         return field;
     }
 
-    private static Field findField(Class<?> cls, String name) {
-        try {
-            Field field = cls.getField(name);
-            field.setAccessible(true);
-            return field;
-        } catch (NoSuchFieldException | SecurityException ignored) {
-        }
-        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
-            try {
-                Field field = cur.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException | SecurityException ignored) {
-            }
-        }
-        return null;
+    private static ReflectField findField(Class<?> cls, String name) {
+        return Reflect.findField(cls, name);
     }
 
     static void resetObservedCameraViewForTest() {

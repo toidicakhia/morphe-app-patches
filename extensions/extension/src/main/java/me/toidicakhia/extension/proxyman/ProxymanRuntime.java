@@ -26,11 +26,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectConstructor;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
+import me.toidicakhia.extension.shared.reflect.ReflectMethod;
+import me.toidicakhia.extension.shared.reflect.ReflectProxy;
 
 /**
  * Runtime hooks for the Proxyman patches. Every feature is controlled by the
@@ -75,9 +77,9 @@ public final class ProxymanRuntime {
             return null;
         }
         try {
-            Class<?> firebaseApp = Class.forName("com.google.firebase.FirebaseApp");
-            Method initialize = firebaseApp.getMethod("initializeApp", Context.class);
-            return initialize.invoke(null, context);
+            Class<?> firebaseApp = Reflect.loadClass("com.google.firebase.FirebaseApp");
+            ReflectMethod initialize = Reflect.findMethod(firebaseApp, "initializeApp", Context.class);
+            return initialize != null ? initialize.invokeStatic(context) : null;
         } catch (Throwable ignored) {
             return null;
         }
@@ -92,8 +94,11 @@ public final class ProxymanRuntime {
             return;
         }
         try {
-            Method init = initializer.getClass().getMethod("J", Application.class, config.getClass());
-            init.invoke(initializer, application, config);
+            ReflectMethod init =
+                    Reflect.findMethod(initializer.getClass(), "J", Application.class, config.getClass());
+            if (init != null) {
+                init.invoke(initializer, application, config);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -121,8 +126,10 @@ public final class ProxymanRuntime {
             return;
         }
         try {
-            Method setter = state.getClass().getMethod("h", int.class);
-            setter.invoke(state, index);
+            ReflectMethod setter = Reflect.findMethod(state.getClass(), "h", int.class);
+            if (setter != null) {
+                setter.invoke(state, index);
+            }
         } catch (Throwable error) {
             Log.w("ProxymanExtra", "updateSelectedTab failed", error);
         }
@@ -171,15 +178,15 @@ public final class ProxymanRuntime {
         try {
             updateSelectedTab(tabIndex);
             ClassLoader loader = controller.getClass().getClassLoader();
-            Class<?> routeClass = Class.forName(ROUTE_PACKAGE + routeSimpleName, true, loader);
-            Object route = routeClass.getField("INSTANCE").get(null);
-            Class<?> function1 = Class.forName("ed.l", true, loader);
-            Class<?> yClass = Class.forName("qc.y", true, loader);
-            Object y = yClass.getField("a").get(null);
+            Class<?> routeClass = Reflect.loadClass(ROUTE_PACKAGE + routeSimpleName, loader, true);
+            Object route = Reflect.readStaticField(routeClass, "INSTANCE");
+            Class<?> function1 = Reflect.loadClass("ed.l", loader, true);
+            Class<?> yClass = Reflect.loadClass("qc.y", loader, true);
+            Object y = Reflect.readStaticField(yClass, "a");
             final int startDestinationId = resolveStartDestinationId(controller, loader);
-            Object callback = java.lang.reflect.Proxy.newProxyInstance(
+            Object callback = ReflectProxy.newProxy(
                     loader,
-                    new Class<?>[] { function1 },
+                    function1,
                     (proxy, method, args) -> {
                         switch (method.getName()) {
                             case "equals":
@@ -197,7 +204,8 @@ public final class ProxymanRuntime {
                                 return y;
                         }
                     });
-            Method navigate = controller.getClass().getMethod("j", Object.class, function1);
+            ReflectMethod navigate =
+                    Reflect.method(controller.getClass(), "j", Object.class, function1);
             navigate.invoke(controller, route, callback);
         } catch (Throwable error) {
             Log.w("ProxymanExtra", "navigateToTab failed", error);
@@ -206,33 +214,38 @@ public final class ProxymanRuntime {
 
     private static int resolveStartDestinationId(Object controller, ClassLoader loader) {
         try {
-            Method graphGetter = controller.getClass().getMethod("f");
+            ReflectMethod graphGetter = Reflect.findMethod(controller.getClass(), "f");
+            if (graphGetter == null) {
+                return START_ID_UNRESOLVED;
+            }
             Object graph = graphGetter.invoke(controller);
             if (graph == null) {
                 return START_ID_UNRESOLVED;
             }
-            Class<?> graphClass = Class.forName("k5.z", true, loader);
-            Method startOf = null;
+            Class<?> graphClass = Reflect.loadClass("k5.z", loader, true);
+            ReflectMethod startOf = null;
             // 1.36 moved the NavGraph start-destination helper from the GMS
             // measurement package (o5) to d7.d.
             for (String helperName : new String[] {
                     "d7.d", "com.google.android.gms.internal.measurement.o5"}) {
-                try {
-                    Class<?> helper = Class.forName(helperName, true, loader);
-                    startOf = helper.getMethod("q", graphClass);
+                Class<?> helper = Reflect.findClass(helperName, loader, true);
+                if (helper == null) {
+                    continue;
+                }
+                startOf = Reflect.findMethod(helper, "q", graphClass);
+                if (startOf != null) {
                     break;
-                } catch (Throwable ignored) {
                 }
             }
             if (startOf == null) {
                 return START_ID_UNRESOLVED;
             }
-            Object start = startOf.invoke(null, graph);
+            Object start = startOf.invokeStatic(graph);
             if (start == null) {
                 return START_ID_UNRESOLVED;
             }
-            Field id = start.getClass().getField("f");
-            return id.getInt(start);
+            ReflectField id = Reflect.findField(start.getClass(), "f");
+            return id != null ? id.getInt(start) : START_ID_UNRESOLVED;
         } catch (Throwable error) {
             Log.w("ProxymanExtra", "resolveStartDestinationId failed", error);
             return START_ID_UNRESOLVED;
@@ -243,17 +256,20 @@ public final class ProxymanRuntime {
         try {
             Class<?> builderClass = builder.getClass();
             if (startDestinationId != START_ID_UNRESOLVED) {
-                builderClass.getMethod("a", int.class).invoke(builder, startDestinationId);
+                ReflectMethod popUpTo = Reflect.findMethod(builderClass, "a", int.class);
+                if (popUpTo != null) {
+                    popUpTo.invoke(builder, startDestinationId);
+                }
             }
             // Same options as the stock bottom bar (va.l0):
             // popUpTo(startDestination) with inclusive=false, saveState=true,
             // launchSingleTop=true and restoreState=true.
             // NavigateOptionsBuilder fields: b=launchSingleTop, c=restoreState,
             // d=popUpToId, e=popUpToInclusive, f=saveState.
-            builderClass.getField("e").setBoolean(builder, false);
-            builderClass.getField("f").setBoolean(builder, true);
-            builderClass.getField("b").setBoolean(builder, true);
-            builderClass.getField("c").setBoolean(builder, true);
+            Reflect.field(builderClass, "e").setBoolean(builder, false);
+            Reflect.field(builderClass, "f").setBoolean(builder, true);
+            Reflect.field(builderClass, "b").setBoolean(builder, true);
+            Reflect.field(builderClass, "c").setBoolean(builder, true);
         } catch (Throwable error) {
             Log.w("ProxymanExtra", "configureTabNavOptions failed", error);
         }
@@ -327,14 +343,12 @@ public final class ProxymanRuntime {
             if (rowClass == null || template == null) {
                 return rows;
             }
-            Field iconField = rowClass.getDeclaredField("b");
-            Field colorField = rowClass.getDeclaredField("c");
-            iconField.setAccessible(true);
-            colorField.setAccessible(true);
+            ReflectField iconField = Reflect.declaredField(rowClass, "b");
+            ReflectField colorField = Reflect.declaredField(rowClass, "c");
             Object icon = iconField.get(template);
             long color = colorField.getLong(template);
-            Constructor<?> constructor = null;
-            for (Constructor<?> candidate : rowClass.getDeclaredConstructors()) {
+            ReflectConstructor constructor = null;
+            for (ReflectConstructor candidate : Reflect.declaredConstructors(rowClass)) {
                 Class<?>[] params = candidate.getParameterTypes();
                 if (params.length >= 5
                         && params[0] == String.class
@@ -350,17 +364,11 @@ public final class ProxymanRuntime {
             }
             Class<?>[] params = constructor.getParameterTypes();
             Class<?> actionType = params[params.length - 2];
-            Field actionField = null;
-            for (Field field : rowClass.getDeclaredFields()) {
-                if (field.getType() == actionType) {
-                    actionField = field;
-                    break;
-                }
-            }
+            ReflectField actionField = Reflect.findDeclaredFieldMatching(
+                    rowClass, field -> field.getType() == actionType);
             if (actionField == null) {
                 return rows;
             }
-            actionField.setAccessible(true);
             Object action = actionField.get(template);
             Object[] args = new Object[params.length];
             args[0] = EXTRA_ROW_TITLE;
@@ -387,7 +395,7 @@ public final class ProxymanRuntime {
             return false;
         }
         try {
-            Object row = readField(rowClickLambda, "a");
+            Object row = Reflect.declaredField(rowClickLambda.getClass(), "a").get(rowClickLambda);
             if (!EXTRA_ROW_TITLE.equals(rowTitle(row))) {
                 return false;
             }
@@ -431,16 +439,10 @@ public final class ProxymanRuntime {
             return null;
         }
         try {
-            Object title = readField(row, "a");
+            Object title = Reflect.declaredField(row.getClass(), "a").get(row);
             return title instanceof String ? (String) title : null;
         } catch (Throwable ignored) {
             return null;
         }
-    }
-
-    private static Object readField(Object target, String name) throws Exception {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(target);
     }
 }
