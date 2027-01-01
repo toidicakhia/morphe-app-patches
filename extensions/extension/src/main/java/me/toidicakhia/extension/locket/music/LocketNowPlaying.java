@@ -125,7 +125,7 @@ public final class LocketNowPlaying {
             return;
         }
         if (!LocketMediaListenerService.isGranted(context)) {
-            currentTrack = null;
+            onTrackChanged(null);
             return;
         }
         LocketMediaListenerService.queryAsync(context);

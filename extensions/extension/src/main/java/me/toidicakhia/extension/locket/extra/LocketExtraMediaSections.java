@@ -672,7 +672,10 @@ final class LocketExtraMediaSections {
                 LocketStrings.t("locket.now_playing_any_app"), ToggleMode.LIVE,
                 LocketExtraDialog.FilterCategory.CAPTIONS,
                 "now playing music youtube music nct zing media session notification",
-                enabled -> LocketNowPlaying.refresh(host));
+                enabled -> {
+                    LocketNowPlaying.refresh(host);
+                    LocketCaptionPresets.pushLiveCustomCaptions();
+                });
         if (LocketSettings.NOW_PLAYING.isApplied()) {
             TextView notificationAccessRow = self.ui.addActionRow(card, "ic_music_note",
                     LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT,

@@ -95,11 +95,14 @@ val locketNowPlayingPatch = patch(
             if (returnIndex < 0) {
                 throw PatchException("Laca.g() has no return-object.")
             }
+            val resultRegister =
+                (instructions[returnIndex] as? OneRegisterInstruction)?.registerA
+                    ?: throw PatchException("Laca.g() return-object has no register.")
             addInstructions(returnIndex,
                 """
-                    invoke-static/range {p0 .. p0}, $NOW_PLAYING->overrideWrapper(Ljava/lang/Object;)Ljava/lang/Object;
-                    move-result-object p0
-                    check-cast p0, Lzhc;
+                    invoke-static/range {v$resultRegister .. v$resultRegister}, $NOW_PLAYING->overrideWrapper(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$resultRegister
+                    check-cast v$resultRegister, Lzhc;
                 """.trimIndent())
         }
         // Music caption state is read both through Laca.g() and direct Laca.g field reads

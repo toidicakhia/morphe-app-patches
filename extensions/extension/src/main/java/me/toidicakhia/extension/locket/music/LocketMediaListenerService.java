@@ -77,10 +77,11 @@ public final class LocketMediaListenerService extends NotificationListenerServic
         }
     }
 
-    private HandlerThread thread;
-    private Handler handler;
-    private MediaSessionManager sessionManager;
+    private volatile HandlerThread thread;
+    private volatile Handler handler;
+    private volatile MediaSessionManager sessionManager;
     private ComponentName component;
+    // Only touched on the handler thread after startListening posts bindOnHandler.
     private final List<MediaController> controllers = new ArrayList<>();
     private final List<MediaController.Callback> callbacks = new ArrayList<>();
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
@@ -137,9 +138,7 @@ public final class LocketMediaListenerService extends NotificationListenerServic
                     }
                 }
                 Candidate best = chooseCandidate(candidates, app.getPackageName());
-                if (best != null) {
-                    LocketNowPlaying.onTrackChanged(toTrack(best));
-                }
+                LocketNowPlaying.onTrackChanged(best == null ? null : toTrack(best));
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Media session query failed", error);
             }
@@ -269,23 +268,28 @@ public final class LocketMediaListenerService extends NotificationListenerServic
         }
     }
 
-    private void startListening() {
+    private synchronized void startListening() {
         if (handler != null) {
             return;
         }
         try {
             component = component(this);
-            sessionManager = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
-            if (sessionManager == null) {
+            MediaSessionManager manager =
+                    (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+            if (manager == null) {
                 return;
             }
-            thread = new HandlerThread("locket-now-playing");
-            thread.start();
-            handler = new Handler(thread.getLooper());
-            handler.post(() -> {
+            sessionManager = manager;
+            HandlerThread createdThread = new HandlerThread("locket-now-playing");
+            createdThread.start();
+            Handler createdHandler = new Handler(createdThread.getLooper());
+            thread = createdThread;
+            handler = createdHandler;
+            ComponentName cn = component;
+            createdHandler.post(() -> {
                 try {
-                    sessionManager.addOnActiveSessionsChangedListener(sessionsListener, component, handler);
-                    bindControllers(sessionManager.getActiveSessions(component));
+                    manager.addOnActiveSessionsChangedListener(sessionsListener, cn, createdHandler);
+                    bindControllers(manager.getActiveSessions(cn));
                 } catch (Throwable error) {
                     LocketLogger.w(TAG, "Could not start media session listener", error);
                     publish();
@@ -297,18 +301,34 @@ public final class LocketMediaListenerService extends NotificationListenerServic
     }
 
     private void stopListening() {
-        try {
-            if (sessionManager != null && component != null) {
-                sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
-            }
-        } catch (Throwable ignored) {
+        final Handler currentHandler;
+        final HandlerThread currentThread;
+        final MediaSessionManager manager;
+        final ComponentName cn;
+        synchronized (this) {
+            currentHandler = handler;
+            currentThread = thread;
+            manager = sessionManager;
+            cn = component;
+            handler = null;
+            thread = null;
         }
-        unbindControllers();
-        HandlerThread current = thread;
-        thread = null;
-        handler = null;
-        if (current != null) {
-            current.quitSafely();
+        if (currentHandler != null) {
+            // Serialize teardown with any posted bind/publish work on the handler thread.
+            currentHandler.post(() -> {
+                try {
+                    if (manager != null) {
+                        manager.removeOnActiveSessionsChangedListener(sessionsListener);
+                    }
+                } catch (Throwable ignored) {
+                }
+                unbindControllers();
+                if (currentThread != null) {
+                    currentThread.quitSafely();
+                }
+            });
+        } else if (currentThread != null) {
+            currentThread.quitSafely();
         }
     }
 
