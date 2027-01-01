@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -75,7 +74,7 @@ public final class LocketChatExport {
                     Reflect.loadClass("dz", loader, false), "b").getStatic();
             ReflectMethod consume = Reflect.method(
                     composerType, "k", Reflect.loadClass("n4c", loader, false));
-            Activity activity = findActivity((Context) consume.invoke(composer, localContext));
+            Activity activity = LocketUiKit.findActivity((Context) consume.invoke(composer, localContext));
             ReflectMethod effect = Reflect.method(effects, "g", Object.class, Function1.class, composerType);
             effect.invoke(null, vm, (Function1<Object, Object>) scope -> {
                 Action action = new Action(activity, vm);
@@ -102,14 +101,6 @@ public final class LocketChatExport {
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Could not read group paging state", error);
         }
-    }
-
-    private static Activity findActivity(Context context) {
-        while (context instanceof ContextWrapper) {
-            if (context instanceof Activity) return (Activity) context;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
     }
 
     private static final class Action {

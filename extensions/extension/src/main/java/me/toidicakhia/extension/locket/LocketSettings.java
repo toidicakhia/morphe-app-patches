@@ -71,8 +71,6 @@ public final class LocketSettings {
     public static final int DEFAULT_CACHE_AUTO_DELETE_HOURS = 168;
     public static final int DEFAULT_DRAFT_AUTO_DELETE_HOURS = 0;
 
-    public static final int VIDEO_BITRATE_STEP_KBPS = 50;
-
     public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
     public static final String STOCK_GOLD_COLOR = "#FFB703";
 
@@ -1910,10 +1908,6 @@ public final class LocketSettings {
         return OLED_BLACK.isActive();
     }
 
-    public static boolean isQuickSnapActive() {
-        return QUICK_SNAP.isActive();
-    }
-
     public static boolean isFriendNicknameActive() {
         return FRIEND_NICKNAMES_ENABLED.isActive();
     }
@@ -1971,16 +1965,8 @@ public final class LocketSettings {
         return WIDGET_PAUSE_LOW_BATTERY.isActive();
     }
 
-    public static void setWidgetPauseLowBatteryEnabled(Context context, boolean enabled) {
-        WIDGET_PAUSE_LOW_BATTERY.set(context, enabled);
-    }
-
     public static int getWidgetLowBatteryPct() {
         return WIDGET_LOW_BATTERY_PCT.get();
-    }
-
-    public static void setWidgetLowBatteryPct(Context context, int pct) {
-        WIDGET_LOW_BATTERY_PCT.set(context, pct);
     }
 
     // ------------------------------------------------------------------

@@ -43,6 +43,7 @@ import me.toidicakhia.patches.locket.LocketWidgetRenderFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.util.referenceStringAt
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val CUSTOM_WIDGET = "Lme/toidicakhia/extension/locket/widget/LocketCustomWidget;"
@@ -108,12 +109,11 @@ internal fun patchWidgetTimestamp(method: MutableMethod) {
     val description = findCall("Landroid/widget/RemoteViews;->setContentDescription(ILjava/lang/CharSequence;)V", 1, 0, 6)
     if (description <= image) throw PatchException("Expected the widget image before its content description")
 
-    fun reference(index: Int) = (instructions[index] as? ReferenceInstruction)?.reference?.toString()
     fun badgeBackground(resource: Int, tint: Int): Int = (0 until image).singleOrNull { index ->
         val call = instructions[index] as? FiveRegisterInstruction
         call?.opcode == Opcode.INVOKE_VIRTUAL && call.registerCount == 5 &&
             call.registerC == 0 && call.registerD == 1 && call.registerE == resource &&
-            call.registerF == 5 && call.registerG == tint && reference(index) ==
+            call.registerF == 5 && call.registerG == tint && instructions.referenceStringAt(index) ==
             "Lkug;->c(Landroid/graphics/Canvas;ILandroid/graphics/RectF;Ljava/lang/Integer;)V"
     } ?: throw PatchException("Expected one stock widget badge background for v$resource/v$tint")
     val count = badgeBackground(6, 4)
@@ -121,7 +121,7 @@ internal fun patchWidgetTimestamp(method: MutableMethod) {
     val gradient = instructions.indices.singleOrNull { index ->
         val call = instructions[index] as? RegisterRangeInstruction
         index < count && call?.opcode == Opcode.INVOKE_DIRECT_RANGE && call.startRegister == 53 &&
-            call.registerCount == 8 && reference(index) ==
+            call.registerCount == 8 && instructions.referenceStringAt(index) ==
             "Landroid/graphics/LinearGradient;-><init>(FFFF[I[FLandroid/graphics/Shader\$TileMode;)V"
     } ?: throw PatchException("Expected stock gradient scratch registers in widget renderer")
     if (count >= streak) throw PatchException("Expected count before streak in widget renderer")

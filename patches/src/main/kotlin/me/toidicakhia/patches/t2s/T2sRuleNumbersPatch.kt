@@ -4,17 +4,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableField
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import me.toidicakhia.patches.shared.Constants.T2S_COMPATIBILITY
+import me.toidicakhia.patches.util.addPublicInstanceField
 
 private const val T2S_RULE_NUMBERS_HELPER = "Lme/toidicakhia/extension/t2s/T2sRuleNumbers;"
 private const val RULE_LIST_LAMBDA = "Ll/rw5;"
@@ -22,25 +19,6 @@ private const val PREMADE_ROW_LAMBDA = "Ll/ow5;"
 private const val PREMADE_ROW_CONTENT = "Ll/gw5;"
 private const val RULE_ROW_COMPOSABLE = "Ll/ta;"
 private const val RULE_ROW_TEXT_LAMBDA = "Ll/xw5;"
-
-private fun MutableClass.addPublicInstanceField(name: String, type: String) {
-    if (fields.any { it.name == name }) return
-    val field = MutableField(
-        ImmutableField(
-            this.type,
-            name,
-            type,
-            AccessFlags.PUBLIC.value,
-            null,
-            emptySet(),
-            emptySet(),
-        ),
-    )
-    fields.add(field)
-    if (instanceFields.none { it.name == name }) {
-        instanceFields.add(field)
-    }
-}
 
 /**
  * rw5.M builds the pre-made row lambda from the (possibly search-filtered)
