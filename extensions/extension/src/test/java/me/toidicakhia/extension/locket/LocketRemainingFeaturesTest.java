@@ -46,6 +46,7 @@ class LocketRemainingFeaturesTest {
         LocketSettings.unmarkApplied("captionTags");
         LocketSettings.unmarkApplied("gifToVideo");
         LocketSettings.unmarkApplied("zoomWhileRecording");
+        LocketSettings.unmarkApplied("nowPlaying");
     }
 
     @AfterEach
@@ -56,6 +57,7 @@ class LocketRemainingFeaturesTest {
         LocketSettings.unmarkApplied("captionTags");
         LocketSettings.unmarkApplied("gifToVideo");
         LocketSettings.unmarkApplied("zoomWhileRecording");
+        LocketSettings.unmarkApplied("nowPlaying");
         setStaticField("appContext", null);
         setStaticField("cachedPreferences", null);
     }
@@ -104,11 +106,16 @@ class LocketRemainingFeaturesTest {
         assertFalse(LocketSettings.GIF_TO_VIDEO.isApplied());
         assertFalse(LocketSettings.ZOOM_WHILE_RECORDING.isApplied());
         assertFalse(LocketSettings.PHOTO_UPLOAD_SIZE.isApplied());
+        assertFalse(LocketSettings.NOW_PLAYING.get());
+        assertFalse(LocketSettings.NOW_PLAYING.isApplied());
 
         LocketSettings.markCaptionTagsPatchApplied();
         LocketSettings.markGifToVideoPatchApplied();
         LocketSettings.markZoomWhileRecordingPatchApplied();
         LocketSettings.markPhotoUploadSizePatchApplied();
+        LocketSettings.markNowPlayingPatchApplied();
+        assertTrue(LocketSettings.NOW_PLAYING.isApplied());
+        assertFalse(LocketSettings.NOW_PLAYING.isActive());
         assertTrue(LocketSettings.CAPTION_TAGS.isActive());
         assertTrue(LocketSettings.GIF_TO_VIDEO.isActive());
         assertTrue(LocketSettings.ZOOM_WHILE_RECORDING.isActive());

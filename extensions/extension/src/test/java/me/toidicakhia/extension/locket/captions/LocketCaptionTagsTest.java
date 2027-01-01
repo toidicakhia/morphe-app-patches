@@ -61,11 +61,24 @@ class LocketCaptionTagsTest {
     }
 
     @Test
+    void fillsSongArtistAndAlbumAtFixedZone() {
+        long millis = Instant.parse("2024-01-02T03:04:05Z").toEpochMilli();
+        assertEquals("Song - Artist · Album",
+                LocketCaptionTags.fillAt("{song} - {artist} · {album}", millis, 1,
+                        "Song", "Artist", "Album", TimeZone.getTimeZone("UTC")));
+        assertEquals(" -  · ",
+                LocketCaptionTags.fillAt("{song} - {artist} · {album}", millis, 1,
+                        "", "", "", TimeZone.getTimeZone("UTC")));
+    }
+
+    @Test
     void detectsEveryDynamicPlaceholder() {
         assertTrue(LocketCaptionTags.hasPlaceholder("hi {battery}"));
         assertTrue(LocketCaptionTags.hasPlaceholder("{time}"));
         assertTrue(LocketCaptionTags.hasPlaceholder("on {date}"));
         assertTrue(LocketCaptionTags.hasPlaceholder("{streak} days"));
+        assertTrue(LocketCaptionTags.hasPlaceholder("{song} - {artist}"));
+        assertTrue(LocketCaptionTags.hasPlaceholder("{album}"));
         assertFalse(LocketCaptionTags.hasPlaceholder("plain caption"));
         assertFalse(LocketCaptionTags.hasPlaceholder(null));
     }
