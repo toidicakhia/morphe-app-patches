@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **418 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **423 patches** across **26 apps** · back to [README](../README.md)
 
 ---
 
@@ -693,6 +693,22 @@
 | **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |
+
+---
+
+<a id="zalo-comzingzalo"></a>
+
+## <img src="../.github/assets/apps/com.zing.zalo.png" alt="" width="24" height="24"> Zalo (com.zing.zalo)
+
+**Supported versions:** `26.12.02.r1`
+
+| Patch | Details |
+|---|---|
+| **Bypass signature check** | Bypasses Zalo's native APK signature check in libnative_utils.so (arm64-v8a, armeabi-v7a) so re-signed/repacked builds start without reporting apk_tampered or exiting. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics, Performance and Sessions collection and removes the measurement/session services while keeping Firebase Messaging (FCM) for push. |
+| **Disable force update** | Prevents the server force_ver check from showing the blocking update dialog by making MainTabView.m5(5) return no dialog. |
+| **Disable root detection** | Reports the device as not rooted so rooted devices skip the rooted prompt and the ROOTED/jailbroken analytics flags. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
 
 ---
 

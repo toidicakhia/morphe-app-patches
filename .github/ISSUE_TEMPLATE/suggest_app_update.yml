@@ -47,6 +47,7 @@ body:
         - W3Schools
         - WeDJ
         - WiFi Master
+        - Zalo
     validations:
       required: true
   - type: input

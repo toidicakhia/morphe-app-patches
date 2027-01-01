@@ -1806,6 +1806,65 @@
       "options": []
     },
     {
+      "name": "Bypass signature check",
+      "description": "Bypasses Zalo's native APK signature check in libnative_utils.so (arm64-v8a, armeabi-v7a) so re-signed/repacked builds start without reporting apk_tampered or exiting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Camera EXIF watermark badge",
       "description": "Burns a compact camera model, exposure and date badge from source JPEG EXIF into new photo drafts. Controlled in Locket Extra; off by default.",
       "default": true,
@@ -4818,6 +4877,65 @@
       "options": []
     },
     {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics, Performance and Sessions collection and removes the measurement/session services while keeping Firebase Messaging (FCM) for push.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable app & watch update prompts",
       "description": "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
       "default": true,
@@ -5114,6 +5232,65 @@
               },
               "isExperimental": false,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable force update",
+      "description": "Prevents the server force_ver check from showing the blocking update dialog by making MainTabView.m5(5) return no dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -5470,6 +5647,65 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable root detection",
+      "description": "Reports the device as not rooted so rooted devices skip the rooted prompt and the ROOTED/jailbroken analytics flags.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -11334,6 +11570,65 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Vietnamese messaging and calling app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#0068FF",
+          "signatures": [
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.02.r1",
+              "versionCodes": {
+                "ARM64_V8A": 261202911,
+                "ARMEABI_V7A": 261202911,
+                "X86_64": 261202911,
+                "X86": 261202911
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
