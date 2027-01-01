@@ -805,31 +805,86 @@ class LocketBytecodeHelpersTest {
 
     @Test
     fun `widget draws the post timestamp before publishing and includes it in accessibility text`() {
-        val method = buildMutableMethod(registerCount = 67, smaliBody = """
+        val streakBackground = "invoke-virtual {v0, v1, v7, v5, v13}, Lkug;->c(Landroid/graphics/Canvas;ILandroid/graphics/RectF;Ljava/lang/Integer;)V"
+        val body = """
             move-object/from16 v66, v1
             move-object/from16 v66, v1
             move-object/from16 v1, v66
             move-object/from16 v66, v1
             move-object/from16 v3, v66
+            sget-object v60, Landroid/graphics/Shader${'$'}TileMode;->CLAMP:Landroid/graphics/Shader${'$'}TileMode;
+            invoke-direct/range {v53 .. v60}, Landroid/graphics/LinearGradient;-><init>(FFFF[I[FLandroid/graphics/Shader${'$'}TileMode;)V
+            iget v2, v11, Liwg;->h:I
+            if-lez v2, :streak
+            invoke-virtual {v0, v1, v6, v5, v4}, Lkug;->c(Landroid/graphics/Canvas;ILandroid/graphics/RectF;Ljava/lang/Integer;)V
+            :streak
+            iget-boolean v5, v4, Lptg;->d:Z
+            if-eqz v5, :publish
+            iget v4, v4, Lptg;->e:I
+            if-le v15, v4, :publish
+            if-eqz v3, :publish
+            $streakBackground
+            invoke-virtual {v0, v1, v7, v2, v6}, Lkug;->c(Landroid/graphics/Canvas;ILandroid/graphics/RectF;Ljava/lang/Integer;)V
+            invoke-virtual/range {v0 .. v8}, Lkug;->i(Landroid/graphics/Canvas;Ljava/lang/CharSequence;Landroid/graphics/RectF;FIZIZ)V
+            :publish
+            const v0, 0x7f090113
             invoke-virtual {v1, v0, v12}, Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V
             goto :description
             :description
             invoke-virtual {v1, v0, v6}, Landroid/widget/RemoteViews;->setContentDescription(ILjava/lang/CharSequence;)V
             return-void
-        """.trimIndent(), definingClass = "Lkug;", accessFlags = AccessFlags.STATIC.value,
+        """.trimIndent()
+        fun renderer(smali: String) = buildMutableMethod(registerCount = 67, smaliBody = smali,
+            definingClass = "Lkug;", accessFlags = AccessFlags.STATIC.value,
             parameters = listOf("Lkug;", "I", "Lptg;", "Lctg;", "Landroid/app/PendingIntent;", "Landroid/util/SizeF;")
                 .map { ImmutableMethodParameter(it, emptySet(), null) })
-
+        assertFailsWith<PatchException> {
+            patchWidgetTimestamp(renderer(body.replace(streakBackground, "$streakBackground\n$streakBackground")))
+        }
+        val method = renderer(body)
         patchWidgetTimestamp(method)
 
         val instructions = method.instructions.toList()
         val image = instructions.indexOfFirst {
             (it as? ReferenceInstruction)?.reference?.toString()?.contains("->setImageViewBitmap(") == true
         }
-        val draw = instructions[image - 3] as FiveRegisterInstruction
-        assertTrue((draw as ReferenceInstruction).reference.toString().contains("LocketWidgetTimestamp;->draw("))
-        assertEquals(listOf(3, 12, 2, 4, 6), listOf(draw.registerC, draw.registerD, draw.registerE, draw.registerF, draw.registerG))
-        assertEquals(listOf(64 to 1, 64 to 1, 1 to 64, 64 to 1, 3 to 64), instructions.take(5).map {
+        val addresses = instructions.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        fun reference(index: Int) = (instructions[index] as? ReferenceInstruction)?.reference?.toString()
+        val drawIndex = instructions.indices.single {
+            reference(it)?.contains("LocketWidgetTimestamp;->draw(") == true
+        }
+        assertTrue(drawIndex < image)
+        assertTrue(reference(drawIndex)!!.endsWith("Landroid/graphics/RectF;Landroid/graphics/RectF;)Ljava/lang/String;"))
+        val draw = instructions[drawIndex] as RegisterRangeInstruction
+        assertEquals(7, draw.registerCount)
+        fun captures(count: Boolean, streak: Boolean): List<String> = buildList {
+            var index = 0
+            while (index < drawIndex) {
+                val instruction = instructions[index]
+                val skip = when (instruction.opcode) {
+                    Opcode.IF_LEZ -> !count
+                    Opcode.IF_LE -> false
+                    Opcode.IF_EQZ -> reference(index - 1) == "Lptg;->d:Z" && !streak
+                    else -> false
+                }
+                if (skip) {
+                    index = addresses.binarySearch(addresses[index] + (instruction as OffsetInstruction).codeOffset)
+                    continue
+                }
+                val move = instruction as? TwoRegisterInstruction
+                if (instruction.opcode == Opcode.MOVE_OBJECT_FROM16 && move?.registerB == 5) {
+                    when (move.registerA - draw.startRegister) {
+                        5 -> add("count")
+                        6 -> add("streak")
+                    }
+                }
+                index++
+            }
+        }
+        assertEquals(listOf(emptyList(), listOf("count"), listOf("streak"), listOf("count", "streak")),
+            listOf(captures(false, false), captures(true, false), captures(false, true), captures(true, true)))
+        assertEquals(listOf(64 to 1, 64 to 1, 1 to 64, 64 to 1, 3 to 64),
+            instructions.filter { it.opcode == Opcode.MOVE_OBJECT_FROM16 }.take(5).map {
             (it as TwoRegisterInstruction).let { move -> move.registerA to move.registerB }
         })
         assertTrue(instructions.take(image).any {
