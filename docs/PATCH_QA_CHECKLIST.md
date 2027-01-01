@@ -2,18 +2,6 @@
 
 Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps**: 196 pending here and 205 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md). Unchecked or absent cases are not failed QA results.
 
-### 1.1.1.1
-
-`com.cloudflare.onedotonedotonedotone` · 6.38.12 · 1 case
-
-- [ ] **Turn-off action** — Adds a Turn-off action row in 1.1.1.1 Settings > Advanced to choose what happens when the VPN is switched off. Choosing Pause for 15 minutes, Pause for 1 hour, Switch to DNS only mode or Until I turn it back on skips the pause dialog and applies that action directly; Ask every time keeps the stock dialog.
-
-### Azota Student
-
-`azt.azt` · 9.7.3, 9.7.2 · 1 case
-
-- [ ] **Remove app-leave watcher** — Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.
-
 ### EZVIZ
 
 `com.ezviz` · 7.6.13.1224, 7.6.12.1208, 7.6.11.1125 · 11 cases
@@ -53,7 +41,7 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 `cz.mroczis.netmonster` · 5.5.0 · 1 case
 
-- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.
+- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key. **BLOCKED (no valid Google Maps API key was available to test the map: the default build spoofs the signing certificate E9:4E…, but Google rejects the embedded API key with INVALID_ARGUMENT / Authorization failure and the map stays blank; the custom mapsApiKey option is injected correctly but no valid key was available to test — see NM-001):** build-time certificate-spoof and mapsApiKey injection are in place; map rendering could not be verified.
 
 ### Shopee PH
 
@@ -116,24 +104,3 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
 - [ ] **Trust user certificates** — Trusts user-installed certificates for native traffic; Flutter keeps its own trust store.
 - [ ] **Unlock 1080p quality** — Unlocks the app's FullHD (1080p) quality option without the premium package.
-
-### W3Schools
-
-`com.w3schools.app.prod` · 1.0.12 · 7 cases
-
-- [ ] **Bypass forced updates** — Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> W3Schools patches.
-- [ ] **Fast startup** — Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches.
-- [ ] **High refresh rate** — Requests the highest supported Display.Mode matching the current resolution in BridgeActivity.onResume so W3Schools runs at 90Hz/120Hz+ instead of OEM 60Hz throttling. Applied at APK build time (not runtime-toggleable).
-- [ ] **Instant dialogue** — Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.
-- [ ] **Mute Code Duel music** — Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.
-- [ ] **Remember lesson position** — Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches.
-- [ ] **Skip completion screens** — Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.
-
-### WiFi Master
-
-`com.halo.wifikey.wifilocating` · 5.6.9 · 4 cases
-
-- [ ] **Block Wi-Fi password upload** — Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.
-- [ ] **Bypass SSL pinning** — Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.
-- [ ] **Save Wi-Fi passwords to system settings** — After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.
-- [ ] **Spoof purchase success** — Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.
