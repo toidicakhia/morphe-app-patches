@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **411 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **418 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -196,6 +196,7 @@
 | **Double-tap a Locket to like** | Double-tap a friend's Locket in History to send a yellow heart. |
 | **Double-tap widget to like** | Double-tap the photo on the home-screen widget to send a yellow heart without opening Locket. A single tap opens Locket about 0.3 seconds later. A Locket Extra switch controls it. |
 | **Dual camera** | Adds a viewfinder tool that takes one photo with the back and front cameras, with a small picture you can move or swap. Photos only. |
+| **Dynamic caption tags** | Adds {time}, {date} and {streak} placeholders for custom caption cards, fixed at capture time. |
 | **Enable unsend message** | Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend. |
 | **Extended zoom tap stops** | Cycles the viewfinder zoom button live through extended zoom tap stops (default 0.5, 1, 2, 3), configurable in Locket Extra. |
 | **Extra caption presets** | Adds decorative caption cards with emoji, gradient colours and text colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker. |
@@ -214,6 +215,7 @@
 | **Full-res avatar viewer & save** | Long-press any profile avatar to preview it in full resolution, save it to Pictures/Locket, or copy its URL. Toggleable in Locket Extra. |
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages, with a live manual Mark-as-Read eye button in the Chat header. Off by default; enable it in Locket Extra. Takes effect immediately. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket, with a live manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in Locket Extra. Takes effect immediately. |
+| **GIF to video** | Converts an animated GIF picked from the gallery into a video Moment through Locket's video pipeline. |
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart. |
 | **Groups heartbeat (data saver)** | Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds, saving data and battery. Applies after restart. |
 | **Hide birthday prompt** | Stops the automatic "When is your birthday?" bottom sheet on app launch while keeping manual birthday editing in Profile. |
@@ -233,6 +235,7 @@
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Landscape Mode Unlock** | Lets the History viewer and the Crop & rotate photo editor follow system Auto-Rotate. Restores the previous orientation when you leave them. Applied at APK build time. |
+| **Large photo uploads (4K/8K)** | Adds an upload size choice up to 7680 px (4K/8K) and a JPEG quality setting for gallery photos in Locket Extra, and raises Locket's upload config limit so the larger sizes are accepted. Applies after restart. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
 | **Local account archive** | Exports non-secret account and observed friend data plus available own photos to a local ZIP. New completed captures can be retained separately; missing remote photos are explicitly listed. |
 | **Local friend birthday tracker** | Save friends' birthdays in Locket Extra → Friends & Network. Stores the month and day on this device and shows a cake badge on their friend rows on their birthday. |
@@ -245,6 +248,7 @@
 | **Monthly Rewind 24/7** | Shows the yearly Rewind in December and keeps the monthly recap available in every other month. Server availability still applies. Applies after restart. |
 | **Music caption** | Controls the Now Playing music caption card in Locket Extra. Applies after restart. |
 | **Notification privacy shield** | Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default). |
+| **Now Playing from any app** | Reads the active media session (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption and {song}/{artist}/{album} caption tags. Requires notification access. |
 | **Photo Upload Size Viewer** | Shows the latest photo moment upload's file size and pixel dimensions in Locket Extra. |
 | **Pin friends & groups** | Long-press a friend, or hold a chat, to pin them. Pinned friends and groups come first in the friend list, send row, History friend picker and chats. A Locket Extra switch controls it. |
 | **Pocket shutter protection** | Blocks accidental camera captures while the proximity sensor is covered. Enable it in Locket Extra. |
@@ -296,6 +300,7 @@
 | **Widget friends** | Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra. |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
 | **Year of the Horse icon** | Enables the seasonal Year of the Horse app icon. Applies after restart. |
+| **Zoom while recording video** | Keeps the native camera zoom button active while recording a video instead of letting Locket disable it. |
 
 ---
 
@@ -512,7 +517,9 @@
 | **Bypass PairIP** | Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and "Get this app from Play" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex. |
 | **Disable analytics / telemetry** | Disables Firebase Analytics, CleverTap and Facebook event logging. |
 | **Disable Play Store auto-updates** | Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable). |
+| **Fix Facebook login** | Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key. |
 | **Keep screen awake** | Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout. |
+| **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 | **Remove ads** | Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads. |
 | **Remove phone-state and legacy storage permissions** | Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions. |

@@ -5933,6 +5933,40 @@
       "options": []
     },
     {
+      "name": "Dynamic caption tags",
+      "description": "Adds {time}, {date} and {streak} placeholders for custom caption cards, fixed at capture time.",
+      "default": true,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable developer tools",
       "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
@@ -6669,6 +6703,40 @@
       "options": []
     },
     {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Firebase API key",
       "description": "Restores Google Sign-In on Azota Student 9.7.3, whose published APK ships the redacted placeholder \"***REMOVED***\" instead of the Firebase API key: replaces that placeholder with the real project key when Firebase Auth builds its ?key= request URL.",
       "default": true,
@@ -7321,6 +7389,40 @@
       "description": "Long-press any profile avatar to preview it in full resolution, save it to Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
       "default": true,
       "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GIF to video",
+      "description": "Converts an animated GIF picked from the gallery into a video Moment through Locket's video pipeline.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -8879,6 +8981,40 @@
       "options": []
     },
     {
+      "name": "Large photo uploads (4K/8K)",
+      "description": "Adds an upload size choice up to 7680 px (4K/8K) and a JPEG quality setting for gallery photos in Locket Extra, and raises Locket's upload config limit so the larger sizes are accepted. Applies after restart.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Larger History cache & pages",
       "description": "Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart.",
       "default": true,
@@ -9545,6 +9681,64 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of TV360's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "c7e1e476cbc1ab070eae801654d3a064853f4ad3",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -9974,6 +10168,40 @@
       "description": "Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default).",
       "default": false,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Now Playing from any app",
+      "description": "Reads the active media session (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption and {song}/{artist}/{album} caption tags. Requires notification access.",
+      "default": true,
+      "category": "Captions",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -15541,6 +15769,40 @@
       "description": "Enables the seasonal Year of the Horse app icon. Applies after restart.",
       "default": true,
       "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Zoom while recording video",
+      "description": "Keeps the native camera zoom button active while recording a video instead of letting Locket disable it.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
