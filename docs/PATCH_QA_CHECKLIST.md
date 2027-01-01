@@ -1,6 +1,6 @@
 # Patch QA checklist
 
-Patch sources at `d0d56e4` — **409 patches, 408 app/patch cases across 25 apps**: 33 pending here and 375 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md). Unchecked or absent cases are not failed QA results.
+Patch sources at `d0d56e4` — **411 patches, 410 app/patch cases across 25 apps**: 33 pending here and 377 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md). Unchecked or absent cases are not failed QA results.
 
 ### EZVIZ
 
