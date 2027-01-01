@@ -51,6 +51,10 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.webkit.UserAgentMetadata;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,7 +97,7 @@ public final class ClaudeWebLoginActivity extends Activity {
     private boolean finishingLogin;
     private boolean destroyed;
     private String attemptedSessionKey;
-    private String browserUserAgent;
+    private ClaudeWebUserAgent browserIdentity;
 
     private final Runnable cookiePoll = new Runnable() {
         @Override
@@ -129,7 +133,8 @@ public final class ClaudeWebLoginActivity extends Activity {
         super.onCreate(savedInstanceState);
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
-        browserUserAgent = buildBrowserUserAgent();
+        browserIdentity = ClaudeWebUserAgent.fromDefaultUserAgent(
+                WebSettings.getDefaultUserAgent(this));
         buildContent();
         configureWebView();
         cookieManager.setAcceptThirdPartyCookies(webView, true);
@@ -291,7 +296,8 @@ public final class ClaudeWebLoginActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setUserAgentString(browserUserAgent);
+        settings.setUserAgentString(browserIdentity.userAgent);
+        applyBrowserUserAgentMetadata(settings);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -313,19 +319,56 @@ public final class ClaudeWebLoginActivity extends Activity {
     }
 
     /**
-     * Google refuses OAuth inside embedded WebViews when the user agent
-     * carries the "; wv" / "Version/x" markers, so present the WebView as a
-     * regular Chrome mobile browser.
+     * Google refuses OAuth inside embedded WebViews when the identity still
+     * carries the WebView markers: {@code ; wv} / {@code Version/x} in the
+     * user agent, or an {@code Android WebView} brand and blank model/platform
+     * version in the user-agent client hints ({@code Sec-CH-UA*}). The user
+     * agent is replaced in {@link #configureWebView()}; this method overrides
+     * the matching client-hint metadata so both describe Chrome for Android.
      */
-    private String buildBrowserUserAgent() {
-        String userAgent = WebSettings.getDefaultUserAgent(this);
-        if (userAgent == null || userAgent.isEmpty()) {
-            return "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") AppleWebKit/537.36 "
-                    + "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    private void applyBrowserUserAgentMetadata(WebSettings settings) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            Log.w(TAG, "WebView does not support user-agent client hint overrides");
+            return;
         }
-        return userAgent
-                .replace("; wv)", ")")
-                .replaceAll(" Version/[0-9.]+", "");
+        try {
+            List<UserAgentMetadata.BrandVersion> brands = new ArrayList<>();
+            brands.add(brandVersion(
+                    ClaudeWebUserAgent.GREASE_BRAND,
+                    ClaudeWebUserAgent.GREASE_MAJOR_VERSION,
+                    ClaudeWebUserAgent.GREASE_FULL_VERSION));
+            brands.add(brandVersion(
+                    "Google Chrome", browserIdentity.majorVersion, browserIdentity.fullVersion));
+            brands.add(brandVersion(
+                    "Chromium", browserIdentity.majorVersion, browserIdentity.fullVersion));
+            UserAgentMetadata.Builder metadata = new UserAgentMetadata.Builder()
+                    .setBrandVersionList(brands)
+                    .setFullVersion(browserIdentity.fullVersion)
+                    .setMobile(true)
+                    .setPlatform("Android")
+                    .setArchitecture("")
+                    .setBitness(UserAgentMetadata.BITNESS_DEFAULT)
+                    .setWow64(false);
+            String platformVersion = ClaudeWebUserAgent.platformVersion(Build.VERSION.RELEASE);
+            if (!platformVersion.isEmpty()) {
+                metadata.setPlatformVersion(platformVersion);
+            }
+            if (Build.MODEL != null && !Build.MODEL.isEmpty()) {
+                metadata.setModel(Build.MODEL);
+            }
+            WebSettingsCompat.setUserAgentMetadata(settings, metadata.build());
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not override the WebView user-agent client hints", error);
+        }
+    }
+
+    private static UserAgentMetadata.BrandVersion brandVersion(
+            String brand, String majorVersion, String fullVersion) {
+        return new UserAgentMetadata.BrandVersion.Builder()
+                .setBrand(brand)
+                .setMajorVersion(majorVersion)
+                .setFullVersion(fullVersion)
+                .build();
     }
 
     /** Keeps claude.ai and Google pages in the WebView; other schemes leave the app. */
@@ -440,7 +483,7 @@ public final class ClaudeWebLoginActivity extends Activity {
             connection.setConnectTimeout(20_000);
             connection.setReadTimeout(20_000);
             connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", browserUserAgent);
+            connection.setRequestProperty("User-Agent", browserIdentity.userAgent);
             connection.setRequestProperty("Cookie", cookieHeader);
             int status = connection.getResponseCode();
             if (status != 200) {
