@@ -24,6 +24,7 @@ import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
@@ -46,6 +47,10 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 private const val LOCKET_LOCALE = "Lme/toidicakhia/extension/locket/LocketLocale;"
+
+private const val EXTRA_ROW_TITLE = "Locket Extra"
+private const val EXTRA_GEAR = "0x7f070180"
+private const val SETTINGS_ICON_METHOD = "Liag;->a(IFFLy33;Lso6;II)V"
 
 private const val SETTINGS_ROW_METHOD =
     "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" + "Ljava/lang/String;JZZLso6;II)V"
@@ -82,7 +87,35 @@ internal val locketExtraMenuPatch = patch(
 
         val privacy = LocketProfilePrivacySectionFingerprint.matchSingle()
         mutableClassDefBy(privacy.classDef.type).methods.add(injectExtraPrivacyRow(privacy.method))
+        tintExtraGear(mutableClassDefBy("Lbag;").methods.single {
+            it.name == "invoke" && it.parameterTypes.size == 2 && it.returnType == "Ljava/lang/Object;"
+        })
     }
+}
+
+internal fun tintExtraGear(renderer: MutableMethod) {
+    val body = renderer.instructions.toList()
+    val invoke = body.indices.singleOrNull { index ->
+        val op = body[index]
+        op is RegisterRangeInstruction && op.startRegister == 1 && op.registerCount == 7 &&
+            (op as? ReferenceInstruction)?.reference?.toString() == SETTINGS_ICON_METHOD
+    } ?: throw PatchException("Expected the Privacy row icon renderer.")
+    // The row's packed color also paints its label; replace only the icon color filter.
+    renderer.addInstructionsWithLabels(invoke, """
+        const v6, $EXTRA_GEAR
+        if-ne v1, v6, :restore
+        iget-object v6, v0, Lbag;->w:Ljava/lang/String;
+        const-string v7, "$EXTRA_ROW_TITLE"
+        invoke-virtual {v7, v6}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v6
+        if-eqz v6, :restore
+        new-instance v4, Ly33;
+        const-wide v6, 0xffffb80000000000L
+        invoke-direct {v4, v6, v7}, Ly33;-><init>(J)V
+        :restore
+        const/4 v6, 0x0
+        const/4 v7, 0x0
+    """.trimIndent())
 }
 
 internal fun injectExtraPrivacyRow(privacyMethod: MutableMethod): MutableMethod {
@@ -117,13 +150,13 @@ internal fun injectExtraPrivacyRow(privacyMethod: MutableMethod): MutableMethod 
         """
             move-object v11, p0
             sget-object v0, Lc9g;->H0:Lc9g;
-            const v1, 0x7f070180
+            const v1, $EXTRA_GEAR
             const v2, 0x41a347ae
             const v3, 0x41a347ae
             invoke-static {}, $EXTRA_MENU_ENTRY->menuAction()Lkotlin/jvm/functions/Function1;
             move-result-object v4
             const/4 v5, 0x0
-            const-string v6, "Locket Extra"
+            const-string v6, "$EXTRA_ROW_TITLE"
             const-wide/16 v7, 0x0
             const/4 v9, 0x0
             const/4 v10, 0x0
