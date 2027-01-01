@@ -186,20 +186,30 @@ manual loader:
 - Implemented `armeabi-v7a` native patch (`WiFiMapNativePatch.kt`):
   - appends a 10th `PT_LOAD` segment at file/vaddr `0x70000` (R|X,
     align `0x4000`) holding the relocated program-header table at
-    `0x70000` and a 228-byte Thumb-2 stub at `0x70200`;
+    `0x70000` and a 316-byte Thumb-2 stub at `0x70200`;
   - points `e_phoff=0x70000`, `e_phnum=10` and `PT_PHDR` at the new table;
   - replaces the 4 bytes at `JNI_OnLoad+0x1a` (`0x30a`, original
     `movs r1,#0; movs r6,#0`) with a Thumb `bl 0x70200`.
   - The stub derives the libdp base from the entry pointer in `r2`
-    (`(r2 & ~1) - 0x3cec8`), `mprotect`s `base+0x3d000` to RWX, writes
-    `movs r0,#0` (0x2000) at `base+0x3d512` and `base+0x3d944` to suppress
-    both hash-mismatch branches, copies a 100-byte Thumb block to
-    `base+0x3d95a` that stores the original master key at `[sp,#176..204]`
-    and branches to `base+0x3d9ca`, restores RX and sets `r1=r6=0` before
-    returning to `blx r2`.
-- Unicorn checks: stub patches libdp as expected; injected Thumb block
-  writes `b7905bff...cfec5` at `sp+176` and lands at `0x3d9ca`; patched
-  `JNI_OnLoad` runs the stub before `blx r2` and returns 4.
+    (`(r2 & ~1) - 0x3cec8`), `mprotect`s `base+0x3d000` and `base+0x1c000`
+    to RWX, writes `movs r0,#0` (0x2000) at `base+0x3d512` and
+    `base+0x3d944` to suppress both hash-mismatch branches, patches the
+    APK signing-block validator (mirroring arm64/x86_64): `base+0x1c710`
+    `bhi.n +2` -> `b.n +2` (0xe002) to skip the signer-count check and
+    `base+0x1c784` `bne.w` -> `nop.w` (0xf3af 0x8000) to force the SipHash
+    compare to match, copies a 100-byte Thumb block to `base+0x3d95a`
+    that stores the original master key at `[sp,#176..204]` and branches
+    to `base+0x3d9ca`, restores RX on both pages and sets `r1=r6=0`
+    before returning to `blx r2`.
+- The signing-block validator error codes on armv7 (`0x2d2`, `0x2ca`,
+  `0x2c9`, `0x2ce`, `0x2cc`, `0x2ee`, `0x2d1`) and the 64-bit
+  constant `0x9c86dad541d663d6` were found at `0x1c1ce..0x1c2f0`; the
+  signer-count check is `cmp r0,#3; bhi 0x1c718` at `0x1c70e` and the
+  SipHash compare is `orrs r0,r1; bne.w 0x1c960` at `0x1c782`.
+- Unicorn checks: stub patches libdp as expected (0x3d512/0x3d944,
+  0x1c710, 0x1c784); injected Thumb block writes `b7905bff...cfec5` at
+  `sp+176` and lands at `0x3d9ca`; patched `JNI_OnLoad` runs the stub
+  before `blx r2` and returns 4.
 - Morphe CLI applied the native + signature + ad-ID patches to the
   armeabi-v7a XAPK; output `lib/armeabi-v7a/libdexprotector.so` SHA-256
   `86acec3f713de65dba5c69b23ff6208a876c95438bdccdad0eac56cfe098aae2`
