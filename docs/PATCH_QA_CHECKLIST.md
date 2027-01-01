@@ -2,6 +2,7 @@
 
 Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps**: 196 pending here and 205 checked in [PATCH_QA_CHECKED.md](PATCH_QA_CHECKED.md). Unchecked or absent cases are not failed QA results.
 
+<<<<<<< HEAD
 ### 1.1.1.1
 
 `com.cloudflare.onedotonedotonedotone` · 6.38.12 · 1 case
@@ -13,6 +14,24 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 `azt.azt` · 9.7.3, 9.7.2 · 1 case
 
 - [ ] **Remove app-leave watcher** — Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.
+=======
+### Claude
+
+`com.anthropic.claude` · 1.261229.19 · 12 cases
+
+- [ ] **Allow screenshots** — Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.
+- [ ] **Bypass forced updates** — Prevents the server-mandated update screen from blocking this build.
+- [ ] **Bypass TLS exposure check** — Stops withholding sandbox WebViews and diverting traffic to OkHttp when the leaked-CA probe considers this device exposed.
+- [ ] **Disable Play prompts** — Stops the flexible in-app update prompt and the Play in-app review prompt from appearing.
+- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
+- [ ] **Disable telemetry** — Disables Sentry crash reporting, Datadog RUM and Anthropic's internal event queue (analytics and feature-flag exposure logging).
+- [ ] **Enable internal settings** — Shows the internal settings bubble, unlocking the built-in GrowthBook override editor, endpoint selection and debug toggles. Server-backed tools may still require an employee account.
+- [ ] **Fake clean Sift device signals** — Reports clean values for Sift's device-properties model (no root evidence, release build tags) while keeping the real device identity in Sift events.
+- [ ] **Force OkHttp engine** — Skips the Cronet engine and uses OkHttp for all traffic, so user certificates from the network security config are honoured. Trade-off: no QUIC/Cronet benefits on connections that used it.
+- [ ] **MicroG-RE support** — Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).
+- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.
+- [ ] **Trust user certificates** — Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well.
+>>>>>>> 733137b (docs(qa): record W3Schools, WiFi Master, 1.1.1.1, Azota, NetMonster Wave 1 QA)
 
 ### EZVIZ
 
@@ -53,7 +72,7 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 `cz.mroczis.netmonster` · 5.5.0 · 1 case
 
-- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.
+- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key. **BLOCKED (no valid Google Maps API key was available to test the map: the default build spoofs the signing certificate E9:4E…, but Google rejects the embedded API key with INVALID_ARGUMENT / Authorization failure and the map stays blank; the custom mapsApiKey option is injected correctly but no valid key was available to test — see NM-001):** build-time certificate-spoof and mapsApiKey injection are in place; map rendering could not be verified.
 
 ### Shopee PH
 
@@ -117,6 +136,7 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Trust user certificates** — Trusts user-installed certificates for native traffic; Flutter keeps its own trust store.
 - [ ] **Unlock 1080p quality** — Unlocks the app's FullHD (1080p) quality option without the premium package.
 
+<<<<<<< HEAD
 ### W3Schools
 
 `com.w3schools.app.prod` · 1.0.12 · 7 cases
@@ -137,3 +157,11 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Bypass SSL pinning** — Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.
 - [ ] **Save Wi-Fi passwords to system settings** — After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.
 - [ ] **Spoof purchase success** — Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.
+=======
+### WeDJ
+
+`com.pioneerdj.WeDJ` · 1.1.4.5 · 2 cases
+
+- [ ] **Disable analytics / telemetry** — Stops WeDJ's Mobylog tracker from uploading usage events.
+- [ ] **Unlock unlimited playback** — Unlocks Unlimited Playback and removes the free-version track limit.
+>>>>>>> 733137b (docs(qa): record W3Schools, WiFi Master, 1.1.1.1, Azota, NetMonster Wave 1 QA)
