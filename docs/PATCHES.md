@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`dev`) · **402 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.4** (`dev`) · **403 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -53,7 +53,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261229.19`
+**Supported versions:** `1.261230.19`
 
 | Patch | Details |
 |---|---|
@@ -122,7 +122,7 @@
 
 ## <img src="../.github/assets/apps/com.anetcapture.mock.png" alt="" width="24" height="24"> HTTP Sniffer (com.anetcapture.mock)
 
-**Supported versions:** `3.1.2-ad_mob`
+**Supported versions:** `3.1.3-ad_mob`
 
 | Patch | Details |
 |---|---|
@@ -224,6 +224,7 @@
 | **Hide UI clutter & prompts** | Hides Gold upsell prompts and History friend-suggestion cards. |
 | **High refresh rate (120Hz)** | Uses the highest display refresh rate while Locket is open. A Locket Extra switch controls it. |
 | **High-quality JPEG thumbnails** | Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. Applies after restart. |
+| **History photo pan & zoom** | Allows panning around zoomed photos in History instead of locking zoom to the center. |
 | **History search, filters & bookmarks** | Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), Jump to Date in the History viewer, an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills. |
 | **Hold shutter for video** | In Photo mode, tap the shutter for a photo or hold to record video and release to stop. Toggle in Locket Extra. Requires video to be available in the camera. |
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
@@ -282,7 +283,7 @@
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
-| **Upload failure notifications** | Notifies you when a moment upload fails. Applies after restart. |
+| **Upload failure notifications** | Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart. |
 | **Upload motion photos as still photos** | Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off "Upload motion photos as videos". |
 | **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
