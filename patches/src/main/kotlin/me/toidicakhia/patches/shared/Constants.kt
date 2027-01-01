@@ -657,7 +657,10 @@ object Constants {
     // and density splits (Android 7.0+). The native anti-tamper lives in
     // libnative_utils.so inside the ABI split; the base APKs are byte-identical
     // across the Play arm64/armv7/x86_64 bundles except for the manifest minSdk
-    // and split selection. Fingerprints were verified against the Google Play
+    // (24 armv7, 29 x86_64, 32 arm64) and split selection, with all seven DEX
+    // files byte-identical. minSdk is pinned to the 24 floor so every API
+    // level that has an installable variant is offered the version, like
+    // VTV Go for Smart TV. Fingerprints were verified against the Google Play
     // builds: arm64 base APK SHA-256
     // 7c22679288595be38bd229d94db8d84194d751ccdd80f19f044d2d140c9a79c9,
     // armv7 base APK SHA-256
