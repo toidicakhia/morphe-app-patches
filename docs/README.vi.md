@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 403 bản vá cho 25 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 410 bản vá cho 25 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-403-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-25-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-410-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-25-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,7 +21,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ này có **403 bản vá** cho **25 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
+Bộ này có **410 bản vá** cho **25 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
 
 | # | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -29,14 +29,14 @@ Bộ này có **403 bản vá** cho **25 ứng dụng**. Chỉ các **phiên b�
 | 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `6` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
 | 3 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `12` | `1.261230.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 4 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.13.1224`, `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
-| 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `13` | `3.3` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
+| 5 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `14` | `3.3` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 6 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.3-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 7 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `151` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 8 | **[NCT](PATCHES.md#nct-htnct)** | `7` | `8.5.06` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
-| 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `4` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
+| 8 | **[NCT](PATCHES.md#nct-htnct)** | `8` | `8.5.06` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
+| 9 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `5` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 10 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.36.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
-| 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `4` | `1.12.14` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
-| 12 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `9` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
+| 11 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `5` | `1.12.14` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
+| 12 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `10` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 13 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
 | 14 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `14` | `3.88.18` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
 | 15 | **[T2S: Text to Voice/Read Aloud](PATCHES.md#t2s-text-to-voiceread-aloud-hesoftt2s)** | `13` | `13.2.5` | [`hesoft.T2S`](https://play.google.com/store/apps/details?id=hesoft.T2S) |
@@ -47,8 +47,8 @@ Bộ này có **403 bản vá** cho **25 ứng dụng**. Chỉ các **phiên b�
 | 20 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
 | 21 | **[VTV Go for Smart TV (Android TV)](PATCHES.md#vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv)** | `10` | `13.01.01` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
 | 22 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `13.01.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
-| 23 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `31` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
-| 24 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `2` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
+| 23 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `32` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
+| 24 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `3` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 25 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `21` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
 Xem **[PATCHES.md](PATCHES.md)** để biết mô tả, tùy chọn và lưu ý tương thích; **[CHANGELOG.md](../CHANGELOG.md)** để xem lịch sử phát hành.
@@ -87,6 +87,10 @@ Camera Styles xử lý ảnh tĩnh, thumbnail và poster nhưng không xử lý 
 ### W3Schools — Phạm vi của Quiz study helper
 
 Quiz study helper thêm Fill answer và Learn why vào bài học, Weekly Quests, Advent Calendar, checkpoint và milestone. Trợ lý ghi nhớ đáp án Code Clash (Battle Area) đã gặp để tô sáng và điền một chạm khi gặp lại. Trợ lý không hoạt động trong bài thi chấm phía server, còn Daily Quests chỉ là màn hình xem trước. Bật/tắt trong **Settings → W3Schools patches**.
+
+### Kiểm tra TLS — ứng dụng Flutter
+
+Các ứng dụng Flutter trong bộ này (Azota Student, TDTU Student) dùng trust store BoringSSL riêng của Dart, đọc kho CA hệ thống (`/system/etc/security/cacerts`) và bỏ qua network security config của Android. Vì vậy bản vá `network_security_config` chỉ bao được traffic Java/WebView native của các ứng dụng đó, không áp dụng cho HTTP của Dart. HTTP Sniffer vốn đã có cấu hình tin CA người dùng, còn Universal Copy mặc định xóa quyền INTERNET.
 
 ## Tự build từ mã nguồn
 

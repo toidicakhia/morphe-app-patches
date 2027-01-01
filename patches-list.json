@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.4",
+  "version": "1.16.6",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -13434,6 +13434,65 @@
     },
     {
       "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "advanced.scientific.calculator.calc991.plus",
+          "name": "Scientific Calculator 991+",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#37474F",
+          "signatures": [
+            "61888656933fe13e5479b6013bee04b9dd99593b179e0c0f02d5f6c08f0940c2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.8.4.99",
+              "versionCodes": {
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
       "description": "Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well.",
       "default": false,
       "category": null,
@@ -13468,6 +13527,106 @@
     },
     {
       "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and HttpURLConnection) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS traffic can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.06",
+              "versionCodes": {
+                "ARM64_V8A": 299,
+                "ARMEABI_V7A": 299,
+                "X86_64": 299,
+                "X86": 299
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and map SDK) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0A995B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 289,
+                "ARMEABI_V7A": 289,
+                "X86_64": 289,
+                "X86": 289
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "Requires Android 12L+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
       "description": "Trusts user-installed certificates for Proxyman's own and SDK traffic so HTTPS can be inspected.",
       "default": false,
       "category": null,
@@ -13491,6 +13650,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rhmsoft.edit",
+          "name": "QuickEdit Text Editor",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5D75FE",
+          "signatures": [
+            "b67b7353c0b834c814539220ae707a401d1a1a4747b78a020bcb75ead03c93ce"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.14",
+              "versionCodes": {
+                "ARM64_V8A": 288,
+                "ARMEABI_V7A": 288,
+                "X86_64": 288,
+                "X86": 288
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -13662,6 +13855,74 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for WebView and OkHttp traffic so HTTPS can be inspected.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.12",
+              "versionCodes": {
+                "ARM64_V8A": 900,
+                "ARMEABI_V7A": 900,
+                "X86_64": 900,
+                "X86": 900
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (HttpURLConnection and WebView) so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pioneerdj.WeDJ",
+          "name": "WeDJ",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#007CFC",
+          "signatures": [
+            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.4.5",
+              "versionCodes": {
+                "ARM64_V8A": 1145,
+                "ARMEABI_V7A": 1145,
+                "X86_64": 1145,
+                "X86": 1145
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": "Requires Android 13+."
             }
           ]
         }
@@ -14884,7 +15145,7 @@
     },
     {
       "name": "Upload motion photos as videos",
-      "description": "Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated.",
+      "description": "Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Providers that strip the embedded video, or report a streaming length, are handled by spooling the photo first; files with no embedded MP4 still upload as a still photo.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
