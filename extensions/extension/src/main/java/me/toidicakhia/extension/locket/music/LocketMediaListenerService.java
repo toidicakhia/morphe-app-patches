@@ -77,15 +77,28 @@ public final class LocketMediaListenerService extends NotificationListenerServic
         }
     }
 
-    private volatile HandlerThread thread;
-    private volatile Handler handler;
-    private volatile MediaSessionManager sessionManager;
-    private ComponentName component;
-    // Only touched on the handler thread after startListening posts bindOnHandler.
-    private final List<MediaController> controllers = new ArrayList<>();
-    private final List<MediaController.Callback> callbacks = new ArrayList<>();
-    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
-            this::bindControllers;
+    /** One bind session; a new generation starts only after the previous teardown is queued. */
+    private static final class SessionOwner {
+        final HandlerThread thread;
+        final Handler handler;
+        final MediaSessionManager manager;
+        final ComponentName component;
+        final List<MediaController> controllers = new ArrayList<>();
+        final List<MediaController.Callback> callbacks = new ArrayList<>();
+        final MediaSessionManager.OnActiveSessionsChangedListener listener;
+
+        SessionOwner(HandlerThread thread, Handler handler, MediaSessionManager manager,
+                ComponentName component,
+                MediaSessionManager.OnActiveSessionsChangedListener listener) {
+            this.thread = thread;
+            this.handler = handler;
+            this.manager = manager;
+            this.component = component;
+            this.listener = listener;
+        }
+    }
+
+    private volatile SessionOwner currentOwner;
 
     public LocketMediaListenerService() {}
 
@@ -254,45 +267,58 @@ public final class LocketMediaListenerService extends NotificationListenerServic
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        Handler current = handler;
-        if (current != null) {
-            current.post(this::publish);
+        SessionOwner owner = currentOwner;
+        if (owner != null) {
+            owner.handler.post(() -> publishIfCurrent(owner));
         }
     }
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
-        Handler current = handler;
-        if (current != null) {
-            current.post(this::publish);
+        SessionOwner owner = currentOwner;
+        if (owner != null) {
+            owner.handler.post(() -> publishIfCurrent(owner));
         }
     }
 
     private synchronized void startListening() {
-        if (handler != null) {
+        if (currentOwner != null) {
             return;
         }
         try {
-            component = component(this);
+            ComponentName cn = component(this);
             MediaSessionManager manager =
                     (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
             if (manager == null) {
                 return;
             }
-            sessionManager = manager;
             HandlerThread createdThread = new HandlerThread("locket-now-playing");
             createdThread.start();
-            Handler createdHandler = new Handler(createdThread.getLooper());
-            thread = createdThread;
-            handler = createdHandler;
-            ComponentName cn = component;
-            createdHandler.post(() -> {
+            SessionOwner[] holder = new SessionOwner[1];
+            MediaSessionManager.OnActiveSessionsChangedListener listener = active -> {
+                SessionOwner owner = holder[0];
+                if (owner != null && currentOwner == owner) {
+                    owner.handler.post(() -> {
+                        if (currentOwner == owner) {
+                            bindControllers(owner, active);
+                        }
+                    });
+                }
+            };
+            SessionOwner owner = new SessionOwner(
+                    createdThread, new Handler(createdThread.getLooper()), manager, cn, listener);
+            holder[0] = owner;
+            currentOwner = owner;
+            owner.handler.post(() -> {
+                if (currentOwner != owner) {
+                    return;
+                }
                 try {
-                    manager.addOnActiveSessionsChangedListener(sessionsListener, cn, createdHandler);
-                    bindControllers(manager.getActiveSessions(cn));
+                    manager.addOnActiveSessionsChangedListener(owner.listener, cn, owner.handler);
+                    bindControllers(owner, manager.getActiveSessions(cn));
                 } catch (Throwable error) {
                     LocketLogger.w(TAG, "Could not start media session listener", error);
-                    publish();
+                    publishIfCurrent(owner);
                 }
             });
         } catch (Throwable error) {
@@ -301,40 +327,31 @@ public final class LocketMediaListenerService extends NotificationListenerServic
     }
 
     private void stopListening() {
-        final Handler currentHandler;
-        final HandlerThread currentThread;
-        final MediaSessionManager manager;
-        final ComponentName cn;
+        final SessionOwner owner;
         synchronized (this) {
-            currentHandler = handler;
-            currentThread = thread;
-            manager = sessionManager;
-            cn = component;
-            handler = null;
-            thread = null;
+            owner = currentOwner;
+            currentOwner = null;
         }
-        if (currentHandler != null) {
-            // Serialize teardown with any posted bind/publish work on the handler thread.
-            currentHandler.post(() -> {
-                try {
-                    if (manager != null) {
-                        manager.removeOnActiveSessionsChangedListener(sessionsListener);
-                    }
-                } catch (Throwable ignored) {
-                }
-                unbindControllers();
-                if (currentThread != null) {
-                    currentThread.quitSafely();
-                }
-            });
-        } else if (currentThread != null) {
-            currentThread.quitSafely();
+        if (owner == null) {
+            return;
         }
+        // Serialize teardown with any posted bind/publish work on this generation's thread.
+        owner.handler.post(() -> {
+            try {
+                owner.manager.removeOnActiveSessionsChangedListener(owner.listener);
+            } catch (Throwable ignored) {
+            }
+            unbindControllers(owner);
+            owner.thread.quitSafely();
+        });
     }
 
-    private void bindControllers(List<MediaController> active) {
+    private void bindControllers(SessionOwner owner, List<MediaController> active) {
+        if (currentOwner != owner) {
+            return;
+        }
         LocketLogger.d(TAG, "Active media sessions: " + (active == null ? 0 : active.size()));
-        unbindControllers();
+        unbindControllers(owner);
         if (active != null) {
             for (MediaController controller : active) {
                 if (controller == null) {
@@ -343,52 +360,52 @@ public final class LocketMediaListenerService extends NotificationListenerServic
                 MediaController.Callback callback = new MediaController.Callback() {
                     @Override
                     public void onMetadataChanged(MediaMetadata metadata) {
-                        Handler current = handler;
-                        if (current != null) {
-                            current.post(LocketMediaListenerService.this::publish);
-                        }
+                        owner.handler.post(() -> publishIfCurrent(owner));
                     }
 
                     @Override
                     public void onPlaybackStateChanged(PlaybackState state) {
-                        Handler current = handler;
-                        if (current != null) {
-                            current.post(LocketMediaListenerService.this::publish);
-                        }
+                        owner.handler.post(() -> publishIfCurrent(owner));
                     }
 
                     @Override
                     public void onSessionDestroyed() {
-                        Handler current = handler;
-                        if (current != null) {
-                            current.post(LocketMediaListenerService.this::publish);
-                        }
+                        owner.handler.post(() -> publishIfCurrent(owner));
                     }
                 };
-                controller.registerCallback(callback, handler);
-                controllers.add(controller);
-                callbacks.add(callback);
+                controller.registerCallback(callback, owner.handler);
+                owner.controllers.add(controller);
+                owner.callbacks.add(callback);
             }
         }
-        publish();
+        publish(owner);
     }
 
-    private void unbindControllers() {
-        for (int i = 0; i < controllers.size() && i < callbacks.size(); i++) {
+    private void unbindControllers(SessionOwner owner) {
+        for (int i = 0; i < owner.controllers.size() && i < owner.callbacks.size(); i++) {
             try {
-                controllers.get(i).unregisterCallback(callbacks.get(i));
+                owner.controllers.get(i).unregisterCallback(owner.callbacks.get(i));
             } catch (Throwable ignored) {
             }
         }
-        controllers.clear();
-        callbacks.clear();
+        owner.controllers.clear();
+        owner.callbacks.clear();
     }
 
-    private void publish() {
+    private void publishIfCurrent(SessionOwner owner) {
+        if (currentOwner == owner) {
+            publish(owner);
+        }
+    }
+
+    private void publish(SessionOwner owner) {
+        if (currentOwner != owner) {
+            return;
+        }
         try {
             String ownPackage = getPackageName();
             List<Candidate> candidates = new ArrayList<>();
-            for (MediaController controller : new ArrayList<>(controllers)) {
+            for (MediaController controller : new ArrayList<>(owner.controllers)) {
                 Candidate candidate = fromController(controller, ownPackage);
                 if (candidate != null) {
                     candidates.add(candidate);
