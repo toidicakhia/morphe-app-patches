@@ -30,6 +30,8 @@ import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.shared.reflect.Reflect;
+import me.toidicakhia.extension.shared.reflect.ReflectField;
 import org.junit.jupiter.api.Test;
 
 class LocketViewfinderDrawerTest {
@@ -107,9 +109,9 @@ class LocketViewfinderDrawerTest {
     }
 
     @Test
-    void dualCameraSwitchHidesOnlyTheDrawerTool() throws Exception {
-        java.lang.reflect.Field cached = LocketPreferences.class.getDeclaredField("cachedPreferences");
-        cached.setAccessible(true);
+    void dualCameraSwitchHidesOnlyTheDrawerTool() {
+        ReflectField cached = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
+        Object previous = cached.get(null);
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
         cached.set(null, prefs);
         LocketSettings.markApplied("viewfinderDrawer");
@@ -123,7 +125,7 @@ class LocketViewfinderDrawerTest {
         } finally {
             LocketSettings.unmarkApplied("viewfinderDrawer");
             LocketSettings.unmarkApplied("dualCamera");
-            cached.set(null, null);
+            cached.set(null, previous);
         }
     }
 
