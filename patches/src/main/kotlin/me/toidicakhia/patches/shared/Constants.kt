@@ -651,4 +651,52 @@ object Constants {
             )
         )
     )
+
+    // Zalo 26.12.02.r1 (version code 261202911), distributed as an XAPK
+    // (APKPure) and APKS split bundle (APKMirror) with a base APK plus ABI
+    // and density splits (Android 7.0+). The native anti-tamper lives in
+    // libnative_utils.so inside the ABI split; the base APKs are byte-identical
+    // across the Play arm64/armv7/x86_64 bundles except for the manifest minSdk
+    // and split selection. Fingerprints were verified against the Google Play
+    // builds: arm64 base APK SHA-256
+    // 7c22679288595be38bd229d94db8d84194d751ccdd80f19f044d2d140c9a79c9,
+    // armv7 base APK SHA-256
+    // 930fafa43b10ca743919fdfb74fa6108062beb6b8dffa1cab6c5250f83a6a0cf.
+    // Signing certificate SHA-256
+    // d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df.
+    val ZALO_COMPATIBILITY = Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Vietnamese messaging and calling app.",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x0068FF,
+        signatures = setOf(
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "26.12.02.r1",
+                versionCode = 261202911,
+                minSdk = 24,
+            ),
+        ),
+    )
+
+    val ZALO_APKS_COMPATIBILITY = Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Vietnamese messaging and calling app.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0068FF,
+        signatures = setOf(
+            "d86efe151e09bf4ca8440cb3bfa0a81be2544f70c78587daf0266dfca2fa25df",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "26.12.02.r1",
+                versionCode = 261202911,
+                minSdk = 24,
+            ),
+        ),
+    )
 }
