@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **424 patches** across **26 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **428 patches** across **27 apps** · back to [README](../README.md)
 
 ---
 
@@ -69,7 +69,6 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well. |
-| **Web sign-in** | Signs in through the claude.ai website in an in-app WebView: the login screen's Google button and email continue open the web login, and the resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity. |
 
 ---
 
@@ -662,6 +661,22 @@
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
 | **Trust user certificates** | Trusts user-installed certificates for app traffic (HttpURLConnection and WebView) so HTTPS can be inspected. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
+
+---
+
+<a id="wifi-map-iowifimapwifimap"></a>
+
+## <img src="../.github/assets/apps/io.wifimap.wifimap.png" alt="" width="24" height="24"> WiFi Map (io.wifimap.wifimap)
+
+**Supported versions:** `8.6.83`
+
+| Patch | Details |
+|---|---|
+| **Block DexProtector telemetry** | Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host. |
+| **Bypass DexProtector native integrity checks** | Rewrites libdexprotector.so so the DexProtector runtime engine accepts a re-signed/repacked APK: skips the APK signature/DEX/image binding checks and forces the original master key. |
+| **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
+| **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 
 ---
 

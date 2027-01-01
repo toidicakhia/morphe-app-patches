@@ -500,6 +500,40 @@
       "options": []
     },
     {
+      "name": "Block DexProtector telemetry",
+      "description": "Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block Wi-Fi password upload",
       "description": "Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.",
       "default": true,
@@ -707,6 +741,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass DexProtector native integrity checks",
+      "description": "Rewrites libdexprotector.so so the DexProtector runtime engine accepts a re-signed/repacked APK: skips the APK signature/DEX/image binding checks and forces the original master key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1355,6 +1423,40 @@
       "options": []
     },
     {
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass TLS exposure check",
       "description": "Stops withholding sandbox WebViews and diverting traffic to OkHttp when the leaked-CA probe considers this device exposed.",
       "default": false,
@@ -1798,6 +1900,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Skips the Java signing-certificate check in the DexProtector application stub.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -11570,6 +11706,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "io.wifimap.wifimap",
+          "name": "WiFi Map",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#477EFC",
+          "signatures": [
+            "8adafcc95451733230781b8664365407e2b464d6534d48874206ed5f3ee15a67"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.6.83",
+              "versionCodes": {
+                "ARM64_V8A": 9510,
+                "ARMEABI_V7A": 9510,
+                "X86_64": 9510,
+                "X86": 9510
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
