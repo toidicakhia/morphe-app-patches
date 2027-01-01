@@ -289,6 +289,10 @@ final class LocketExtraMediaSections {
                         () -> value[0].setText(LocketSettings.ZOOM_PILL_STOPS.get())));
         }
 
+        self.search.addFeatureToggle(host, card, LocketSettings.HIDE_CORNER_ZOOM, "ic_expand_content", true,
+                LocketStrings.t("locket.hide_corner_zoom"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "hide corner zoom button native show restore", null);
+
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
             final TextView[] zoomChipRef = new TextView[1];
             TextView zoomChip = self.ui.addModeChoiceRow(card, "ic_expand_content", LocketTheme.COLOR_GOLD,
