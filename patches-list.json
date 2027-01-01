@@ -15992,6 +15992,40 @@
       ]
     },
     {
+      "name": "Web sign-in",
+      "description": "Signs in through the claude.ai website in an in-app WebView: the login screen's Google button and email continue open the web login, and the resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261230.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123019,
+                "ARMEABI_V7A": 26123019,
+                "X86_64": 26123019,
+                "X86": 26123019
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Widget friends",
       "description": "Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra.",
       "default": true,

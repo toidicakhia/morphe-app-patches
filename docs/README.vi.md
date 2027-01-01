@@ -79,6 +79,8 @@ Bản `com.anthropic.claude` được ký lại không thể đăng nhập. `/au
 
 Chỉ chế độ **Root mount** giữ được chữ ký gốc của Anthropic bằng cách mount APK đã vá lên bản cài gốc, giữ nguyên package, chứng chỉ và thư mục dữ liệu. Các bản vá hoạt động ở chế độ này; MicroG-RE không cần thiết và bị tắt. Root phải được ẩn đủ tốt để đạt `MEETS_DEVICE_INTEGRITY`, còn **Fake clean Sift device signals** xử lý cơ chế dò root của Claude. Nếu không có root, hãy dùng Claude trên trình duyệt; bộ vá không thể thay đổi cơ chế kiểm tra từ phía Anthropic.
 
+**Web sign-in** lách được cổng đăng nhập gốc trên bản ký lại. Khi bấm *Continue with Google* hoặc gửi email, ứng dụng mở `https://claude.ai/login` trong WebView thay vì gọi các endpoint đăng nhập mobile. Sau khi đăng nhập xong trên web, cookie `sessionKey` của phiên web được ghi vào kho tài khoản và kho cookie của ứng dụng như tài khoản đã đăng nhập, rồi Claude khởi động lại vào màn hình chính. Các lời gọi API của ứng dụng dùng chính cookie đó. Anthropic xoay `sessionKey` định kỳ và cookie jar của ứng dụng lưu mọi giá trị mới vào `user_cookies_<accountId>`, nên phiên tự gia hạn trong lúc dùng app. Nếu cookie bị thu hồi hoặc hết hạn hẳn, bấm nút đăng nhập để mở lại WebView: phiên claude.ai đã lưu trong WebView khôi phục app mà không phải nhập lại nếu phiên web còn sống; nếu không thì đăng nhập lại một lần trên web.
+
 ### Locket Widget — Giới hạn của Camera Styles
 
 Xem trước trực tiếp chỉ mô phỏng Camera Styles, nên màu sắc, grain và khung hình có thể khác ảnh cuối cùng. Hãy chụp rồi kiểm tra màn hình xem lại; hiện chưa có bản sửa.

@@ -79,6 +79,8 @@ Re-signed `com.anthropic.claude` builds cannot sign in. Anthropic's `/auth/verif
 
 Only **Root mount** mode preserves Anthropic's original signature by bind-mounting the patched APK over the stock install, retaining its package, certificate, and data directory. Patches work there; MicroG-RE support is unnecessary and disabled. Root must stay hidden enough to pass `MEETS_DEVICE_INTEGRITY`, and **Fake clean Sift device signals** covers Claude's own root heuristics. Without root, use Claude in a browser; this upstream gate cannot be fixed by the bundle.
 
+**Web sign-in** works around the native sign-in gate on re-signed builds. Tapping *Continue with Google* or the email submit opens `https://claude.ai/login` in an in-app WebView instead of the mobile auth endpoints. Once you finish signing in there, the `sessionKey` cookie from the web session is written into the app's account and cookie stores as the signed-in account, and Claude restarts into the home screen. The app's API calls use that same cookie. Anthropic rotates `sessionKey` periodically and the app's cookie jar saves each rotated value into `user_cookies_<accountId>`, so the session renews itself while the app is used. If the cookie is revoked or fully expires, tapping the sign-in button opens the WebView again: its saved claude.ai session restores the app without retyping if the web session is still alive, otherwise sign in once more on the web.
+
 ### Locket Widget — Camera Styles limits
 
 Live preview approximates Camera Styles, so colors, grain, and framing can differ from the final photo. Capture and check the review screen; no fix is available yet.
