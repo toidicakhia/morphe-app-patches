@@ -50,13 +50,18 @@ Business ChaCha20 key/nonce (rounds=8): `0c07f5f006020db404bbecdea5cde88e98e8550
 | `0x48d24` | `0x2a1f03e8` | `mov w8, wzr` — force the checker loop to branch to `0x48dec` |
 | `0x48dec` | `0x1400006d` | `b 0x48fa0` — skip the anti-tamper check chain |
 | `0x49278..0x49290` | 7 words (see stub) | after the hidden-image mix, copy the 32-byte master key from `libdp+0xae218` into the context at `sp+0xb8` and branch to `0x4930c` |
+| `0x24fc8` | `0x14000003` | `b 0x24fd4` — skip the signer-count check in the APK signing-block validator (same gate as x86_64 `0x905c6`) |
+| `0x25064` | `0xd503201f` | `nop` — force the SipHash compare in the signing-block validator to take the success path (same gate as x86_64 `0x90942`) |
+| `0x4075c` | `0x14000004` | `b 0x4076c` — select the real native dispatcher (`0x40cc0`) instead of the poison JNI `CallStaticObjectMethod` pointer at `[jniEnv+0x390]` (same gate as x86_64 `0x53ba8`) |
+| `0x49af8` | `0x14000007` | `b 0x49b14` — skip the zero-mix poison on the entry self-hash mismatch (same gate as x86_64 `0x7300c`) |
 | `libdp+0xae218` | master key | constant consumed by the stub |
 
 The stub at `libdexprotector.so+0x80200` is called from the outer `JNI_OnLoad`
 (instead of `blr x8` at `0x488`). It derives the `libdp` base as
-`entry - 0x486b0`, temporarily `mprotect`s the text page containing the patched
-code (`base + 0x48000`, length `0x3000`), applies the table above, writes the
-master key, restores the text protection and `br x16` to the real entry with
+`entry - 0x486b0`, temporarily `mprotect`s the text pages containing the patched
+code (`base + 0x48000` length `0x3000`, `base + 0x24000` length `0x2000`,
+`base + 0x40000` length `0x1000`), applies the table above, writes the master
+key, restores the text protection and `br x16` to the real entry with
 `x0`/`x1` preserved.
 
 The outer ELF gets a ninth `PT_LOAD` at file offset `0x74000` / vaddr `0x80000`
@@ -81,6 +86,24 @@ x86_64 emulator cannot run the stock arm64 DexProtector native libraries because
 the loader derives its key from linker bytes and libdp's custom loader is
 arm64-only). Check on device: app starts without `MessageGuardException`, the
 main screen loads, and ad/telemetry patches behave as expected.
+
+### arm64 runtime diagnostics under Berberis (x86_64 Android 16 emulator)
+
+With the 0x80000 `PT_LOAD` stub it is possible to instrument the ARM64 outer
+loader under Berberis (the emulator's aarch64 translation) via raw `svc` file
+logging. Findings:
+
+- the constructor at `0x380` calls `0x2454`; stock arm64 returns `-1` under
+  Berberis, so `JNI_OnLoad` returns `-500` (`Bad JNI version`);
+- `0x2240` (`/proc/self/stat` parse) and `0x2378` (auxv/phdr/dynamic → `r_debug`)
+  return values that make the VM parser `0x938` at `0x12b0` produce garbage on
+  Berberis (mmap length `0x121e0a4ef` instead of `0xbc000`);
+- feeding `0x2378` a synthetic `r_debug` (`r_version=1, r_map=0, r_brk=<ret>`)
+  makes `0x12b0` parse correctly (mmap `0xbc000`, 4 `0x1c7c` unwrap calls) and
+  return success;
+- `0x169c` then fails because the second relocation pass `0x1840` cannot resolve
+  symbols inside the unpacked image on Berberis. The emulator therefore cannot
+  validate the arm64 path end-to-end; real-device testing is still required.
 
 ## x86_64 (WiFi Map 8.6.83, `split_config.x86_64.apk`)
 
