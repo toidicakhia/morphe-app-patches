@@ -99,20 +99,24 @@ main screen loads, and ad/telemetry patches behave as expected.
     `jmp` (same as a matching hash);
   - `0x72d5b` mismatch-response `je` turned into `jmp` to `0x72345`;
   - inside `0x8fe30` (APK signature validator): `0x90942/0x90943` SipHash
-    mismatch branch `nop`ed and `0x905c6` signer-count `ja` turned into `jmp`.
+    mismatch branch `nop`ed and `0x905c6` signer-count `ja` turned into `jmp`;
+  - `0x53ba8` native-dispatch table `je` turned into `jmp` so the real
+    DexProtector native dispatcher (`0x54110`) is picked instead of the poison
+    JNI `CallStaticObjectMethod` pointer (`jniEnv+0x390`);
+  - `0x94b89..0x94bd2` forces the dex-container integrity loop to the match
+    result (method table entries stay valid, no rewrite);
+  - `0xa50dd` libdp-image hash `jne` noped so the JNI/class setup at `0x65430`
+    (class loader, `mprotect`, native registration) runs before the protected
+    dexes are added.
 - master key is the same `b7905bff...` as arm64 (derived by offline
   decryptor using IKM byte 55 ^= 1, byte 58 ^= 0xab; tag `22d134f4` passes).
 - business_subkey derived at runtime (`d9b905d4...`) matches the offline one.
 
 Validation on x86_64 API-36 emulator (Berberis):
-- patched x86_64 APK installs and runs far into DexProtector init: all
-  integrity checks above are bypassed, self-hash branches and signature
-  validator return success, stage keys match offline derivation.
-- Runtime still terminates later in DexProtector: after loading
-  `protected_01.dex` (the 153-class dex whose first class is named by the
-  hash token `H28CD6A2...`) the class loader cannot find
-  `io/wifimap/wifimap/LibWiFiMapApplication`; need to identify why the
-  9661-class `protected_00.dex` is not added before that lookup.
+- patched x86_64 APK installs, launches and stays on
+  `io.wifimap.wifimap/.main.view.MainActivity`; no `TerminateException`, no
+  SIGSEGV, no `MessageGuard` after 20+ seconds (both trace stub and final
+  minimal 744-byte stub).
 - armv7 (armeabi-v7a, `libdexprotector.so` SHA-256
   `37a7c14046ac89d197cba47185acf68df41656f5dee6a81676d54194ca0cfc10`) not
   yet patched; its loader path uses Thumb/NEON code and Unicorn's ARM backend
