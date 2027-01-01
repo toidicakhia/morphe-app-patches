@@ -117,3 +117,45 @@ Validation on x86_64 API-36 emulator (Berberis):
   `37a7c14046ac89d197cba47185acf68df41656f5dee6a81676d54194ca0cfc10`) not
   yet patched; its loader path uses Thumb/NEON code and Unicorn's ARM backend
   lacks NEON, so a Thumb-level decoder/hook or real device work is needed.
+
+## armeabi-v7a (research in progress)
+
+`lib/armeabi-v7a/libdexprotector.so` (SHA-256
+`37a7c14046ac89d197cba47185acf68df41656f5dee6a81676d54194ca0cfc10`,
+406026 bytes, ELF32 ARM/Thumb) uses the same DexProtector scheme with a
+manual loader:
+
+- outer loader entry `0x1914` (Thumb) unpacks the hidden image and returns
+  the hidden `libdp` entry pointer via the fini/relocation list.
+- Unpacked `libdp` image: 528384 bytes (`0x81000`), hidden entry offset
+  `0x3cec8` (Thumb, returned pointer `base + 0x3cec9`), dynamic table at
+  `0x789a0`, PLTGOT `0x78ad0`, needed libraries `libc.so`, `liblog.so`,
+  `libandroid.so`.
+- Key material block at `0x7a1a7`: salt (32 bytes), IKM (64 bytes at
+  `+0x21`), expected tag `22 d1 34 f4` at `+0x61`, wraps at `+0x1e1`
+  (240 bytes). Values are identical to the arm64/x86_64 image.
+- Tag check: `0x3d95a..0x3d9ca` builds `check_info = 0x91a4fb076b659459`,
+  calls `0x5505c(ctx @ sp+176, info, 8, out, 4)` and compares the 4-byte
+  result with `config+0x61`; mismatch calls `0x182b0(11)` /
+  `0x18124`.
+- Master ctx construction: `0x55036(salt, 32, ikm, 64, out @ sp+176)`;
+  optional `0x440ac(ctx)` when `config[0x21]&1`; optional
+  `0x55140(ctx, config+0x65..68 = 9 dex files)` when `config[0x31]&1 == 0`;
+  then `0x44b14(ctx)` (mixes APK/signature/linker material).
+- Two hash/anti-tamper checks are visible before the tag check:
+  - `0x3d164..0x3d522` hashes memory and on mismatch increments
+    `config[0x2f]` and calls `0x4fcc0`;
+  - `0x3d5da..0x3d946` (uses the same mix constants
+    `0xddd357d1a6b9f967`, `0xd316983fa8218e04`, `0xc31c8e3cbf31841a`,
+    `0xc2c55dd1b8afee73`) hashes memory and on mismatch calls
+    `0x55084` (mix with `0x07ffcfc433e03432`) with a zero byte, poisoning
+    the master ctx so the tag check fails.
+- Emulator note: the outer loader’s relocation resolver needs the Android
+  linker `r_debug->r_map` link_map entries for libc/liblog/libandroid; a
+  null link_map fails at `0x112c` (symbol binding check) with 0. Forcing
+  the relocation validator to pass and skipping the ELF init callbacks in
+  the emulator was enough to get the hidden entry pointer and dump the
+  decrypted `libdp` image (`/tmp/wifimapANOGzO/libdp_armv7.bin`).
+- No armv7 native patch implemented yet. Next: derive/verify the armv7
+  original master key, patch the two hash checks + tag ctx, and build a
+  Thumb/ARM ELF32 stub for `libdexprotector.so`.
