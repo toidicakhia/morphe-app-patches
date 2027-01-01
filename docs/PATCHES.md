@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.4** (`dev`) · **403 patches** across **25 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **410 patches** across **25 apps** · back to [README](../README.md)
 
 ---
 
@@ -112,6 +112,7 @@
 | **MicroG-RE support** | Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Navigation & UX tweaks** | Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.<br><sub>Options: Preserve unpaved road setting, Auto-accept privacy consent, Force road sign display</sub> |
 | **Offline maps without Premium** | Lets G Navigation download offline map regions without a Premium account. The app asks /v1/offline/ticket for a download ticket, which returns HTTP 403 PREMIUM_REQUIRED for a free account; the patch returns a local ticket instead. The tile server does not validate the ticket value, so offline region downloads and updates work as before. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and HttpURLConnection) so HTTPS can be inspected. |
 | **Unlock G Navigation Premium** | Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs. |
 | **Unlock Huawei Health host** | Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks. |
 | **Unlock Mi Fitness host & watch models** | Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.<br><sub>Options: Enable hidden Mi Fitness tools</sub> |
@@ -285,7 +286,7 @@
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
 | **Upload failure notifications** | Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart. |
 | **Upload motion photos as still photos** | Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off "Upload motion photos as videos". |
-| **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
+| **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Providers that strip the embedded video, or report a streaming length, are handled by spooling the photo first; files with no embedded MP4 still upload as a still photo. |
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick and trim videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
@@ -312,6 +313,7 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners. |
 | **Save downloads to internal storage** | Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS traffic can be inspected. |
 | **Unlock VIP** | Unlocks paid VIP and base VIP features and reports a far-future VIP expiry. |
 
 ---
@@ -327,6 +329,7 @@
 | **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
 | **De-Googled Maps support** | Points NetMonster at the de-Googled Google Maps clone instead of stock Google Maps: the navigation deep link and map-link intents target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
 | **Fix Google Maps** | Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.<br><sub>Options: Google Maps API key</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and map SDK) so HTTPS can be inspected. |
 | **Unlock Premium** | Unlocks all premium features. |
 
 ---
@@ -362,6 +365,7 @@
 | **Disable analytics / telemetry** | Removes Firebase initialization and its Analytics, Crashlytics, Sessions and legacy measurement components, skips the app's FirebaseAnalytics.getInstance() call, and disables Firebase/Facebook collection flags. |
 | **Disable rate prompt** | Disables the free-version Play Store rating prompt and stops the launch/hit tracker that triggers it. |
 | **Remove ads** | Removes the banner, native, interstitial and app-open ads along with the Google consent prompt, the Google Mobile Ads and Meta Audience Network SDK components, ad-ID permissions and SDK startup. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected. |
 | **Unlock Pro** | Shows QuickEdit as the Pro build: uses the QuickEdit Pro title and hides the Remove Ads menu item and Settings upsell. |
 
 ---
@@ -382,6 +386,7 @@
 | **Disable rate app prompt** | Stops the RateThisApp prompt from appearing on launch and makes the "Rate the app" drawer action a no-op; no RateThisApp preferences are written. |
 | **Hide rate and feedback rows** | Hides the "Rate the app" and "Feedback" buttons in the calculator drawer header while keeping the views in the layout so other screens that bind them keep working. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and WebView) so HTTPS can be inspected. |
 | **Unlock Premium** | Unlocks all premium features and removes ads. |
 
 ---
@@ -629,6 +634,7 @@
 | **Remember lesson position** | Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches. |
 | **Skip completion screens** | Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches. |
 | **Skip onboarding tours** | Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.<br><sub>Options: Skip League join screen</sub> |
+| **Trust user certificates** | Trusts user-installed certificates for WebView and OkHttp traffic so HTTPS can be inspected. |
 | **Unlimited energy** | Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> W3Schools patches. |
 | **Unlock curriculum map** | Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners. Can be toggled on/off in Settings -> W3Schools patches. |
 | **Unlock Lynx Advent calendar** | Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Off by default; enable in Settings -> W3Schools patches. |
@@ -645,6 +651,7 @@
 | Patch | Details |
 |---|---|
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
+| **Trust user certificates** | Trusts user-installed certificates for app traffic (HttpURLConnection and WebView) so HTTPS can be inspected. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
 
 ---
