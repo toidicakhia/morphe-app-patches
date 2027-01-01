@@ -1,6 +1,6 @@
 # Patch QA checked cases
 
-Cases marked `[x]` in the patch QA checklist, from patch sources at `bfea02d` — 205 checked app/patch cases across 11 apps. Pending cases stay in [PATCH_QA_CHECKLIST.md](PATCH_QA_CHECKLIST.md).
+Cases marked `[x]` in the patch QA checklist, from patch sources at `d0d56e4` — 368 checked app/patch cases across 25 apps. Pending cases stay in [PATCH_QA_CHECKLIST.md](PATCH_QA_CHECKLIST.md).
 
 ### 1.1.1.1
 
