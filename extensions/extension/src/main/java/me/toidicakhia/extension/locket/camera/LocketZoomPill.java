@@ -20,6 +20,7 @@ public final class LocketZoomPill extends LinearLayout {
     private final TextView[] buttons = new TextView[3];
     private final Runnable refresh = this::refresh;
     private final FrameLayout content;
+    private boolean overMax;
 
     private LocketZoomPill(Activity activity, FrameLayout content) {
         super(activity);
@@ -35,7 +36,7 @@ public final class LocketZoomPill extends LinearLayout {
             button.setGravity(Gravity.CENTER);
             button.setTextSize(16);
             button.setTypeface(null, android.graphics.Typeface.BOLD);
-            button.setOnClickListener(view -> LocketZoomPicker.applyStop(stops()[slot]));
+            button.setOnClickListener(view -> LocketZoomPicker.applyStop(overMax ? 1f : stops()[slot]));
             buttons[i] = button;
             addView(button, new LinearLayout.LayoutParams(dp(58), dp(44)));
         }
@@ -63,6 +64,10 @@ public final class LocketZoomPill extends LinearLayout {
                     || (i > 0 && result[i] <= result[i - 1])) throw new IllegalArgumentException();
         }
         return result;
+    }
+
+    static boolean isOverMax(float current, float[] stops) {
+        return current > stops[stops.length - 1] + .05f;
     }
 
     private static float[] stops() {
@@ -97,8 +102,24 @@ public final class LocketZoomPill extends LinearLayout {
             setY(preview.bottom - origin[1] - getHeight() - dp(16));
             float current = LocketZoomPicker.displayedRatio();
             float[] values = stops();
+            overMax = isOverMax(current, values);
             for (int i = 0; i < 3; i++) {
                 TextView button = buttons[i];
+                if (overMax) {
+                    boolean last = i == 2;
+                    button.setVisibility(last ? VISIBLE : GONE);
+                    if (last) {
+                        String text = label(Math.round(current * 10f) / 10f);
+                        button.setEnabled(true);
+                        button.setAlpha(1f);
+                        button.setText(text);
+                        button.setContentDescription(text);
+                        button.setTextColor(0xFF001820);
+                        button.setBackground(LocketUiKit.roundedRect(0xFF78D4F5, dp(24)));
+                    }
+                    continue;
+                }
+                button.setVisibility(VISIBLE);
                 boolean selected = Math.abs(values[i] - current) < .03f;
                 boolean enabled = LocketZoomPicker.supportsStop(values[i]);
                 button.setEnabled(enabled);
