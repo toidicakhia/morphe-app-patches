@@ -76,13 +76,13 @@ object Constants {
         ),
     )
 
-    // HTTP Sniffer 3.1.2-ad_mob (version code 187), distributed as an APKCube
-    // APKS bundle with a base APK plus arm64-v8a/armeabi-v7a and density splits
+    // HTTP Sniffer 3.1.3-ad_mob (version code 188), distributed as an APKCube
+    // APKS bundle with a base APK plus arm64-v8a and density splits
     // (Android 10+). Since 3.1.x the real dex files are AES-GCM encrypted in
     // assets/aiaso_hardening/payload.bin; the httpmock patches decrypt,
     // patch and re-encrypt them (see httpmock/HardenedPayloadWorkspace.kt). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 2ae4ec5612cd1463607007968bd154efe930b3ad760d3fc0e8269982bf679669).
+    // 53f3a1b54d9cd140688399c9755bfb1c38a9af38240479ea21f542447b1ecacd).
     val HTTPMOCK_COMPATIBILITY = Compatibility(
         name = "HTTP Sniffer",
         packageName = "com.anetcapture.mock",
@@ -90,8 +90,8 @@ object Constants {
         appIconColor = 0x673AB7,
         targets = listOf(
             AppTarget(
-                version = "3.1.2-ad_mob",
-                versionCode = 187,
+                version = "3.1.3-ad_mob",
+                versionCode = 188,
                 minSdk = 29,
             ),
         ),
@@ -392,25 +392,25 @@ object Constants {
         ),
     )
 
-    // Claude 1.261229.19 (version code 26122919), distributed as an XAPK
-    // split bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 8.0+). All fingerprints were verified against this exact build
+    // Claude 1.261230.19 (version code 26123019), distributed as an APKCube
+    // APKS split bundle with a base APK plus arm64-v8a and locale/density splits
+    // (Android 10+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 2126f2b3dd8d35b65fdea3ce601fa968037826607934c00311bb9033e591c555).
+    // 54419b0078504e9f5d4d8c2458b63242261768a965bb3f3b179541c1d7f3ce22).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
         packageName = "com.anthropic.claude",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0xD97757,
         signatures = setOf(
             "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0",
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261229.19",
-                versionCode = 26122919,
-                minSdk = 26,
+                version = "1.261230.19",
+                versionCode = 26123019,
+                minSdk = 29,
             ),
         ),
     )

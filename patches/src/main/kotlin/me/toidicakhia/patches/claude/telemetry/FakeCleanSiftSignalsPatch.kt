@@ -28,7 +28,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * are cleaned below.
  */
 private object SiftDevicePropertiesInitFingerprint : Fingerprint(
-    definingClass = "Lk27/c;",
+    definingClass = "Lk19/d;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -48,7 +48,7 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
 
 private fun cleanPropertiesSmali(owner: String): String =
     """
-        sget-object v0, Lq32/b8;->CH:Lq32/b8;
+        sget-object v0, Lq13/b7;->CH:Lq13/b7;
         iput-object v0, p0, $owner->N:Ljava/util/List;
         iput-object v0, p0, $owner->P:Ljava/util/List;
         iput-object v0, p0, $owner->Q:Ljava/util/List;
