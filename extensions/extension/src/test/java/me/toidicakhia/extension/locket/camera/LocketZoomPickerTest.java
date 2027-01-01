@@ -74,6 +74,48 @@ class LocketZoomPickerTest {
         }
     }
 
+    @Test
+    void zoomStaysEnabledDuringRecordingOnlyWhenPatchAndSettingAllow() {
+        assertTrue(LocketZoomPicker.shouldEnableNativeZoom(true, false, false, false, false));
+        assertFalse(LocketZoomPicker.shouldEnableNativeZoom(false, false, true, true, false));
+        assertFalse(LocketZoomPicker.shouldEnableNativeZoom(false, true, false, true, false));
+        assertFalse(LocketZoomPicker.shouldEnableNativeZoom(false, true, true, false, false));
+        assertFalse(LocketZoomPicker.shouldEnableNativeZoom(false, true, true, true, true));
+        assertTrue(LocketZoomPicker.shouldEnableNativeZoom(false, true, true, true, false));
+    }
+
+    public static final class FakeRecordingCaptureUi {
+        @SuppressWarnings("unused") public final boolean a;
+        @SuppressWarnings("unused") public final boolean d;
+        @SuppressWarnings("unused") public final boolean m;
+        @SuppressWarnings("unused") public final boolean n;
+        @SuppressWarnings("unused") public final boolean j;
+
+        FakeRecordingCaptureUi(boolean review, boolean busy, boolean recording, boolean videoReview) {
+            this.a = review;
+            this.d = busy;
+            this.m = recording;
+            this.n = videoReview;
+            this.j = false;
+        }
+    }
+
+    @Test
+    void captureSnapshotTracksRecordingFlagsFromCaptureUi() {
+        LocketSettings.markZoomWhileRecordingPatchApplied();
+        try {
+            LocketZoomPicker.shouldShowNativeZoomButton(true, new FakeRecordingCaptureUi(false, false, true, false));
+            assertTrue(LocketZoomPicker.resolveNativeEnabled(false));
+            LocketZoomPicker.shouldShowNativeZoomButton(true, new FakeRecordingCaptureUi(false, true, true, false));
+            assertFalse(LocketZoomPicker.resolveNativeEnabled(false));
+            LocketZoomPicker.shouldShowNativeZoomButton(true, new FakeRecordingCaptureUi(false, false, false, false));
+            assertFalse(LocketZoomPicker.resolveNativeEnabled(false));
+            assertTrue(LocketZoomPicker.resolveNativeEnabled(true));
+        } finally {
+            LocketSettings.unmarkApplied("zoomWhileRecording");
+        }
+    }
+
     @AfterEach
     void tearDown() {
         LocketZoomPicker.resetStateForTest();

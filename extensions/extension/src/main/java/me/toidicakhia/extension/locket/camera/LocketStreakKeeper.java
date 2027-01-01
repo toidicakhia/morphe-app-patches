@@ -87,6 +87,12 @@ public final class LocketStreakKeeper {
         }
     }
 
+    /** Last streak count observed from the server, or 0 when it has not loaded yet. */
+    public static long currentStreakDays() {
+        Long days = streakDays;
+        return days == null ? 0L : days;
+    }
+
     private static synchronized void schedule() {
         if (scheduled || !LocketSettings.STREAK_KEEPER.isActive() || LocalDate.now().equals(attempted)) {
             return;
