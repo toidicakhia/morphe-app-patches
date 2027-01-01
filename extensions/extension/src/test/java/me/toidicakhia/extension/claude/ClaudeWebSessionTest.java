@@ -21,9 +21,12 @@ package me.toidicakhia.extension.claude;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -70,6 +73,81 @@ class ClaudeWebSessionTest {
         assertTrue(cookie.getBoolean("secure"));
         assertTrue(cookie.getBoolean("httpOnly"));
         assertEquals(false, cookie.getBoolean("hostOnly"));
+    }
+
+    @Test
+    void readsTheValueOfAStoredSessionCookie() {
+        String serialized = ClaudeWebSession.serializedCookie(
+                "sessionKey", "sk-ant-sid01-rotated", "claude.ai", "/", true, true, false);
+        assertEquals("sk-ant-sid01-rotated",
+                ClaudeWebSession.cookieValue(serialized, "sessionKey"));
+        assertNull(ClaudeWebSession.cookieValue(serialized, "lastActiveOrg"));
+        assertNull(ClaudeWebSession.cookieValue(null, "sessionKey"));
+        assertNull(ClaudeWebSession.cookieValue("", "sessionKey"));
+        assertNull(ClaudeWebSession.cookieValue("not json", "sessionKey"));
+        assertNull(ClaudeWebSession.cookieValue("{\"name\":\"sessionKey\"}", "sessionKey"));
+    }
+
+    @Test
+    void extractsRotatedCookiesFromSetCookieHeaders() {
+        List<String> headers = Arrays.asList(
+                "sessionKey=sk-ant-sid01-rotated; Path=/; Domain=claude.ai; Secure; HttpOnly; SameSite=Lax",
+                "lastActiveOrg=org-work; Path=/; Domain=claude.ai; Secure",
+                "sessionKey=sk-ant-sid01-final; Path=/; Secure",
+                "broken-header-without-value",
+                "=noname; Path=/");
+        ClaudeWebSession.SetCookieResult result = ClaudeWebSession.parseSetCookieValues(headers);
+        assertEquals(2, result.values.size());
+        assertEquals("sk-ant-sid01-final", result.values.get("sessionKey"));
+        assertEquals("org-work", result.values.get("lastActiveOrg"));
+        assertFalse(result.isDeleted("sessionKey"));
+        assertFalse(result.isDeleted("lastActiveOrg"));
+        assertFalse(result.isDeleted("broken"));
+        assertTrue(ClaudeWebSession.parseSetCookieValues(null).values.isEmpty());
+        assertTrue(ClaudeWebSession.parseSetCookieValues(
+                Arrays.asList((String) null)).values.isEmpty());
+    }
+
+    @Test
+    void deletionSetCookieRemovesALiveSessionAndALaterLiveSetClearsTheDeletion() {
+        List<String> headers = Arrays.asList(
+                "sessionKey=sk-ant-sid01-live; Path=/; Secure",
+                "sessionKey=; Path=/; Secure; Max-Age=0",
+                "lastActiveOrg=; Path=/; Max-Age=0");
+        ClaudeWebSession.SetCookieResult result = ClaudeWebSession.parseSetCookieValues(headers);
+        assertNull(result.values.get("sessionKey"));
+        assertTrue(result.isDeleted("sessionKey"));
+        assertNull(result.values.get("lastActiveOrg"));
+        assertTrue(result.isDeleted("lastActiveOrg"));
+
+        List<String> reversed = Arrays.asList(
+                "sessionKey=; Path=/; Secure; Max-Age=0",
+                "sessionKey=sk-ant-sid01-fresh; Path=/; Secure");
+        ClaudeWebSession.SetCookieResult fresh = ClaudeWebSession.parseSetCookieValues(reversed);
+        assertEquals("sk-ant-sid01-fresh", fresh.values.get("sessionKey"));
+        assertFalse(fresh.isDeleted("sessionKey"));
+    }
+
+    @Test
+    void treatsNegativeMaxAgeAndPastExpiresAsDeletion() {
+        String past = "Expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        String future = "Expires=Fri, 01 Jan 2100 00:00:00 GMT";
+        List<String> headers = Arrays.asList(
+                "sessionKey=sk-ant-sid01-live; Path=/; Secure",
+                "sessionKey=sk-ant-sid01-neg; Path=/; Max-Age=-2",
+                "lastActiveOrg=org-old; Path=/; " + past,
+                "maxAgeWins=live; Path=/; Max-Age=60; " + past,
+                "futureCookie=future; Path=/; " + future);
+        ClaudeWebSession.SetCookieResult result = ClaudeWebSession.parseSetCookieValues(headers);
+        assertNull(result.values.get("sessionKey"));
+        assertTrue(result.isDeleted("sessionKey"));
+        assertNull(result.values.get("lastActiveOrg"));
+        assertTrue(result.isDeleted("lastActiveOrg"));
+        assertEquals("live", result.values.get("maxAgeWins"));
+        assertFalse(result.isDeleted("maxAgeWins"));
+        assertEquals("future", result.values.get("futureCookie"));
+        assertFalse(result.isDeleted("futureCookie"));
+        assertTrue(ClaudeWebSession.parseHttpDate("not a date") == Long.MIN_VALUE);
     }
 
     @Test

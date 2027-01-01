@@ -57,6 +57,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -96,10 +98,12 @@ public final class ClaudeWebLoginActivity extends Activity {
     private final Runnable cookiePoll = new Runnable() {
         @Override
         public void run() {
-            if (destroyed || finishingLogin) {
+            if (destroyed) {
                 return;
             }
-            checkSessionCookie();
+            if (!finishingLogin) {
+                checkSessionCookie();
+            }
             handler.postDelayed(this, COOKIE_POLL_MS);
         }
     };
@@ -129,8 +133,39 @@ public final class ClaudeWebLoginActivity extends Activity {
         buildContent();
         configureWebView();
         cookieManager.setAcceptThirdPartyCookies(webView, true);
+        seedWebViewCookieIfMissing(cookieManager);
         webView.loadUrl(LOGIN_URL);
         handler.postDelayed(cookiePoll, COOKIE_POLL_MS);
+    }
+
+    /**
+     * When the WebView has lost its claude.ai session (for example its cookie
+     * store was cleared) but the app still holds a session cookie, hand that
+     * cookie to the page so it opens signed in and the poll below can restore
+     * the app session. An existing WebView cookie is never overwritten.
+     */
+    private void seedWebViewCookieIfMissing(CookieManager cookieManager) {
+        if (cookieManager == null) {
+            return;
+        }
+        Map<String, String> existing =
+                ClaudeWebSession.parseCookieHeader(cookieManager.getCookie(COOKIE_URL));
+        if (existing.containsKey(ClaudeWebSession.SESSION_COOKIE)) {
+            return;
+        }
+        ClaudeWebSession.StoredSession stored = ClaudeWebSession.readStoredSession(this);
+        if (stored.sessionKey == null) {
+            return;
+        }
+        cookieManager.setCookie(COOKIE_URL,
+                ClaudeWebSession.SESSION_COOKIE + "=" + stored.sessionKey
+                        + "; Domain=claude.ai; Path=/; Secure; HttpOnly; SameSite=Lax");
+        if (stored.lastActiveOrganizationId != null) {
+            cookieManager.setCookie(COOKIE_URL,
+                    ClaudeWebSession.LAST_ORG_COOKIE + "=" + stored.lastActiveOrganizationId
+                            + "; Domain=claude.ai; Path=/; Secure; SameSite=Lax");
+        }
+        cookieManager.flush();
     }
 
     @Override
@@ -345,18 +380,47 @@ public final class ClaudeWebLoginActivity extends Activity {
         return builder.toString();
     }
 
+    private static final class BootstrapResponse {
+        final String body;
+        final List<String> setCookies;
+
+        BootstrapResponse(String body, List<String> setCookies) {
+            this.body = body;
+            this.setCookies = setCookies;
+        }
+    }
+
     private void completeSignIn(String cookieHeader, String sessionKey, String lastActiveOrg) {
         try {
-            String body = httpGetBootstrap(cookieHeader);
+            BootstrapResponse response = httpGetBootstrap(cookieHeader);
+            ClaudeWebSession.SetCookieResult rotated =
+                    ClaudeWebSession.parseSetCookieValues(response.setCookies);
+            String rotatedSessionKey = rotated.values.get(ClaudeWebSession.SESSION_COOKIE);
+            String rotatedLastOrg = rotated.values.get(ClaudeWebSession.LAST_ORG_COOKIE);
+            if (rotatedSessionKey == null && rotated.isDeleted(ClaudeWebSession.SESSION_COOKIE)) {
+                // The bootstrap answer ended the session; keep the polled key
+                // from being saved again and let the page sign in afresh.
+                runOnUiThread(this::onSessionEndedDuringSignIn);
+                return;
+            }
+            // A rotation in the bootstrap answer supersedes the polled cookies;
+            // restarting with the superseded key would sign the app out again.
+            String effectiveSessionKey = rotatedSessionKey != null && !rotatedSessionKey.isEmpty()
+                    ? rotatedSessionKey
+                    : sessionKey;
+            String effectiveLastOrg = rotatedLastOrg != null && !rotatedLastOrg.isEmpty()
+                    ? rotatedLastOrg
+                    : lastActiveOrg;
             ClaudeWebSession.Account account =
-                    ClaudeWebSession.parseBootstrap(body, lastActiveOrg);
+                    ClaudeWebSession.parseBootstrap(response.body, effectiveLastOrg);
             if (account == null) {
                 runOnUiThread(() -> onSignInIncomplete(
                         "Sign-in is not finished yet. Complete it on the page."));
                 return;
             }
-            ClaudeWebSession.saveSession(getApplicationContext(), account, sessionKey, lastActiveOrg);
-            runOnUiThread(() -> onSignInCompleted(account));
+            ClaudeWebSession.saveSession(
+                    getApplicationContext(), account, effectiveSessionKey, effectiveLastOrg);
+            runOnUiThread(() -> onSignInCompleted(account, effectiveSessionKey, effectiveLastOrg));
         } catch (Throwable error) {
             Log.w(TAG, "Web sign-in failed", error);
             String message = error.getMessage();
@@ -368,7 +432,7 @@ public final class ClaudeWebLoginActivity extends Activity {
         }
     }
 
-    private String httpGetBootstrap(String cookieHeader) throws IOException {
+    private BootstrapResponse httpGetBootstrap(String cookieHeader) throws IOException {
         URL url = new URL(BOOTSTRAP_URL);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         try {
@@ -382,6 +446,7 @@ public final class ClaudeWebLoginActivity extends Activity {
             if (status != 200) {
                 throw new IOException("Claude returned HTTP " + status);
             }
+            String body;
             try (InputStream input = connection.getInputStream()) {
                 ByteArrayOutputStream buffer = new ByteArrayOutputStream();
                 byte[] chunk = new byte[8192];
@@ -389,8 +454,19 @@ public final class ClaudeWebLoginActivity extends Activity {
                 while ((read = input.read(chunk)) != -1) {
                     buffer.write(chunk, 0, read);
                 }
-                return buffer.toString(StandardCharsets.UTF_8.name());
+                body = buffer.toString(StandardCharsets.UTF_8.name());
             }
+            List<String> setCookies = new ArrayList<>();
+            Map<String, List<String>> headers = connection.getHeaderFields();
+            if (headers != null) {
+                for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
+                    if (entry.getKey() != null && entry.getKey().equalsIgnoreCase("Set-Cookie")
+                            && entry.getValue() != null) {
+                        setCookies.addAll(entry.getValue());
+                    }
+                }
+            }
+            return new BootstrapResponse(body, setCookies);
         } finally {
             connection.disconnect();
         }
@@ -405,7 +481,9 @@ public final class ClaudeWebLoginActivity extends Activity {
         progressOverlay.setVisibility(View.GONE);
     }
 
-    private void onSignInCompleted(ClaudeWebSession.Account account) {
+    private void onSignInCompleted(
+            ClaudeWebSession.Account account, String sessionKey, String lastActiveOrg) {
+        applyWebViewSessionCookies(sessionKey, lastActiveOrg);
         String label = account.email != null && !account.email.isEmpty()
                 ? "Signed in as " + account.email + ". Reopening Claude…"
                 : "Signed in. Reopening Claude…";
@@ -413,8 +491,46 @@ public final class ClaudeWebLoginActivity extends Activity {
         handler.postDelayed(this::relaunchIntoClaude, 500L);
     }
 
+    /** Keeps the WebView's cookies in step with the session saved for the app. */
+    private void applyWebViewSessionCookies(String sessionKey, String lastActiveOrg) {
+        try {
+            CookieManager cookieManager = CookieManager.getInstance();
+            if (sessionKey != null && !sessionKey.isEmpty()) {
+                cookieManager.setCookie(COOKIE_URL,
+                        ClaudeWebSession.SESSION_COOKIE + "=" + sessionKey
+                                + "; Domain=claude.ai; Path=/; Secure; HttpOnly; SameSite=Lax");
+            }
+            if (lastActiveOrg != null && !lastActiveOrg.isEmpty()) {
+                cookieManager.setCookie(COOKIE_URL,
+                        ClaudeWebSession.LAST_ORG_COOKIE + "=" + lastActiveOrg
+                                + "; Domain=claude.ai; Path=/; Secure; SameSite=Lax");
+            }
+            cookieManager.flush();
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not update WebView cookies after sign-in", error);
+        }
+    }
+
+    private void onSessionEndedDuringSignIn() {
+        hideProgress();
+        try {
+            CookieManager cookieManager = CookieManager.getInstance();
+            cookieManager.setCookie(COOKIE_URL,
+                    ClaudeWebSession.SESSION_COOKIE
+                            + "=; Domain=claude.ai; Path=/; Secure; Max-Age=0");
+            cookieManager.flush();
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not clear the ended WebView session cookie", error);
+        }
+        attemptedSessionKey = null;
+        finishingLogin = false;
+        Toast.makeText(this, "The web session ended. Sign in again on the page.",
+                Toast.LENGTH_LONG).show();
+    }
+
     private void onSignInIncomplete(String message) {
         hideProgress();
+        attemptedSessionKey = null;
         finishingLogin = false;
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }

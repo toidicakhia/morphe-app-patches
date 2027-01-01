@@ -25,11 +25,16 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 
 /**
  * Translates a claude.ai web session (the {@code sessionKey} cookie obtained
@@ -81,6 +86,63 @@ public final class ClaudeWebSession {
         }
     }
 
+    /** Latest session cookie and organization saved in the app's cookie store. */
+    static final class StoredSession {
+        final String sessionKey;
+        final String lastActiveOrganizationId;
+
+        StoredSession(String sessionKey, String lastActiveOrganizationId) {
+            this.sessionKey = sessionKey;
+            this.lastActiveOrganizationId = lastActiveOrganizationId;
+        }
+    }
+
+    /**
+     * Reads the value of a serialized cookie written by {@link #serializedCookie}.
+     * Returns null when the entry is missing, malformed or for another cookie.
+     */
+    static String cookieValue(String serialized, String expectedName) {
+        if (serialized == null || serialized.isEmpty()) {
+            return null;
+        }
+        try {
+            JSONObject cookie = new JSONObject(serialized);
+            if (!expectedName.equals(cookie.optString("name"))) {
+                return null;
+            }
+            String value = cookie.optString("value", "");
+            return value.isEmpty() ? null : value;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Reads the app's latest {@code sessionKey} and {@code lastActiveOrg} from
+     * {@code user_cookies_<lastAccountId>}. Those entries are rewritten by the
+     * app whenever Anthropic rotates the cookie, so they can be newer than the
+     * WebView's own copy.
+     */
+    static StoredSession readStoredSession(Context context) {
+        if (context == null) {
+            return new StoredSession(null, null);
+        }
+        SharedPreferences appPrefs = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE);
+        String accountId = appPrefs.getString(KEY_LAST_ACCOUNT, null);
+        if (accountId == null || accountId.isEmpty()) {
+            return new StoredSession(null, null);
+        }
+        SharedPreferences cookiePrefs = context.getSharedPreferences(
+                COOKIE_PREFS_PREFIX + accountId, Context.MODE_PRIVATE);
+        String sessionKey = cookieValue(
+                cookiePrefs.getString(cookiePrefKey(PRODUCTION_HOST, "/", SESSION_COOKIE), null),
+                SESSION_COOKIE);
+        String lastActiveOrg = cookieValue(
+                cookiePrefs.getString(cookiePrefKey(PRODUCTION_HOST, "/", LAST_ORG_COOKIE), null),
+                LAST_ORG_COOKIE);
+        return new StoredSession(sessionKey, lastActiveOrg);
+    }
+
     /** Splits a {@code CookieManager.getCookie} string into name -> value. */
     static Map<String, String> parseCookieHeader(String header) {
         Map<String, String> cookies = new LinkedHashMap<>();
@@ -100,6 +162,128 @@ public final class ClaudeWebSession {
             }
         }
         return cookies;
+    }
+
+    /** Final state of the cookies named in HTTP {@code Set-Cookie} headers. */
+    static final class SetCookieResult {
+        final Map<String, String> values = new LinkedHashMap<>();
+        final Set<String> deleted = new LinkedHashSet<>();
+
+        boolean isDeleted(String name) {
+            return deleted.contains(name);
+        }
+    }
+
+    private static final String[] HTTP_DATE_PATTERNS = {
+            "EEE, dd MMM yyyy HH:mm:ss zzz",
+            "EEEE, dd-MMM-yy HH:mm:ss zzz",
+            "EEE, MMM d HH:mm:ss yyyy",
+            "EEE, dd-MMM-yyyy HH:mm:ss zzz",
+    };
+
+    /** Parses an HTTP-date ({@code Expires=...}); returns Long.MIN_VALUE when malformed. */
+    static long parseHttpDate(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return Long.MIN_VALUE;
+        }
+        String trimmed = raw.trim();
+        for (String pattern : HTTP_DATE_PATTERNS) {
+            SimpleDateFormat format = new SimpleDateFormat(pattern, Locale.US);
+            format.setTimeZone(TimeZone.getTimeZone("GMT"));
+            format.setLenient(false);
+            try {
+                Date parsed = format.parse(trimmed);
+                if (parsed != null) {
+                    return parsed.getTime();
+                }
+            } catch (ParseException ignored) {
+                // Try the next HTTP-date layout.
+            }
+        }
+        return Long.MIN_VALUE;
+    }
+
+    /**
+     * Applies HTTP {@code Set-Cookie} headers in order and returns the final
+     * state of each named cookie. A cookie is deleted when its value is empty
+     * or when {@code Max-Age} is zero or negative ({@code Max-Age} wins over
+     * {@code Expires}); without {@code Max-Age}, a past {@code Expires} is a
+     * deletion even when the value is non-empty. A deletion removes an earlier
+     * value, and a later live set clears the deletion again.
+     */
+    static SetCookieResult parseSetCookieValues(List<String> headers) {
+        SetCookieResult result = new SetCookieResult();
+        if (headers == null) {
+            return result;
+        }
+        long now = System.currentTimeMillis();
+        for (String header : headers) {
+            if (header == null) {
+                continue;
+            }
+            String[] parts = header.split(";");
+            if (parts.length == 0) {
+                continue;
+            }
+            String pair = parts[0].trim();
+            int separator = pair.indexOf('=');
+            if (separator <= 0) {
+                continue;
+            }
+            String name = pair.substring(0, separator).trim();
+            if (name.isEmpty()) {
+                continue;
+            }
+            String value = pair.substring(separator + 1).trim();
+            if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+                value = value.substring(1, value.length() - 1);
+            }
+            boolean hasMaxAge = false;
+            long maxAgeSeconds = 0;
+            boolean hasExpires = false;
+            long expiresAtMillis = Long.MIN_VALUE;
+            for (int index = 1; index < parts.length; index++) {
+                String attribute = parts[index].trim();
+                int equals = attribute.indexOf('=');
+                if (equals <= 0) {
+                    continue;
+                }
+                String attributeName = attribute.substring(0, equals).trim();
+                String attributeValue = attribute.substring(equals + 1).trim();
+                if (attributeName.equalsIgnoreCase("Max-Age")) {
+                    try {
+                        maxAgeSeconds = Long.parseLong(attributeValue);
+                        hasMaxAge = true;
+                    } catch (NumberFormatException ignored) {
+                        // Ignore a malformed Max-Age and fall back to Expires.
+                    }
+                } else if (attributeName.equalsIgnoreCase("Expires")) {
+                    long parsed = parseHttpDate(attributeValue);
+                    if (parsed != Long.MIN_VALUE) {
+                        hasExpires = true;
+                        expiresAtMillis = parsed;
+                    }
+                }
+            }
+            boolean deletion;
+            if (value.isEmpty()) {
+                deletion = true;
+            } else if (hasMaxAge) {
+                deletion = maxAgeSeconds <= 0;
+            } else if (hasExpires) {
+                deletion = expiresAtMillis <= now;
+            } else {
+                deletion = false;
+            }
+            if (deletion) {
+                result.values.remove(name);
+                result.deleted.add(name);
+            } else {
+                result.values.put(name, value);
+                result.deleted.remove(name);
+            }
+        }
+        return result;
     }
 
     /** Preference key the app's cookie store uses: protocol://domain+path|name. */
@@ -209,32 +393,9 @@ public final class ClaudeWebSession {
         if (context == null || account == null || sessionKey == null || sessionKey.isEmpty()) {
             throw new IOException("Incomplete Claude session");
         }
-        SharedPreferences appPrefs = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE);
-        Set<String> known = new LinkedHashSet<>();
-        Set<String> savedKnown = appPrefs.getStringSet(KEY_KNOWN_ACCOUNTS, null);
-        if (savedKnown != null) {
-            known.addAll(savedKnown);
-        }
-        known.add(account.uuid);
-        boolean appSaved = appPrefs.edit()
-                .putStringSet(KEY_KNOWN_ACCOUNTS, known)
-                .putString(KEY_LAST_ACCOUNT, account.uuid)
-                .commit();
-        if (!appSaved) {
-            throw new IOException("Could not save the Claude account preferences");
-        }
-
-        if (account.organizationId != null && !account.organizationId.isEmpty()) {
-            SharedPreferences orgPrefs = context.getSharedPreferences(
-                    ACCOUNT_PREFS_PREFIX + account.uuid, Context.MODE_PRIVATE);
-            boolean orgSaved = orgPrefs.edit()
-                    .putString(KEY_SELECTED_ORG, account.organizationId)
-                    .commit();
-            if (!orgSaved) {
-                throw new IOException("Could not save the Claude organization preference");
-            }
-        }
-
+        // Write the cookie and organization first, then select the account last.
+        // If an earlier write fails the app store is left untouched, so the
+        // account is never selected without its complete session state.
         SharedPreferences cookiePrefs = context.getSharedPreferences(
                 COOKIE_PREFS_PREFIX + account.uuid, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = cookiePrefs.edit();
@@ -250,9 +411,31 @@ public final class ClaudeWebSession {
         if (!editor.commit()) {
             throw new IOException("Could not save the Claude session cookie");
         }
-    }
 
-    static Set<String> emptyStringSet() {
-        return Collections.emptySet();
+        if (account.organizationId != null && !account.organizationId.isEmpty()) {
+            SharedPreferences orgPrefs = context.getSharedPreferences(
+                    ACCOUNT_PREFS_PREFIX + account.uuid, Context.MODE_PRIVATE);
+            boolean orgSaved = orgPrefs.edit()
+                    .putString(KEY_SELECTED_ORG, account.organizationId)
+                    .commit();
+            if (!orgSaved) {
+                throw new IOException("Could not save the Claude organization preference");
+            }
+        }
+
+        SharedPreferences appPrefs = context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE);
+        Set<String> known = new LinkedHashSet<>();
+        Set<String> savedKnown = appPrefs.getStringSet(KEY_KNOWN_ACCOUNTS, null);
+        if (savedKnown != null) {
+            known.addAll(savedKnown);
+        }
+        known.add(account.uuid);
+        boolean appSaved = appPrefs.edit()
+                .putStringSet(KEY_KNOWN_ACCOUNTS, known)
+                .putString(KEY_LAST_ACCOUNT, account.uuid)
+                .commit();
+        if (!appSaved) {
+            throw new IOException("Could not save the Claude account preferences");
+        }
     }
 }
