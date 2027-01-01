@@ -11,6 +11,16 @@ private const val LIBDEXPROTECTOR_SHA256_ARM64 =
     "7f1f47cddeb0a894d3c89cb37f6ab0fada5b9e0d815b1881b7684759ea8e0a48"
 private const val LIBDEXPROTECTOR_SHA256_X86_64 =
     "476733d6502fb62f30126a69764e608355811f5a131fea8e984a5b34f4bcd26e"
+private const val LIBDEXPROTECTOR_SHA256_ARMV7 =
+    "37a7c14046ac89d197cba47185acf68df41656f5dee6a81676d54194ca0cfc10"
+
+private const val ELF32_PHDR_OFFSET = 0x34
+private const val ELF32_PHDR_SIZE = 32
+private const val ELF32_PHDR_COUNT = 9
+private const val ARM32_NEW_SEGMENT_OFFSET = 0x70000
+private const val ARM32_NEW_SEGMENT_VADDR = 0x70000
+private const val ARM32_JNI_ONLOAD_HOOK_SITE = 0x30a
+private const val ARM32_JNI_ONLOAD_HOOK_BYTES = 0x26002100L // movs r1,#0; movs r6,#0
 
 private const val ELF64_PHDR_OFFSET = 0x40
 private const val ELF64_PHDR_SIZE = 56
@@ -112,6 +122,40 @@ private val DEX_PROTECTOR_STUB_X86_64: ByteArray = byteArrayOf(
         0x76.toByte(), 0x3b.toByte(), 0xd0.toByte(), 0x08.toByte(), 0x9f.toByte(), 0xc4.toByte(), 0x43.toByte(), 0x3d.toByte(), 0xa7.toByte(), 0x9d.toByte(), 0x54.toByte(), 0xbd.toByte(), 0x23.toByte(), 0x9c.toByte(), 0xfe.toByte(), 0xc5.toByte()
 )
 
+/**
+ * armeabi-v7a (Thumb-2) stub appended as a new executable PT_LOAD segment to
+ * libdexprotector.so.
+ *
+ * JNI_OnLoad is patched to call this stub right after the unpacked libdp entry
+ * pointer has been loaded into r2. The stub:
+ *  - derives the libdp base from the entry pointer (r2 & ~1 - 0x3cec8),
+ *  - mprotects the libdp page holding the generated code,
+ *  - neutralises two integrity-check mismatch branches (0x3d512, 0x3d944),
+ *  - writes a 100-byte Thumb block at libdp+0x3d95a (replacing the tag check)
+ *    that stores the original DexProtector master key into the stack context
+ *    ([sp,#176]) and branches to the post-check code at libdp+0x3d9ca,
+ *  - restores the page protection and returns to JNI_OnLoad with r1=r6=0.
+ *
+ * All offsets and the master key target WiFi Map 8.6.83 armeabi-v7a.
+ */
+private val DEX_PROTECTOR_STUB_ARMV7: ByteArray = byteArrayOf(
+        0xbf.toByte(), 0xb5.toByte(), 0x22.toByte(), 0xf0.toByte(), 0x01.toByte(), 0x04.toByte(), 0x4c.toByte(), 0xf6.toByte(), 0xc8.toByte(), 0x65.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x05.toByte(), 0x64.toByte(), 0x1b.toByte(),
+        0x4d.toByte(), 0xf2.toByte(), 0x00.toByte(), 0x05.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x05.toByte(), 0x04.toByte(), 0xeb.toByte(), 0x05.toByte(), 0x00.toByte(), 0x4f.toByte(), 0xf4.toByte(), 0x80.toByte(), 0x51.toByte(),
+        0x07.toByte(), 0x22.toByte(), 0x7d.toByte(), 0x27.toByte(), 0x00.toByte(), 0xdf.toByte(), 0x4d.toByte(), 0xf2.toByte(), 0x12.toByte(), 0x51.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x01.toByte(), 0x04.toByte(), 0xeb.toByte(),
+        0x01.toByte(), 0x00.toByte(), 0x42.toByte(), 0xf2.toByte(), 0x00.toByte(), 0x05.toByte(), 0x05.toByte(), 0x80.toByte(), 0x4d.toByte(), 0xf6.toByte(), 0x44.toByte(), 0x11.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x01.toByte(),
+        0x04.toByte(), 0xeb.toByte(), 0x01.toByte(), 0x00.toByte(), 0x05.toByte(), 0x80.toByte(), 0x4d.toByte(), 0xf6.toByte(), 0x5a.toByte(), 0x11.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x01.toByte(), 0x04.toByte(), 0xeb.toByte(),
+        0x01.toByte(), 0x00.toByte(), 0x0b.toByte(), 0xa2.toByte(), 0x19.toByte(), 0x23.toByte(), 0x52.toByte(), 0xf8.toByte(), 0x04.toByte(), 0x1b.toByte(), 0x40.toByte(), 0xf8.toByte(), 0x04.toByte(), 0x1b.toByte(), 0x01.toByte(), 0x3b.toByte(),
+        0xf9.toByte(), 0xd1.toByte(), 0x4d.toByte(), 0xf2.toByte(), 0x00.toByte(), 0x05.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x05.toByte(), 0x04.toByte(), 0xeb.toByte(), 0x05.toByte(), 0x00.toByte(), 0x4f.toByte(), 0xf4.toByte(),
+        0x80.toByte(), 0x51.toByte(), 0x05.toByte(), 0x22.toByte(), 0x7d.toByte(), 0x27.toByte(), 0x00.toByte(), 0xdf.toByte(), 0xbf.toByte(), 0xbc.toByte(), 0x00.toByte(), 0x21.toByte(), 0x00.toByte(), 0x26.toByte(), 0x00.toByte(), 0xbd.toByte(),
+        0x49.toByte(), 0xf2.toByte(), 0xb7.toByte(), 0x00.toByte(), 0xcf.toByte(), 0xf6.toByte(), 0x5b.toByte(), 0x70.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xb0.toByte(), 0x00.toByte(), 0x47.toByte(), 0xf6.toByte(), 0xb2.toByte(), 0x00.toByte(),
+        0xc8.toByte(), 0xf2.toByte(), 0xf0.toByte(), 0x20.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xb4.toByte(), 0x00.toByte(), 0x4c.toByte(), 0xf6.toByte(), 0x91.toByte(), 0x20.toByte(), 0xc1.toByte(), 0xf2.toByte(), 0x10.toByte(), 0x20.toByte(),
+        0xcd.toByte(), 0xf8.toByte(), 0xb8.toByte(), 0x00.toByte(), 0x48.toByte(), 0xf2.toByte(), 0xa9.toByte(), 0x00.toByte(), 0xcc.toByte(), 0xf2.toByte(), 0x25.toByte(), 0x50.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xbc.toByte(), 0x00.toByte(),
+        0x43.toByte(), 0xf6.toByte(), 0x76.toByte(), 0x30.toByte(), 0xc0.toByte(), 0xf6.toByte(), 0xd0.toByte(), 0x00.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xc0.toByte(), 0x00.toByte(), 0x4c.toByte(), 0xf2.toByte(), 0x9f.toByte(), 0x40.toByte(),
+        0xc3.toByte(), 0xf6.toByte(), 0x43.toByte(), 0x50.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xc4.toByte(), 0x00.toByte(), 0x49.toByte(), 0xf6.toByte(), 0xa7.toByte(), 0x50.toByte(), 0xcb.toByte(), 0xf6.toByte(), 0x54.toByte(), 0x50.toByte(),
+        0xcd.toByte(), 0xf8.toByte(), 0xc8.toByte(), 0x00.toByte(), 0x49.toByte(), 0xf6.toByte(), 0x23.toByte(), 0x40.toByte(), 0xcc.toByte(), 0xf2.toByte(), 0xfe.toByte(), 0x50.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xcc.toByte(), 0x00.toByte(),
+        0x00.toByte(), 0xf0.toByte(), 0x06.toByte(), 0xb8.toByte()
+    )
+
 internal data class Elf64PatchSpec(
     val newSegmentOffset: Int,
     val newSegmentVaddr: Int,
@@ -169,6 +213,10 @@ internal fun patchWiFiMapDexProtector(original: ByteArray, abi: String): ByteArr
         "x86_64" -> {
             verifySha(original, LIBDEXPROTECTOR_SHA256_X86_64, abi)
             patchWiFiMapDexProtectorElf(original, DEX_PROTECTOR_STUB_X86_64, X64_SPEC)
+        }
+        "armeabi-v7a" -> {
+            verifySha(original, LIBDEXPROTECTOR_SHA256_ARMV7, abi)
+            patchWiFiMapDexProtectorElf32(original, DEX_PROTECTOR_STUB_ARMV7)
         }
         else -> throw PatchException("Unsupported DexProtector ABI: $abi")
     }
@@ -265,6 +313,100 @@ internal fun patchWiFiMapDexProtectorElf(
     return out
 }
 
+
+/**
+ * Rewrites a DexProtector libdexprotector.so (ELF32 ARM) so its runtime engine
+ * (libdp) accepts a re-signed/repacked APK:
+ *
+ *  - adds a tenth PT_LOAD segment holding a relocated copy of the program
+ *    headers and the Thumb stub (the original program-header table has no free
+ *    slot),
+ *  - points e_phoff/e_phnum and PT_PHDR at the new table,
+ *  - turns the two `movs` instructions before `blx r2` in JNI_OnLoad into a
+ *    Thumb `bl stub`.
+ */
+internal fun patchWiFiMapDexProtectorElf32(
+    original: ByteArray,
+    stub: ByteArray = DEX_PROTECTOR_STUB_ARMV7,
+): ByteArray {
+    if (original.size < ELF32_PHDR_OFFSET + ELF32_PHDR_COUNT * ELF32_PHDR_SIZE) {
+        throw PatchException("libdexprotector.so is too small to contain ELF32 program headers.")
+    }
+    if (original[0] != 0x7f.toByte() || original[1] != 'E'.code.toByte() ||
+        original[2] != 'L'.code.toByte() || original[3] != 'F'.code.toByte() ||
+        original[4].toInt() != 1 || original[5].toInt() != 1
+    ) {
+        throw PatchException("libdexprotector.so is not a little-endian ELF32 file.")
+    }
+    if (original.getU16Le(16) != 3 || original.getU16Le(18) != 40) {
+        throw PatchException("libdexprotector.so is not an ARM ET_DYN shared library.")
+    }
+    if (original.getU32Le(28).toInt() != ELF32_PHDR_OFFSET ||
+        original.getU16Le(42).toInt() != ELF32_PHDR_SIZE ||
+        original.getU16Le(44).toInt() != ELF32_PHDR_COUNT
+    ) {
+        throw PatchException("Unexpected libdexprotector.so ELF32 program header layout.")
+    }
+    if (original.getU32Le(ELF32_PHDR_OFFSET).toInt() != PT_PHDR) {
+        throw PatchException("First libdexprotector.so program header is not PT_PHDR.")
+    }
+    val actualHook = original.getU32Le(ARM32_JNI_ONLOAD_HOOK_SITE)
+    if (actualHook != ARM32_JNI_ONLOAD_HOOK_BYTES) {
+        throw PatchException(
+            "Unexpected JNI_OnLoad bytes at 0x${ARM32_JNI_ONLOAD_HOOK_SITE.toString(16)} in libdexprotector.so.",
+        )
+    }
+    if (original.size > ARM32_NEW_SEGMENT_OFFSET) {
+        throw PatchException("libdexprotector.so is larger than the reserved stub segment offset.")
+    }
+    if (stub.isEmpty()) throw PatchException("Empty DexProtector stub.")
+
+    val out = ByteArray(ARM32_NEW_SEGMENT_OFFSET + STUB_OFFSET_IN_SEGMENT + stub.size)
+    System.arraycopy(original, 0, out, 0, original.size)
+
+    val newPhdrCount = ELF32_PHDR_COUNT + 1
+    val table = ByteArray(newPhdrCount * ELF32_PHDR_SIZE)
+    System.arraycopy(original, ELF32_PHDR_OFFSET, table, 0, ELF32_PHDR_COUNT * ELF32_PHDR_SIZE)
+    val phdrTableSize = newPhdrCount.toLong() * ELF32_PHDR_SIZE
+    table.putU32Le(4, ARM32_NEW_SEGMENT_OFFSET.toLong())   // PT_PHDR p_offset
+    table.putU32Le(8, ARM32_NEW_SEGMENT_VADDR.toLong())    // PT_PHDR p_vaddr
+    table.putU32Le(12, ARM32_NEW_SEGMENT_VADDR.toLong())   // PT_PHDR p_paddr
+    table.putU32Le(16, phdrTableSize)                      // PT_PHDR p_filesz
+    table.putU32Le(20, phdrTableSize)                      // PT_PHDR p_memsz
+    table.putU32Le(24, 4L)                                 // PT_PHDR p_flags (R)
+    table.putU32Le(28, 4L)                                 // PT_PHDR p_align
+
+    val newPhdr = ELF32_PHDR_COUNT * ELF32_PHDR_SIZE
+    val segmentSize = (STUB_OFFSET_IN_SEGMENT + stub.size).toLong()
+    table.putU32Le(newPhdr, PT_LOAD.toLong())
+    table.putU32Le(newPhdr + 4, ARM32_NEW_SEGMENT_OFFSET.toLong())
+    table.putU32Le(newPhdr + 8, ARM32_NEW_SEGMENT_VADDR.toLong())
+    table.putU32Le(newPhdr + 12, ARM32_NEW_SEGMENT_VADDR.toLong())
+    table.putU32Le(newPhdr + 16, segmentSize)
+    table.putU32Le(newPhdr + 20, segmentSize)
+    table.putU32Le(newPhdr + 24, 5L)                       // PF_R | PF_X
+    table.putU32Le(newPhdr + 28, 0x4000L)
+
+    System.arraycopy(table, 0, out, ARM32_NEW_SEGMENT_OFFSET, table.size)
+    System.arraycopy(stub, 0, out, ARM32_NEW_SEGMENT_OFFSET + STUB_OFFSET_IN_SEGMENT, stub.size)
+
+    out.putU32Le(28, ARM32_NEW_SEGMENT_OFFSET.toLong())     // e_phoff
+    out.putU16Le(44, newPhdrCount.toLong())                // e_phnum
+
+    val stubVaddr = ARM32_NEW_SEGMENT_VADDR + STUB_OFFSET_IN_SEGMENT
+    val delta = stubVaddr - (ARM32_JNI_ONLOAD_HOOK_SITE + 4)
+    if (delta < 0 || delta >= (1 shl 22) || delta % 2 != 0) {
+        throw PatchException("DexProtector Thumb stub branch out of range.")
+    }
+    val h1 = 0xF000 or ((delta ushr 12) and 0x7FF)
+    val h2 = 0xF800 or ((delta ushr 1) and 0x7FF)
+    out[ARM32_JNI_ONLOAD_HOOK_SITE] = (h1 and 0xff).toByte()
+    out[ARM32_JNI_ONLOAD_HOOK_SITE + 1] = ((h1 ushr 8) and 0xff).toByte()
+    out[ARM32_JNI_ONLOAD_HOOK_SITE + 2] = (h2 and 0xff).toByte()
+    out[ARM32_JNI_ONLOAD_HOOK_SITE + 3] = ((h2 ushr 8) and 0xff).toByte()
+    return out
+}
+
 private fun putU32LeArray(value: Long): ByteArray = byteArrayOf(
     (value and 0xff).toByte(),
     ((value ushr 8) and 0xff).toByte(),
@@ -294,12 +436,12 @@ internal fun ByteArray.putU64Le(offset: Int, value: Long) {
     for (i in 0 until 8) this[offset + i] = ((value ushr (8 * i)) and 0xff).toByte()
 }
 
-private val SUPPORTED_ABIS = listOf("arm64-v8a", "x86_64")
+private val SUPPORTED_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
 @Suppress("unused")
 val wiFiMapDexProtectorNativePatch = resourcePatch(
     name = "Bypass DexProtector native integrity checks",
-    description = "Rewrites libdexprotector.so (arm64-v8a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK.",
+    description = "Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK.",
     default = true,
 ) {
     compatibleWith(WIFIMAP_COMPATIBILITY)

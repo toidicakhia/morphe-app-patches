@@ -750,7 +750,7 @@
     },
     {
       "name": "Bypass DexProtector native integrity checks",
-      "description": "Rewrites libdexprotector.so so the DexProtector runtime engine accepts a re-signed/repacked APK: skips the APK signature/DEX/image binding checks and forces the original master key.",
+      "description": "Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK.",
       "default": true,
       "category": null,
       "compatiblePackages": [

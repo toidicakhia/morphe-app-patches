@@ -156,6 +156,26 @@ manual loader:
   the relocation validator to pass and skipping the ELF init callbacks in
   the emulator was enough to get the hidden entry pointer and dump the
   decrypted `libdp` image (`/tmp/wifimapANOGzO/libdp_armv7.bin`).
-- No armv7 native patch implemented yet. Next: derive/verify the armv7
-  original master key, patch the two hash checks + tag ctx, and build a
-  Thumb/ARM ELF32 stub for `libdexprotector.so`.
+- Implemented `armeabi-v7a` native patch (`WiFiMapNativePatch.kt`):
+  - appends a 10th `PT_LOAD` segment at file/vaddr `0x70000` (R|X,
+    align `0x4000`) holding the relocated program-header table at
+    `0x70000` and a 228-byte Thumb-2 stub at `0x70200`;
+  - points `e_phoff=0x70000`, `e_phnum=10` and `PT_PHDR` at the new table;
+  - replaces the 4 bytes at `JNI_OnLoad+0x1a` (`0x30a`, original
+    `movs r1,#0; movs r6,#0`) with a Thumb `bl 0x70200`.
+  - The stub derives the libdp base from the entry pointer in `r2`
+    (`(r2 & ~1) - 0x3cec8`), `mprotect`s `base+0x3d000` to RWX, writes
+    `movs r0,#0` (0x2000) at `base+0x3d512` and `base+0x3d944` to suppress
+    both hash-mismatch branches, copies a 100-byte Thumb block to
+    `base+0x3d95a` that stores the original master key at `[sp,#176..204]`
+    and branches to `base+0x3d9ca`, restores RX and sets `r1=r6=0` before
+    returning to `blx r2`.
+- Unicorn checks: stub patches libdp as expected; injected Thumb block
+  writes `b7905bff...cfec5` at `sp+176` and lands at `0x3d9ca`; patched
+  `JNI_OnLoad` runs the stub before `blx r2` and returns 4.
+- Morphe CLI applied the native + signature + ad-ID patches to the
+  armeabi-v7a XAPK; output `lib/armeabi-v7a/libdexprotector.so` SHA-256
+  `86acec3f713de65dba5c69b23ff6208a876c95438bdccdad0eac56cfe098aae2`
+  (459492 bytes), identical to the Unicorn-tested library.
+- Still no real armv7 device/emulator runtime validation (x86_64 emulator
+  cannot run ARM32 native code).

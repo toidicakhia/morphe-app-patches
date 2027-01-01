@@ -673,7 +673,7 @@
 | Patch | Details |
 |---|---|
 | **Block DexProtector telemetry** | Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host. |
-| **Bypass DexProtector native integrity checks** | Rewrites libdexprotector.so so the DexProtector runtime engine accepts a re-signed/repacked APK: skips the APK signature/DEX/image binding checks and forces the original master key. |
+| **Bypass DexProtector native integrity checks** | Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK. |
 | **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
 | **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
