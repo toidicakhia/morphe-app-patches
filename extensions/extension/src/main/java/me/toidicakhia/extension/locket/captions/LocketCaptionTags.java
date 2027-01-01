@@ -21,15 +21,22 @@
 package me.toidicakhia.extension.locket.captions;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketCaptureBridge;
 import me.toidicakhia.extension.locket.camera.LocketStreakKeeper;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofs;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** Replaces caption placeholders at capture time; values stay fixed for that capture. */
 @SuppressWarnings("unused")
@@ -38,11 +45,31 @@ public final class LocketCaptionTags {
     static final String TIME_PLACEHOLDER = "{time}";
     static final String DATE_PLACEHOLDER = "{date}";
     static final String STREAK_PLACEHOLDER = "{streak}";
+    private static final String SNAPSHOT_PREF_KEY = "locket_extra_caption_tag_snapshots";
+    private static final int MAX_CACHED_SNAPSHOTS = 64;
+
+    static final class Snapshot {
+        final long millis;
+        final long streakDays;
+
+        Snapshot(long millis, long streakDays) {
+            this.millis = millis;
+            this.streakDays = streakDays;
+        }
+    }
+
+    private static final Object LOCK = new Object();
+    private static final LinkedHashMap<String, Snapshot> DRAFT_SNAPSHOTS =
+            new LinkedHashMap<>(16, 0.75f, true);
+    private static final LinkedHashMap<String, Snapshot> SAVED_SNAPSHOTS =
+            new LinkedHashMap<>(16, 0.75f, true);
 
     private static final Runnable LISTENER = () -> onCapture(LocketCaptureBridge.draftId() != null);
     private static volatile boolean reviewing;
-    private static volatile long capturedMillis = -1L;
-    private static volatile long capturedStreak = -1L;
+    private static volatile String activeDraftKey;
+    private static volatile Snapshot activeSnapshot;
+    private static boolean savedSnapshotsLoaded;
+    private static volatile SharedPreferences preferencesForTest;
 
     private LocketCaptionTags() {}
 
@@ -52,18 +79,137 @@ public final class LocketCaptionTags {
     }
 
     private static void onCapture(boolean underReview) {
-        if (underReview && reviewing) {
+        String draftKey = null;
+        if (underReview) {
+            Object id = LocketCaptureBridge.draftId();
+            draftKey = id == null ? null : String.valueOf(id);
+        }
+        handleCaptureState(underReview, draftKey, LocketSpoofs.nowMillis(), currentStreakDays());
+    }
+
+    static void handleCaptureState(boolean underReview, String draftKey, long nowMillis, long streakDays) {
+        boolean changed;
+        synchronized (LOCK) {
+            if (underReview) {
+                Snapshot snapshot = draftKey == null ? null : DRAFT_SNAPSHOTS.get(draftKey);
+                if (snapshot == null) {
+                    snapshot = new Snapshot(nowMillis, streakDays);
+                    if (draftKey != null) {
+                        putBounded(DRAFT_SNAPSHOTS, draftKey, snapshot);
+                    }
+                }
+                changed = !reviewing || activeSnapshot != snapshot;
+                reviewing = true;
+                activeDraftKey = draftKey;
+                activeSnapshot = snapshot;
+            } else {
+                changed = reviewing || activeSnapshot != null;
+                reviewing = false;
+                activeDraftKey = null;
+                activeSnapshot = null;
+            }
+        }
+        if (changed) {
+            LocketCaptionPresets.refreshBattery();
+        }
+    }
+
+    /** Called after Moment drafts saves the active capture; binds the snapshot to the saved draft id. */
+    public static void onDraftSaved(String savedDraftId) {
+        if (savedDraftId == null || savedDraftId.isEmpty()) {
             return;
         }
-        reviewing = underReview;
-        if (underReview) {
-            capturedMillis = LocketSpoofs.nowMillis();
-            capturedStreak = currentStreakDays();
-        } else {
-            capturedMillis = -1L;
-            capturedStreak = -1L;
+        synchronized (LOCK) {
+            Snapshot snapshot = activeSnapshot;
+            if (snapshot == null) {
+                return;
+            }
+            putBounded(SAVED_SNAPSHOTS, savedDraftId, snapshot);
+            persistSavedLocked();
         }
-        LocketCaptionPresets.refreshBattery();
+    }
+
+    /** Called before a saved draft is installed with a fresh runtime draft id. */
+    public static void onDraftReloaded(String newDraftId, String savedDraftId) {
+        if (newDraftId == null || newDraftId.isEmpty()
+                || savedDraftId == null || savedDraftId.isEmpty()) {
+            return;
+        }
+        synchronized (LOCK) {
+            ensureSavedLoadedLocked();
+            Snapshot snapshot = SAVED_SNAPSHOTS.get(savedDraftId);
+            if (snapshot != null) {
+                putBounded(DRAFT_SNAPSHOTS, newDraftId, snapshot);
+            }
+        }
+    }
+
+    private static void putBounded(LinkedHashMap<String, Snapshot> map, String key, Snapshot snapshot) {
+        map.put(key, snapshot);
+        while (map.size() > MAX_CACHED_SNAPSHOTS) {
+            Iterator<String> it = map.keySet().iterator();
+            if (!it.hasNext()) {
+                break;
+            }
+            it.next();
+            it.remove();
+        }
+    }
+
+    private static SharedPreferences preferences() {
+        SharedPreferences override = preferencesForTest;
+        return override != null ? override : LocketPreferences.get();
+    }
+
+    private static void ensureSavedLoadedLocked() {
+        if (savedSnapshotsLoaded) {
+            return;
+        }
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return;
+        }
+        savedSnapshotsLoaded = true;
+        String raw = prefs.getString(SNAPSHOT_PREF_KEY, null);
+        if (raw == null || raw.isEmpty()) {
+            return;
+        }
+        try {
+            JSONArray entries = new JSONArray(raw);
+            for (int i = 0; i < entries.length() && SAVED_SNAPSHOTS.size() < MAX_CACHED_SNAPSHOTS; i++) {
+                JSONObject item = entries.optJSONObject(i);
+                if (item == null) {
+                    continue;
+                }
+                String id = item.optString("id", "");
+                long millis = item.optLong("ms", -1L);
+                long streak = item.optLong("streak", -1L);
+                if (id.isEmpty() || millis <= 0L || streak < 0L) {
+                    continue;
+                }
+                putBounded(SAVED_SNAPSHOTS, id, new Snapshot(millis, streak));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void persistSavedLocked() {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return;
+        }
+        try {
+            JSONArray entries = new JSONArray();
+            for (Map.Entry<String, Snapshot> entry : SAVED_SNAPSHOTS.entrySet()) {
+                JSONObject item = new JSONObject();
+                item.put("id", entry.getKey());
+                item.put("ms", entry.getValue().millis);
+                item.put("streak", entry.getValue().streakDays);
+                entries.put(item);
+            }
+            prefs.edit().putString(SNAPSHOT_PREF_KEY, entries.toString()).apply();
+        } catch (Throwable ignored) {
+        }
     }
 
     /** True when the text uses any dynamic placeholder. */
@@ -86,8 +232,12 @@ public final class LocketCaptionTags {
         if (!LocketSettings.CAPTION_TAGS.isActive()) {
             return result;
         }
-        long millis = capturedMillis > 0L ? capturedMillis : LocketSpoofs.nowMillis();
-        long streak = capturedStreak >= 0L ? capturedStreak : currentStreakDays();
+        Snapshot snapshot;
+        synchronized (LOCK) {
+            snapshot = activeSnapshot;
+        }
+        long millis = snapshot != null ? snapshot.millis : LocketSpoofs.nowMillis();
+        long streak = snapshot != null ? snapshot.streakDays : currentStreakDays();
         return fillAt(result, millis, streak, TimeZone.getDefault());
     }
 
@@ -123,5 +273,45 @@ public final class LocketCaptionTags {
         long real = LocketStreakKeeper.currentStreakDays();
         long shown = LocketSpoofs.spoofStreakCount(real);
         return shown > 0L ? shown : real;
+    }
+
+    static long activeMillisForTest() {
+        synchronized (LOCK) {
+            return activeSnapshot == null ? -1L : activeSnapshot.millis;
+        }
+    }
+
+    static long activeStreakForTest() {
+        synchronized (LOCK) {
+            return activeSnapshot == null ? -1L : activeSnapshot.streakDays;
+        }
+    }
+
+    static void setPreferencesForTest(SharedPreferences prefs) {
+        preferencesForTest = prefs;
+    }
+
+    /** Clears in-memory state while keeping persisted snapshots (simulates an app restart). */
+    static void resetInMemoryForTest() {
+        synchronized (LOCK) {
+            DRAFT_SNAPSHOTS.clear();
+            SAVED_SNAPSHOTS.clear();
+            activeDraftKey = null;
+            activeSnapshot = null;
+            reviewing = false;
+            savedSnapshotsLoaded = false;
+        }
+    }
+
+    static void resetForTest() {
+        resetInMemoryForTest();
+        synchronized (LOCK) {
+            SharedPreferences prefs = preferencesForTest;
+            if (prefs != null) {
+                prefs.edit().remove(SNAPSHOT_PREF_KEY).commit();
+            }
+            preferencesForTest = null;
+            activeDraftKey = null;
+        }
     }
 }

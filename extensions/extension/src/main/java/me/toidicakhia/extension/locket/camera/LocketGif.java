@@ -200,6 +200,9 @@ public final class LocketGif {
             for (int attempt = 0; attempt < 500 && !state.eos; attempt++) {
                 drain(codec, muxer, info, state, FRAME_TIMEOUT_US);
             }
+            if (!state.started || !state.eos) {
+                throw new IllegalStateException("GIF encoder did not finalize the video");
+            }
         } finally {
             try {
                 codec.stop();

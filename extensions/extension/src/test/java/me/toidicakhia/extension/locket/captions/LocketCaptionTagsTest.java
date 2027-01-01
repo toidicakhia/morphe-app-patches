@@ -25,15 +25,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.util.TimeZone;
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
 import me.toidicakhia.extension.locket.LocketStrings;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LocketCaptionTagsTest {
 
+    private InMemorySharedPreferences prefs;
+
     @BeforeEach
     void useEnglish() {
         LocketStrings.setLanguage(LocketStrings.LANG_EN);
+        prefs = new InMemorySharedPreferences();
+        LocketCaptionTags.setPreferencesForTest(prefs);
+        LocketCaptionTags.resetInMemoryForTest();
+    }
+
+    @AfterEach
+    void tearDown() {
+        LocketCaptionTags.resetForTest();
     }
 
     @Test
@@ -62,5 +74,46 @@ class LocketCaptionTagsTest {
     void formatsUnknownAndKnownStreak() {
         assertEquals("?", LocketCaptionTags.formatStreak(0));
         assertEquals("365 days", LocketCaptionTags.formatStreak(365));
+    }
+
+    @Test
+    void snapshotStaysStableForSameDraftAndRefreshesForNewDraft() {
+        LocketCaptionTags.handleCaptureState(true, "draft-1", 1_000L, 5L);
+        assertEquals(1_000L, LocketCaptionTags.activeMillisForTest());
+        assertEquals(5L, LocketCaptionTags.activeStreakForTest());
+
+        LocketCaptionTags.handleCaptureState(false, null, 2_000L, 7L);
+        assertEquals(-1L, LocketCaptionTags.activeMillisForTest());
+
+        // Reopening the same draft keeps the original capture values.
+        LocketCaptionTags.handleCaptureState(true, "draft-1", 3_000L, 8L);
+        assertEquals(1_000L, LocketCaptionTags.activeMillisForTest());
+        assertEquals(5L, LocketCaptionTags.activeStreakForTest());
+
+        // A retake while still reviewing is a new draft and gets fresh values.
+        LocketCaptionTags.handleCaptureState(true, "draft-2", 4_000L, 10L);
+        assertEquals(4_000L, LocketCaptionTags.activeMillisForTest());
+        assertEquals(10L, LocketCaptionTags.activeStreakForTest());
+    }
+
+    @Test
+    void savedDraftReloadRestoresSnapshotAcrossRestart() {
+        LocketCaptionTags.handleCaptureState(true, "draft-live", 1_111L, 12L);
+        LocketCaptionTags.onDraftSaved("saved-record");
+        LocketCaptionTags.handleCaptureState(false, null, 5_000L, 20L);
+
+        // Simulate process restart: in-memory state gone, persisted preferences remain.
+        LocketCaptionTags.resetInMemoryForTest();
+        LocketCaptionTags.onDraftReloaded("draft-reloaded", "saved-record");
+        LocketCaptionTags.handleCaptureState(true, "draft-reloaded", 9_999L, 99L);
+        assertEquals(1_111L, LocketCaptionTags.activeMillisForTest());
+        assertEquals(12L, LocketCaptionTags.activeStreakForTest());
+
+        // Unknown saved drafts fall back to the current capture values.
+        LocketCaptionTags.handleCaptureState(false, null, 5_000L, 20L);
+        LocketCaptionTags.onDraftReloaded("draft-unknown", "missing-record");
+        LocketCaptionTags.handleCaptureState(true, "draft-unknown", 6_000L, 30L);
+        assertEquals(6_000L, LocketCaptionTags.activeMillisForTest());
+        assertEquals(30L, LocketCaptionTags.activeStreakForTest());
     }
 }

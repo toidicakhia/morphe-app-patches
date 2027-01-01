@@ -32,5 +32,9 @@ val locketCaptionTagsPatch = locketActivityHookPatch(
     category = LocketCategories.CAPTIONS,
     markMethod = "markCaptionTagsPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/captions/LocketCaptionTags;",
-    extraDependencies = listOf(locketCaptureBridgePatch, locketStreakKeeperPatch),
+    extraDependencies = listOf(
+        locketCaptureBridgePatch,
+        locketStreakKeeperPatch,
+        locketCustomCaptionsPatch,
+    ),
 )

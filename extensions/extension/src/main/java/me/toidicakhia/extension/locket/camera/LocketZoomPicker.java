@@ -135,7 +135,8 @@ public final class LocketZoomPicker {
     /**
      * Keeps the native zoom chip enabled during video recording when the user opted in.
      * Stock {@code Lhb2.a} receives false while recording via {@code wm2.m}; {@code hi9.a}
-     * uses that flag to disable the chip's press handler and dim it.
+     * uses that flag to disable the chip's press handler and dim it. In Locket 2.6.2
+     * {@code wm2.m} is the recording flag (sm2.a maps it to camera_capture_stop_recording).
      */
     public static boolean resolveNativeEnabled(boolean stockEnabled) {
         if (LocketSettings.isPaused()) {

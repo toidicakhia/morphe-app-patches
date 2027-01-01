@@ -87,13 +87,20 @@ class LocketZoomPickerTest {
     public static final class FakeRecordingCaptureUi {
         @SuppressWarnings("unused") public final boolean a;
         @SuppressWarnings("unused") public final boolean d;
+        @SuppressWarnings("unused") public final boolean e;
         @SuppressWarnings("unused") public final boolean m;
         @SuppressWarnings("unused") public final boolean n;
         @SuppressWarnings("unused") public final boolean j;
 
         FakeRecordingCaptureUi(boolean review, boolean busy, boolean recording, boolean videoReview) {
+            this(review, busy, false, recording, videoReview);
+        }
+
+        FakeRecordingCaptureUi(boolean review, boolean busy, boolean sendState, boolean recording,
+                boolean videoReview) {
             this.a = review;
             this.d = busy;
+            this.e = sendState;
             this.m = recording;
             this.n = videoReview;
             this.j = false;
@@ -108,8 +115,13 @@ class LocketZoomPickerTest {
             assertTrue(LocketZoomPicker.resolveNativeEnabled(false));
             LocketZoomPicker.shouldShowNativeZoomButton(true, new FakeRecordingCaptureUi(false, true, true, false));
             assertFalse(LocketZoomPicker.resolveNativeEnabled(false));
-            LocketZoomPicker.shouldShowNativeZoomButton(true, new FakeRecordingCaptureUi(false, false, false, false));
+            // Locket 2.6.2 recording is wm2.m; wm2.e is send-state and must not light up the zoom chip.
+            LocketZoomPicker.shouldShowNativeZoomButton(true,
+                    new FakeRecordingCaptureUi(false, false, true, false, false));
             assertFalse(LocketZoomPicker.resolveNativeEnabled(false));
+            LocketZoomPicker.shouldShowNativeZoomButton(true,
+                    new FakeRecordingCaptureUi(false, false, false, true, false));
+            assertTrue(LocketZoomPicker.resolveNativeEnabled(false));
             assertTrue(LocketZoomPicker.resolveNativeEnabled(true));
         } finally {
             LocketSettings.unmarkApplied("zoomWhileRecording");
