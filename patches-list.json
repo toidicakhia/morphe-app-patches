@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.5",
+  "version": "1.16.6",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -8369,6 +8369,40 @@
       "options": []
     },
     {
+      "name": "History photo pan & zoom",
+      "description": "Allows panning around zoomed photos in History instead of locking zoom to the center.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "History search, filters & bookmarks",
       "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), Jump to Date in the History viewer, an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
       "default": true,
@@ -14782,7 +14816,7 @@
     },
     {
       "name": "Upload failure notifications",
-      "description": "Notifies you when a moment upload fails. Applies after restart.",
+      "description": "Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
