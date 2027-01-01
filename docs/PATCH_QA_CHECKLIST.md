@@ -4,19 +4,16 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 
 ### EZVIZ
 
-`com.ezviz` · 7.6.13.1224, 7.6.12.1208, 7.6.11.1125 · 11 cases
+`com.ezviz` · 7.6.13.1224, 7.6.12.1208, 7.6.11.1125 · 8 cases
 
-- [ ] **Block firmware upgrade prompts** — Blocks device firmware upgrade dialogs and the automatic firmware download service.
-- [ ] **Bypass signature check** — Skips the signature check that closes the repacked app on startup.
-- [ ] **Bypass SSL pinning** — Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.
-- [ ] **Disable app update prompt** — Disables in-app update checks, upgrade tips and the update dialog.
-- [ ] **Disable telemetry & analytics** — Disables EZVIZ DCLOG, SensorsData analytics and mobile stat uploads.
-- [ ] **Hide Mall tab** — Hides the Mall tab from the bottom navigation bar.
-- [ ] **Hide promos & upsells** — Blocks value-add popups, cloud trial prompts and the app rating dialog.
-- [ ] **Hide ShortPlay tab** — Hides the ShortPlay tab from the bottom navigation bar.
-- [ ] **Remove ads** — Removes banner, splash, app-open, reward video ads and the offer wall.
-- [ ] **Remove video watermark (experimental)** — No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain.
-- [ ] **Suppress battery optimization prompt** — Reports battery optimization as already disabled and skips the system exemption prompt.
+- [ ] **Block firmware upgrade prompts** — Blocks device firmware upgrade dialogs and the automatic firmware download service. **BLOCKED (EZVIZ is login-walled on the test emulator: no EZVIZ account was available, so the app only reached the Welcome/login screen and no bound camera or firmware prompt could be exercised):** (static) Patched `com.ezviz` 7.6.13.1224 (`ezviz-patched.apks`, sha256 `5045794d…`): `com/videogo/widget/DeviceForceUpdateUtils;->a(Activity, UpgradeInfo, String, String)String` returns `""`, `com/ezviz/home/HomeResourceFragment;->showDeviceUpgradeDialog()V` returns early, `com/ezviz/deviceupgrade/DeviceUpgradeAutoDownloadService;->onStartCommand(Intent, int, int)I` returns `2` and `->startMyOwnForeground()V` returns early.
+- [ ] **Disable app update prompt** — Disables in-app update checks, upgrade tips and the update dialog. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, and the update checks and upgrade tips only run on the post-login main screen):** (static) Patched `com/ezviz/localmgt/about/CheckAppUpgradeUtils$Companion;->checkAppUpgrade(Context)V`, `->startAppUpgrade(Context, Z)V`, `->cancelAppUpgradeTip(Context)V` and `com/ezviz/home/view/HomeOverLayer;->appUpgradeEvent(HomeShowAppUpgradeTipEvent)V` return early, and `com/ezviz/home/HomeResourceFragment;->checkNewDeviceAppUpdate()Z` returns `false`.
+- [ ] **Hide Mall tab** — Hides the Mall tab from the bottom navigation bar. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, so the bottom navigation bar after login — where the Mall tab would show — was never reached):** (static) Patched `com/ezviz/mall/MallUtils$Companion;->isShowShopTab(String, int)Z` returns `false` and `com/ezviz/widget/MainTab;->showMallTab()V` returns early.
+- [ ] **Hide promos & upsells** — Blocks value-add popups, cloud trial prompts and the app rating dialog. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, and the value-add/cloud-trial/rating dialogs only appear on the post-login home screen):** (static) Patched `com/ezviz/valueadd/popup/ValueAddPopupComponent;->checkValueAddPopup(Z, String, Integer)V` and `->showValueAddPopup(String)V`, `com/ezviz/home/HomeResourceFragment;->checkValueAddPopupDialog()V` and `->isShowAppRatingDialog()Z` (returns `false`), and `com/ezviz/home/view/MainTabDialogManager;->showCloudTryDialog()V` return early.
+- [ ] **Hide ShortPlay tab** — Hides the ShortPlay tab from the bottom navigation bar. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, so the post-login bottom navigation bar was never reached):** (static) Patched `com/ezviz/widget/MainTab;->onFinishInflate()V` replaces the ShortPlay tab's visibility with an injected `const/16 v7, 0x8` right before `invoke-virtual {v3, v7}, Landroid/view/View;->setVisibility(I)V` at the `getAPP_SHORT_PLAY_GRAY` branch.
+- [ ] **Remove ads** — Removes banner, splash, app-open, reward video ads and the offer wall. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, so splash/home/banner/offer-wall ad placements could not be exercised):** (static) Patched `com/ezviz/ads/EzAds;->shouldShowAdsSettings()Z` returns `false`, `com/ezviz/ads/EzSplashAds;->hasHotSplashAds(Activity)Z` returns `false`, `com/ezviz/ads/EzAdsViewHandler;->requestCheck(AdsRequester$Param)Z` returns `false`, and `com/ezviz/ads/OfferWallManager;->init()V` returns early.
+- [ ] **Remove video watermark (experimental)** — No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, and camera live/SD playback of a bound device is needed to see the watermark; the patch is default off and was enabled for this build):** (static) Patched `com/ez/player/EZMediaPlayer;->setWaterMarkEx(EZPlayerWaterMarkEx)I` and `->setWaterMarkFont(EZPlayWaterMarkInfo)I` return `0`, and `com/ezviz/playerbus_ezviz/PlayerBusInfoEzviz;->getWatermarkGray()Z` returns `false`.
+- [ ] **Suppress battery optimization prompt** — Reports battery optimization as already disabled and skips the system exemption prompt. **BLOCKED (EZVIZ is login-walled: no EZVIZ account was available, the exemption prompt is triggered from the post-login flow and the login-only launches showed no prompt to exercise):** (static) Patched `com/ezviz/util/BatteryOptimizationUtils` and `com/ezviz/push/BatteryOptimizationUtils` `hasIgnoredBatteryOptimization(Context)Z` return `true` and `ignoreBatteryOptimization(Context)V` return early.
 
 ### Locket Widget
 
@@ -60,24 +57,6 @@ Patch sources at `bfea02d` — **402 patches, 401 app/patch cases across 25 apps
 - [ ] **Farm rainwater** — Collect free HeavyRain rainwater inside the Shopee VN/PH Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account and the Shopee Farm WebView to run the rainwater script; the guest "Open Shopee Coins" WebView stayed blank/loading):** asset `assets/shopee-farm/rain-enabled`=1, Farm dashboard shows "Farm rainwater: on" and `shopee-farm-runner.js` contains the rainwater collector
 - [ ] **Farm visible friends** — Give free water to eligible visible game friends inside Shopee VN/PH Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (needs a logged-in Shopee account with visible Farm friends inside the Shopee Farm WebView):** asset `assets/shopee-farm/friends-enabled`=1 (patch default off; enabled for this build), Farm dashboard shows "Farm visible friends: on" and the JS caps friend watering at 5 per session
 - [ ] **Shopee Farm assistant** — In-app Shopee VN/PH Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). **BLOCKED (harvest/free-Xu planting/watering only run inside the logged-in Shopee Farm WebView; the guest Coins WebView stayed blank/loading so the automation was not exercised):** runtime verified on emulator-5566 (fix2 build): injected FARM floating control, risk notice, dashboard showing "Ready — no Accessibility needed", "Start Farm runner", "Start on open Farm page", "Open Shopee Coins", "Stop runner" and the schedule switch; static: `assets/shopee-farm/enabled`=1, `ShopeeApplication_.onCreate` calls `ShopeeFarmActivity.install` and `ShopeeTheme.install`, and `assets/shopee-farm/shopee-farm-runner.js` is packaged
-
-### T2S: Text to Voice/Read Aloud
-
-`hesoft.T2S` · 13.2.5 · 13 cases
-
-- [ ] **Clone app** — Install T2S alongside the original with separate app data. Use a unique package name for each clone. Play Store purchases, deep links and TTS engine selection may not work as expected.
-- [ ] **Disable analytics / telemetry** — Disables Firebase Analytics event logging and Crashlytics crash reporting.
-- [ ] **Disable in-app update check** — Skips the GitHub-hosted latest-version check and hides the update-available prompt.
-- [ ] **Disable Play Store auto-updates** — Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).
-- [ ] **Fix speech engine initialization loop** — Prevents T2S from staying stuck on "Speech engine initializing…" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging.
-- [ ] **Fix text rule conflicts** — Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Previews conflicts and the result in the rule edit test area, without popup warnings when rules are added.
-- [ ] **Remove ad ID permissions** — Removes advertising ID, ad-services and install-referrer permissions.
-- [ ] **Remove ads** — Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens.
-- [ ] **Remove legacy storage permissions** — Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+.
-- [ ] **Search rules** — Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box spans the Custom rules header row, between the section title and the 3-dot menu, as a slim single-line bar without a floating label.
-- [ ] **Spoof Firebase signing certificate** — Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.
-- [ ] **Trust user certificates** — Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.
-- [ ] **Unlock Pro** — Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts.
 
 ### TDTU Student
 
