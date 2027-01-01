@@ -81,3 +81,39 @@ x86_64 emulator cannot run the stock arm64 DexProtector native libraries because
 the loader derives its key from linker bytes and libdp's custom loader is
 arm64-only). Check on device: app starts without `MessageGuardException`, the
 main screen loads, and ad/telemetry patches behave as expected.
+
+## x86_64 (WiFi Map 8.6.83, `split_config.x86_64.apk`)
+
+`lib/x86_64/libdexprotector.so` (SHA-256
+`476733d6502fb62f30126a69764e608355811f5a131fea8e984a5b34f4bcd26e`,
+500729 bytes) uses the same 64-bit DexProtector scheme but different offsets:
+
+- outer `JNI_OnLoad` at `0x550`; hook site at `0x566`
+  (`test rax,rax; je +0x1d` -> 5-byte `call stub`);
+- new `PT_LOAD` at file offset/vaddr `0x84000`, stub at `0x84200`;
+- `libdp` base = entry - `0x71dd0`; hidden image size `0xcc000`;
+- runtime patches written by the stub:
+  - `0x726f4` tag-KDF call replaced by a helper that copies the original
+    master key into the context and calls `0x67200`;
+  - `0x72332`, `0x72697`, `0x7300c` self-hash `je` turned into unconditional
+    `jmp` (same as a matching hash);
+  - `0x72d5b` mismatch-response `je` turned into `jmp` to `0x72345`;
+  - inside `0x8fe30` (APK signature validator): `0x90942/0x90943` SipHash
+    mismatch branch `nop`ed and `0x905c6` signer-count `ja` turned into `jmp`.
+- master key is the same `b7905bff...` as arm64 (derived by offline
+  decryptor using IKM byte 55 ^= 1, byte 58 ^= 0xab; tag `22d134f4` passes).
+- business_subkey derived at runtime (`d9b905d4...`) matches the offline one.
+
+Validation on x86_64 API-36 emulator (Berberis):
+- patched x86_64 APK installs and runs far into DexProtector init: all
+  integrity checks above are bypassed, self-hash branches and signature
+  validator return success, stage keys match offline derivation.
+- Runtime still terminates later in DexProtector: after loading
+  `protected_01.dex` (the 153-class dex whose first class is named by the
+  hash token `H28CD6A2...`) the class loader cannot find
+  `io/wifimap/wifimap/LibWiFiMapApplication`; need to identify why the
+  9661-class `protected_00.dex` is not added before that lookup.
+- armv7 (armeabi-v7a, `libdexprotector.so` SHA-256
+  `37a7c14046ac89d197cba47185acf68df41656f5dee6a81676d54194ca0cfc10`) not
+  yet patched; its loader path uses Thumb/NEON code and Unicorn's ARM backend
+  lacks NEON, so a Thumb-level decoder/hook or real device work is needed.
