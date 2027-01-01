@@ -204,7 +204,9 @@ public final class LocketVideoUpload {
             } catch (Throwable ignored) {
 
             }
-            if (type != null && !type.startsWith("image/")) {
+            // Some document providers report application/octet-stream for JPEGs; let the
+            // JPEG header probe decide instead of rejecting them here.
+            if (type != null && type.startsWith("video/")) {
                 return false;
             }
             long declaredLength = LocketMotionPhoto.probeVideoLength(context, uri);
