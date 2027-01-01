@@ -33,6 +33,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketCaptureBridge;
 import me.toidicakhia.extension.locket.camera.LocketStreakKeeper;
+import me.toidicakhia.extension.locket.music.LocketNowPlaying;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofs;
 import org.json.JSONArray;
@@ -45,16 +46,25 @@ public final class LocketCaptionTags {
     static final String TIME_PLACEHOLDER = "{time}";
     static final String DATE_PLACEHOLDER = "{date}";
     static final String STREAK_PLACEHOLDER = "{streak}";
+    static final String SONG_PLACEHOLDER = "{song}";
+    static final String ARTIST_PLACEHOLDER = "{artist}";
+    static final String ALBUM_PLACEHOLDER = "{album}";
     private static final String SNAPSHOT_PREF_KEY = "locket_extra_caption_tag_snapshots";
     private static final int MAX_CACHED_SNAPSHOTS = 64;
 
     static final class Snapshot {
         final long millis;
         final long streakDays;
+        final String song;
+        final String artist;
+        final String album;
 
-        Snapshot(long millis, long streakDays) {
+        Snapshot(long millis, long streakDays, String song, String artist, String album) {
             this.millis = millis;
             this.streakDays = streakDays;
+            this.song = song == null ? "" : song;
+            this.artist = artist == null ? "" : artist;
+            this.album = album == null ? "" : album;
         }
     }
 
@@ -65,6 +75,7 @@ public final class LocketCaptionTags {
             new LinkedHashMap<>(16, 0.75f, true);
 
     private static final Runnable LISTENER = () -> onCapture(LocketCaptureBridge.draftId() != null);
+    private static final Runnable TRACK_LISTENER = LocketCaptionTags::onTrackChanged;
     private static volatile boolean reviewing;
     private static volatile String activeDraftKey;
     private static volatile Snapshot activeSnapshot;
@@ -76,6 +87,7 @@ public final class LocketCaptionTags {
     /** Hook: MainActivity.onCreate. */
     public static void apply(Activity activity) {
         LocketCaptureBridge.addListener(LISTENER);
+        LocketNowPlaying.addListener(TRACK_LISTENER);
     }
 
     private static void onCapture(boolean underReview) {
@@ -84,16 +96,29 @@ public final class LocketCaptionTags {
             Object id = LocketCaptureBridge.draftId();
             draftKey = id == null ? null : String.valueOf(id);
         }
-        handleCaptureState(underReview, draftKey, LocketSpoofs.nowMillis(), currentStreakDays());
+        handleCaptureState(underReview, draftKey, LocketSpoofs.nowMillis(), currentStreakDays(),
+                LocketNowPlaying.currentTitle(), LocketNowPlaying.currentArtist(),
+                LocketNowPlaying.currentAlbum());
+    }
+
+    private static void onTrackChanged() {
+        if (LocketSettings.CAPTION_TAGS.isActive()) {
+            LocketCaptionPresets.refreshBattery();
+        }
     }
 
     static void handleCaptureState(boolean underReview, String draftKey, long nowMillis, long streakDays) {
+        handleCaptureState(underReview, draftKey, nowMillis, streakDays, "", "", "");
+    }
+
+    static void handleCaptureState(boolean underReview, String draftKey, long nowMillis, long streakDays,
+            String song, String artist, String album) {
         boolean changed;
         synchronized (LOCK) {
             if (underReview) {
                 Snapshot snapshot = draftKey == null ? null : DRAFT_SNAPSHOTS.get(draftKey);
                 if (snapshot == null) {
-                    snapshot = new Snapshot(nowMillis, streakDays);
+                    snapshot = new Snapshot(nowMillis, streakDays, song, artist, album);
                     if (draftKey != null) {
                         putBounded(DRAFT_SNAPSHOTS, draftKey, snapshot);
                     }
@@ -187,7 +212,9 @@ public final class LocketCaptionTags {
                 if (id.isEmpty() || millis <= 0L || streak < 0L) {
                     continue;
                 }
-                putBounded(SAVED_SNAPSHOTS, id, new Snapshot(millis, streak));
+                putBounded(SAVED_SNAPSHOTS, id, new Snapshot(millis, streak,
+                        item.optString("song", ""), item.optString("artist", ""),
+                        item.optString("album", "")));
             }
         } catch (Throwable ignored) {
         }
@@ -205,6 +232,9 @@ public final class LocketCaptionTags {
                 item.put("id", entry.getKey());
                 item.put("ms", entry.getValue().millis);
                 item.put("streak", entry.getValue().streakDays);
+                item.put("song", entry.getValue().song);
+                item.put("artist", entry.getValue().artist);
+                item.put("album", entry.getValue().album);
                 entries.put(item);
             }
             prefs.edit().putString(SNAPSHOT_PREF_KEY, entries.toString()).apply();
@@ -220,7 +250,10 @@ public final class LocketCaptionTags {
         return text.contains(LocketBatteryTag.PLACEHOLDER)
                 || text.contains(TIME_PLACEHOLDER)
                 || text.contains(DATE_PLACEHOLDER)
-                || text.contains(STREAK_PLACEHOLDER);
+                || text.contains(STREAK_PLACEHOLDER)
+                || text.contains(SONG_PLACEHOLDER)
+                || text.contains(ARTIST_PLACEHOLDER)
+                || text.contains(ALBUM_PLACEHOLDER);
     }
 
     /** Fills battery and, when the dynamic-tag patch is active, time/date/streak. */
@@ -238,15 +271,35 @@ public final class LocketCaptionTags {
         }
         long millis = snapshot != null ? snapshot.millis : LocketSpoofs.nowMillis();
         long streak = snapshot != null ? snapshot.streakDays : currentStreakDays();
-        return fillAt(result, millis, streak, TimeZone.getDefault());
+        String song = snapshot != null ? snapshot.song : LocketNowPlaying.currentTitle();
+        String artist = snapshot != null ? snapshot.artist : LocketNowPlaying.currentArtist();
+        String album = snapshot != null ? snapshot.album : LocketNowPlaying.currentAlbum();
+        return fillAt(result, millis, streak, song, artist, album, TimeZone.getDefault());
     }
 
     /** Pure placeholder replacement for tests. */
     static String fillAt(String text, long epochMillis, long streakDays, TimeZone zone) {
+        return fillAt(text, epochMillis, streakDays, "", "", "", zone);
+    }
+
+    static String fillAt(String text, long epochMillis, long streakDays, String song, String artist,
+            String album, TimeZone zone) {
         if (text == null) {
             return null;
         }
         String result = text;
+        String safeSong = song == null ? "" : song;
+        String safeArtist = artist == null ? "" : artist;
+        String safeAlbum = album == null ? "" : album;
+        if (result.contains(SONG_PLACEHOLDER)) {
+            result = result.replace(SONG_PLACEHOLDER, safeSong);
+        }
+        if (result.contains(ARTIST_PLACEHOLDER)) {
+            result = result.replace(ARTIST_PLACEHOLDER, safeArtist);
+        }
+        if (result.contains(ALBUM_PLACEHOLDER)) {
+            result = result.replace(ALBUM_PLACEHOLDER, safeAlbum);
+        }
         if (result.contains(TIME_PLACEHOLDER)) {
             result = result.replace(TIME_PLACEHOLDER, format("HH:mm", epochMillis, zone));
         }

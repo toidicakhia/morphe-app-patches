@@ -58,6 +58,7 @@ import me.toidicakhia.extension.locket.history.LocketBookmarksDialog;
 import me.toidicakhia.extension.locket.history.LocketHistoryFilterDialog;
 import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
 import me.toidicakhia.extension.locket.history.LocketVipDialog;
+import me.toidicakhia.extension.locket.music.LocketNowPlaying;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketOledTheme;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
@@ -666,6 +667,26 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.MUSIC_CAPTION, "ic_music_note", false,
                 LocketStrings.t("locket.music_caption_title"), ToggleMode.RESTART,
                 LocketExtraDialog.FilterCategory.CAPTIONS, "now playing music caption card", null);
+
+        self.search.addFeatureToggle(host, card, LocketSettings.NOW_PLAYING, "ic_music_note", false,
+                LocketStrings.t("locket.now_playing_any_app"), ToggleMode.LIVE,
+                LocketExtraDialog.FilterCategory.CAPTIONS,
+                "now playing music youtube music nct zing media session notification",
+                enabled -> {
+                    LocketNowPlaying.refresh(host);
+                    LocketCaptionPresets.pushLiveCustomCaptions();
+                });
+        if (LocketSettings.NOW_PLAYING.isApplied()) {
+            TextView notificationAccessRow = self.ui.addActionRow(card, "ic_music_note",
+                    LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT,
+                    LocketStrings.t("locket.now_playing_notification_access"),
+                    LocketStrings.t("locket.now_playing_notification_access_summary"),
+                    LocketTheme.COLOR_WHITE_88,
+                    () -> LocketNowPlaying.openNotificationAccessSettings(host));
+            self.search.registerSearchEntry(notificationAccessRow, null,
+                    "now playing notification access media session permission", "",
+                    LocketExtraDialog.FilterCategory.CAPTIONS, null);
+        }
 
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_OVERLAYS, "ic_music_note", true,
                 LocketStrings.t("locket.unlock_all_caption_overlays"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS,

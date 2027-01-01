@@ -658,6 +658,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "batteryTag")
             .desc(
                     "Adds a caption card with your battery level at the moment of capture. Write {battery} in a custom caption to use it there too.", "locket.desc_battery_tag");
+    public static final FeatureBoolSetting NOW_PLAYING = new FeatureBoolSetting(
+                    "locket_extra_now_playing_any_app", false, LocketPreferences.PROVIDER, "nowPlaying")
+            .desc(
+                    "Uses the media session of another music app (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption. Requires notification access.", "locket.desc_now_playing_any_app");
     public static final FeatureBoolSetting CAPTION_TAGS = new FeatureBoolSetting("locket_extra_caption_tags", true,
                     LocketPreferences.PROVIDER, "captionTags")
             .desc(
@@ -1170,6 +1174,10 @@ public final class LocketSettings {
 
     public static void markBatteryTagPatchApplied() {
         markApplied("batteryTag");
+    }
+
+    public static void markNowPlayingPatchApplied() {
+        markApplied("nowPlaying");
     }
 
     public static void markCaptionTagsPatchApplied() {
