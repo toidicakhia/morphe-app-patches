@@ -287,6 +287,10 @@ final class LocketExtraMediaSections {
                     () -> !Arrays.asList(0.5f, 1.0f, 2.0f, 3.0f).equals(LocketSettings.getZoomTapStopsList()));
         }
 
+        self.search.addFeatureToggle(host, card, LocketSettings.ZOOM_WHILE_RECORDING, "ic_expand_content", true,
+                LocketStrings.t("locket.zoom_while_recording"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "zoom video recording record pinch tap button", null);
+
         self.search.addFeatureToggle(host, card, LocketSettings.CAMERA_EXIF_WATERMARK, "ic_photo_camera", false,
                 LocketStrings.t("locket.camera_exif_watermark_badge"), ToggleMode.LIVE,
                 LocketExtraDialog.FilterCategory.CAMERA, "exif camera metadata watermark badge photo", null);
@@ -417,6 +421,34 @@ final class LocketExtraMediaSections {
                 LocketStrings.t("locket.high_quality_jpeg_thumbnails"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAMERA,
                 LocketStrings.t("locket.1440px_jpeg_webp_upload"), null);
 
+        if (LocketSettings.PHOTO_UPLOAD_SIZE.isApplied()) {
+            OptionGroupViews uploadGroup = self.ui.addCollapsibleOptionGroup(card,
+                    LocketStrings.t("locket.photo_upload_size_s", self.fmt.formatPhotoUploadSizeChip()));
+            self.pauseAffectedOptionGroups.add(uploadGroup);
+            uploadGroup.setLazyContentBuilder(() -> {
+                final TextView[] sizeChip = new TextView[1];
+                sizeChip[0] = self.ui.addOptionValueRow(uploadGroup.trayContainer,
+                        LocketStrings.t("locket.photo_upload_size"),
+                        self.fmt.formatPhotoUploadSizeChip(), false,
+                        () -> self.pickers.showPhotoUploadSizePicker(host, () -> {
+                            String label = self.fmt.formatPhotoUploadSizeChip();
+                            if (sizeChip[0] != null) {
+                                sizeChip[0].setText(label);
+                            }
+                            uploadGroup.refreshSummary(LocketStrings.t("locket.photo_upload_size_s", label));
+                        }));
+                final TextView[] qualityChip = new TextView[1];
+                qualityChip[0] = self.ui.addOptionValueRow(uploadGroup.trayContainer,
+                        LocketStrings.t("locket.photo_upload_quality"),
+                        self.fmt.formatPhotoUploadQualityChip(), false,
+                        () -> self.pickers.showPhotoUploadQualityPicker(host, () -> {
+                            if (qualityChip[0] != null) {
+                                qualityChip[0].setText(self.fmt.formatPhotoUploadQualityChip());
+                            }
+                        }));
+            });
+        }
+
         if (LocketSettings.PHOTO_UPLOAD_SIZE_VIEWER.isApplied()) {
             TextView[] latestPhotoSize = new TextView[1];
             self.search.addFeatureToggle(host, card, LocketSettings.PHOTO_UPLOAD_SIZE_VIEWER, "ic_photo_library", false,
@@ -484,6 +516,9 @@ final class LocketExtraMediaSections {
                         LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_VIDEO, motionRows[0]);
                     }
                 });
+        self.search.addFeatureToggle(host, card, LocketSettings.GIF_TO_VIDEO, "ic_videocam", false,
+                LocketStrings.t("locket.gif_to_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "gif animated convert video gallery", null);
         self.search.addFeatureToggle(host, card, LocketSettings.HOLD_SHUTTER_VIDEO, "ic_videocam", false,
                 LocketStrings.t("locket.hold_shutter_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
                 "hold shutter record video release photo", null);
@@ -639,6 +674,10 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.BATTERY_TAG, "ic_text", true,
                 LocketStrings.t("locket.battery_tag"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "battery percentage charge level tag", enabled -> LocketCaptionPresets.pushLiveCustomCaptions());
+
+        self.search.addFeatureToggle(host, card, LocketSettings.CAPTION_TAGS, "ic_text", true,
+                LocketStrings.t("locket.dynamic_caption_tags"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "time date streak placeholder custom caption", enabled -> LocketCaptionPresets.pushLiveCustomCaptions());
 
         if (LocketSettings.CUSTOM_CAPTIONS_STUDIO.isApplied()) {
             View capRow = self.ui.addToggleRow(

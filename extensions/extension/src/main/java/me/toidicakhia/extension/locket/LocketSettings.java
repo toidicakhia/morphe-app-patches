@@ -491,14 +491,33 @@ public final class LocketSettings {
                             : seconds == 60
                                     ? LocketStrings.t("locket.one_minute")
                                     : LocketStrings.t("locket.d_minutes", seconds / 60));
-    public static final FeatureChoiceSetting<Integer> VIDEO_SIZE = new FeatureChoiceSetting<>("locket_extra_video_size",
-                    0, LocketPreferences.PROVIDER, "videoCrop", 0, 1080, 720, 576, 480, 368, 256, 176)
+    public static final int MIN_CUSTOM_VIDEO_SIZE = 64;
+    public static final int MAX_CUSTOM_VIDEO_SIZE = 2160;
+    public static final FeatureIntSetting VIDEO_SIZE = new FeatureIntSetting(
+                    "locket_extra_video_size", 0, LocketPreferences.PROVIDER, "videoCrop") {
+                @Override
+                protected Integer validate(Integer value) {
+                    if (value == null) return defaultValue();
+                    if (value == 0) return 0;
+                    if (value < MIN_CUSTOM_VIDEO_SIZE || value > MAX_CUSTOM_VIDEO_SIZE) return defaultValue();
+                    return value & ~1;
+                }
+            }
             .describe(size -> size <= 0
                     ? "Auto (fit 6 MiB). Applies to the next video."
                     : size + "x" + size + ". Applies to the next video.")
             .describeLocalized(size -> size <= 0
                     ? LocketStrings.t("locket.auto_fit_6_mib_applies_to_the_next_video")
                     : LocketStrings.t("locket.desc_video_size", size, size));
+    public static final FeatureChoiceSetting<Integer> PHOTO_UPLOAD_SIZE = new FeatureChoiceSetting<>(
+                    "locket_extra_photo_upload_size", 1440, LocketPreferences.PROVIDER, "photoUploadSize",
+                    1440, 2160, 3840, 7680)
+            .describe(size -> size + " px. Gallery photos are kept up to this size. Applies after restart.")
+            .describeLocalized(size -> LocketStrings.t("locket.desc_photo_upload_size", size));
+    public static final FeatureIntSetting PHOTO_UPLOAD_QUALITY = new FeatureIntSetting(
+                    "locket_extra_photo_upload_quality", 92, 50, 100, LocketPreferences.PROVIDER, "photoUploadSize")
+            .describe(percent -> percent + "%. Gallery JPEG quality. 100 keeps original detail. Applies after restart.")
+            .describeLocalized(percent -> LocketStrings.t("locket.desc_photo_upload_quality", percent));
     public static final FeatureChoiceSetting<Integer> TIMER_SECONDS = new FeatureChoiceSetting<>("locket_extra_timer_seconds", 3, LocketPreferences.PROVIDER, "cameraTimer", 3, 5, 10);
     public static final FeatureLongSetting TIME_SPOOF_MILLIS = new FeatureLongSetting("locket_extra_time_spoof_millis",
                     0L, LocketPreferences.PROVIDER, "timeSpoof")
@@ -639,6 +658,18 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "batteryTag")
             .desc(
                     "Adds a caption card with your battery level at the moment of capture. Write {battery} in a custom caption to use it there too.", "locket.desc_battery_tag");
+    public static final FeatureBoolSetting CAPTION_TAGS = new FeatureBoolSetting("locket_extra_caption_tags", true,
+                    LocketPreferences.PROVIDER, "captionTags")
+            .desc(
+                    "Adds {time}, {date} and {streak} placeholders for custom caption cards. Values are fixed at capture time.", "locket.desc_caption_tags");
+    public static final FeatureBoolSetting GIF_TO_VIDEO = new FeatureBoolSetting("locket_extra_gif_to_video", true,
+                    LocketPreferences.PROVIDER, "gifToVideo")
+            .desc(
+                    "Converts an animated GIF picked from the gallery into a video Moment. Applies to subsequent picks.", "locket.desc_gif_to_video");
+    public static final FeatureBoolSetting ZOOM_WHILE_RECORDING = new FeatureBoolSetting(
+                    "locket_extra_zoom_while_recording", true, LocketPreferences.PROVIDER, "zoomWhileRecording")
+            .desc(
+                    "Keeps the zoom button and tap-to-zoom active while recording video.", "locket.desc_zoom_while_recording");
     public static final FeatureBoolSetting WIDGET_FRIENDS = new FeatureBoolSetting("locket_extra_widget_friends", true,
                     LocketPreferences.PROVIDER, "widgetFriends")
             .desc(
@@ -1141,6 +1172,22 @@ public final class LocketSettings {
         markApplied("batteryTag");
     }
 
+    public static void markCaptionTagsPatchApplied() {
+        markApplied("captionTags");
+    }
+
+    public static void markGifToVideoPatchApplied() {
+        markApplied("gifToVideo");
+    }
+
+    public static void markZoomWhileRecordingPatchApplied() {
+        markApplied("zoomWhileRecording");
+    }
+
+    public static void markPhotoUploadSizePatchApplied() {
+        markApplied("photoUploadSize");
+    }
+
     public static void markCompactPreviewPatchApplied() {
         COMPACT_PREVIEW.markApplied();
     }
@@ -1578,6 +1625,23 @@ public final class LocketSettings {
         }
         int size = LocketSettings.VIDEO_SIZE.get();
         return size > 0 ? size : stock;
+    }
+
+    /** Max edge Locket uploads gallery photos at, after the photo-size patch. */
+    public static int effectivePhotoUploadSize(int stock) {
+        if (isPaused() || !PHOTO_UPLOAD_SIZE.isApplied()) {
+            return stock;
+        }
+        int size = PHOTO_UPLOAD_SIZE.get();
+        return size > 0 ? size : stock;
+    }
+
+    /** JPEG quality in 0..1 for gallery uploads, after the photo-size patch. */
+    public static double effectivePhotoUploadQuality(double stock) {
+        if (isPaused() || !PHOTO_UPLOAD_QUALITY.isApplied()) {
+            return stock;
+        }
+        return PHOTO_UPLOAD_QUALITY.get() / 100.0;
     }
 
     public static long effectiveRecordingDurationMs(long stockMs) {
