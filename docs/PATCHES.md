@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **424 patches** across **26 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **429 patches** across **27 apps** · back to [README](../README.md)
 
 ---
 
@@ -662,6 +662,22 @@
 | **Disable analytics / telemetry** | Stops WeDJ's Mobylog tracker from uploading usage events. |
 | **Trust user certificates** | Trusts user-installed certificates for app traffic (HttpURLConnection and WebView) so HTTPS can be inspected. |
 | **Unlock unlimited playback** | Unlocks Unlimited Playback and removes the free-version track limit. |
+
+---
+
+<a id="wifi-map-iowifimapwifimap"></a>
+
+## <img src="../.github/assets/apps/io.wifimap.wifimap.png" alt="" width="24" height="24"> WiFi Map (io.wifimap.wifimap)
+
+**Supported versions:** `8.6.83`
+
+| Patch | Details |
+|---|---|
+| **Block DexProtector telemetry** | Points the DexProtector crash-report and AMDB endpoints in libalice.so at an unresolvable host. |
+| **Bypass DexProtector native integrity checks** | Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK. |
+| **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
+| **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 
 ---
 

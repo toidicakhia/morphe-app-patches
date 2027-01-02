@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 423 bản vá cho 26 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 429 bản vá cho 27 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-423-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-26-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-429-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-27-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,7 +21,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ này có **423 bản vá** cho **26 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
+Bộ này có **429 bản vá** cho **27 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
 
 | # | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -49,8 +49,9 @@ Bộ này có **423 bản vá** cho **26 ứng dụng**. Chỉ các **phiên b�
 | 22 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `13.01.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
 | 23 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `32` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 24 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `3` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 25 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `21` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
-| 26 | **[Zalo](PATCHES.md#zalo-comzingzalo)** | `5` | `26.12.02.r1` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 25 | **[WiFi Map](PATCHES.md#wifi-map-iowifimapwifimap)** | `5` | `8.6.83` | [`io.wifimap.wifimap`](https://play.google.com/store/apps/details?id=io.wifimap.wifimap) |
+| 26 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `21` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 27 | **[Zalo](PATCHES.md#zalo-comzingzalo)** | `5` | `26.12.02.r1` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 
 Xem **[PATCHES.md](PATCHES.md)** để biết mô tả, tùy chọn và lưu ý tương thích; **[CHANGELOG.md](../CHANGELOG.md)** để xem lịch sử phát hành.
 
