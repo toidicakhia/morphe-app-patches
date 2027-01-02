@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **442 patches** across **29 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **443 patches** across **29 apps** · back to [README](../README.md)
 
 ---
 
@@ -370,7 +370,7 @@
 |---|---|
 | **Bypass PairIP** | Bypasses the PairIP license check so the repacked app starts without its signature and installer checks. |
 | **De-Googled Maps support** | Points NetMonster at the de-Googled Google Maps clone instead of stock Google Maps: the navigation deep link and map-link intents target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
-| **Fix Google Maps** | Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.<br><sub>Options: Google Maps API key</sub> |
+| **MicroG-RE support** | Redirects Google Play Services to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing, so the Google Maps SDK request for an API token succeeds on re-signed builds and the map renders through MicroG instead of Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Trust user certificates** | Trusts user-installed certificates for app traffic (OkHttp and map SDK) so HTTPS can be inspected. |
 | **Unlock Premium** | Unlocks all premium features. |
 
@@ -713,6 +713,7 @@
 | **Bypass DexProtector native integrity checks** | Rewrites libdexprotector.so (arm64-v8a, armeabi-v7a, x86_64) so the DexProtector runtime engine accepts a re-signed/repacked APK. |
 | **Bypass signature check** | Skips the Java signing-certificate check in the DexProtector application stub. |
 | **Bypass SSL pinning** | Bypasses certificate pinning and trusts user certificates for TLS inspection. |
+| **MicroG-RE support** | Redirects Google Play Services to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing, so the Google Maps SDK request for an API token succeeds on re-signed builds and the map renders through MicroG instead of Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and install-referrer permissions. |
 
 ---
