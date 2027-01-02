@@ -393,7 +393,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting DELETE_FOR_ME = new FeatureBoolSetting("locket_extra_delete_for_me", true,
                     LocketPreferences.PROVIDER, "deleteForMe")
             .desc(
-                    "Adds Delete for me to direct and group message menus. Hidden messages stay on Locket's servers; local only. Applies immediately.",
+                    "Adds Delete for me to direct and group message menus and masks hidden newest messages in the chat list preview. Hidden messages stay on Locket's servers; local only. Applies immediately.",
                     "locket.delete_for_me_note");
     public static final FeatureBoolSetting READ_RECEIPTS = new FeatureBoolSetting("locket_extra_read_receipts", true,
                     LocketPreferences.PROVIDER, "readReceipts")

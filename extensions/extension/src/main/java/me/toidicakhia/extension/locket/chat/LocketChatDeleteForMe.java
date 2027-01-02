@@ -8,9 +8,13 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -36,13 +40,96 @@ public final class LocketChatDeleteForMe {
     private static final int ACTION_ICON_FALLBACK = 0x7f070067;
     private static final int DIRECT_STATE_MASK = 524286;
     private static final int GROUP_STATE_MASK = 509;
+    private static final int DIRECT_INBOX_COPY_MASK = 20;
+    private static final int MAX_GROUP_LATEST = 512;
+    private static final String HIDDEN_PREVIEW_KEY = "locket.delete_for_me_hidden_preview";
+    private static final String HIDDEN_PREVIEW_FALLBACK = "Message hidden";
 
     private static volatile WeakReference<Object> activeDirectVm = new WeakReference<>(null);
     private static volatile WeakReference<Object> activeGroupVm = new WeakReference<>(null);
+    private static volatile WeakReference<Object> inboxVm = new WeakReference<>(null);
+    private static final Map<String, String> GROUP_LATEST = Collections.synchronizedMap(
+            new LinkedHashMap<String, String>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    return size() > MAX_GROUP_LATEST;
+                }
+            });
+    private static final Map<Object, Boolean> MASKED_LATEST =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static volatile boolean unitResolved;
     private static volatile Object unitValue;
 
     private LocketChatDeleteForMe() {}
+
+    /** Hooked at the start of the inbox state builder (`e68.j()`) to remember the inbox ViewModel. */
+    public static void captureInboxVm(Object vm) {
+        if (vm != null) inboxVm = new WeakReference<>(vm);
+    }
+
+    /**
+     * Hooked at the start of the direct inbox state constructor (`Lkg4.<init>`): replaces the
+     * latest-message preview of conversations whose newest message was hidden for this device.
+     */
+    public static Object maskDirectInbox(Object listObj) {
+        try {
+            if (!(listObj instanceof List<?>) || !LocketSettings.DELETE_FOR_ME.isActive()) return listObj;
+            ArrayList<Object> masked = maskedDirectList((List<?>) listObj, loadEntries());
+            return masked != null ? masked : listObj;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not mask direct inbox previews", error);
+            return listObj;
+        }
+    }
+
+    /**
+     * Hooked at the start of the group inbox row constructor (`Lk68.<init>`): replaces the
+     * preview text when the group's newest message was hidden for this device.
+     */
+    public static String maskGroupPreview(String groupId, String preview) {
+        String safePreview = preview == null ? "" : preview;
+        try {
+            if (!LocketSettings.DELETE_FOR_ME.isActive() || groupId == null || groupId.isEmpty()) {
+                return safePreview;
+            }
+            String latestId;
+            synchronized (GROUP_LATEST) {
+                latestId = GROUP_LATEST.get(groupId);
+            }
+            if (latestId == null || latestId.isEmpty()) return safePreview;
+            Set<String> hidden = loadEntries();
+            if (hidden == null || hidden.isEmpty()) return safePreview;
+            return hidden.contains(entryKey(groupId, latestId)) ? hiddenPreview() : safePreview;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not mask group inbox preview", error);
+            return safePreview;
+        }
+    }
+
+    /**
+     * Hooked at the start of the group record mapper (`Lm7f.X`) to remember each group's newest
+     * message id so the group inbox preview can be matched against hidden messages.
+     */
+    public static void rememberGroupLatest(Object groupDoc, String groupId, boolean cleared) {
+        try {
+            if (groupId == null || groupId.isEmpty()) return;
+            boolean active = LocketSettings.DELETE_FOR_ME.isActive();
+            String latestId = null;
+            if (active && !cleared && groupDoc != null) {
+                Object last = fieldValue(groupDoc, "g");
+                if (last != null) latestId = readString(last, "a");
+            }
+            synchronized (GROUP_LATEST) {
+                if (latestId == null || latestId.isEmpty()) {
+                    GROUP_LATEST.remove(groupId);
+                } else {
+                    GROUP_LATEST.put(groupId, latestId);
+                }
+            }
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not remember group latest message", error);
+        }
+    }
 
     /** Hooked on the direct conversation composable to remember the visible chat ViewModel. */
     public static void captureDirectVm(Object vm) {
@@ -155,12 +242,151 @@ public final class LocketChatDeleteForMe {
         if (conversationId == null || conversationId.isEmpty() || messageId == null || messageId.isEmpty()) return;
         hideEntry(conversationId, messageId);
         refreshDirect(vm);
+        refreshInbox();
     }
 
     static void hideAndRefreshGroup(Object vm, String groupId, String messageId) {
         if (groupId == null || groupId.isEmpty() || messageId == null || messageId.isEmpty()) return;
         hideEntry(groupId, messageId);
         refreshGroup(vm);
+        refreshInbox();
+    }
+
+    /**
+     * Rebuilds the inbox list so a hidden newest message no longer shows in the chat list.
+     * Direct rows are rebuilt from the masked inbox state; group rows are rebuilt through the
+     * patched `K68` constructor, which consults {@link #maskGroupPreview}.
+     */
+    private static void refreshInbox() {
+        Object vm = inboxVm.get();
+        if (vm == null) return;
+        try {
+            ReflectField stateField = Reflect.findDeclaredField(vm.getClass(), "u");
+            if (stateField != null) {
+                Object state = stateField.get(vm);
+                if (state != null) {
+                    Object list = fieldValue(state, "a");
+                    if (list instanceof List<?>) {
+                        ArrayList<Object> masked = maskedDirectList((List<?>) list, loadEntries());
+                        if (masked != null) {
+                            Object copy = copyDirectInboxState(state, masked);
+                            if (copy != null) stateField.set(vm, copy);
+                        }
+                    }
+                }
+            }
+            ReflectMethod rebuild = Reflect.findDeclaredMethod(vm.getClass(), "j");
+            if (rebuild != null) rebuild.invoke(vm);
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Could not refresh inbox previews", error);
+        }
+    }
+
+    private static Object copyDirectInboxState(Object state, ArrayList<Object> masked) {
+        try {
+            Class<?> stateClass = state.getClass();
+            ReflectMethod copy = Reflect.findDeclaredMethod(stateClass, "a",
+                    stateClass, ArrayList.class, int.class);
+            if (copy == null) return null;
+            return copy.invoke(null, state, masked, DIRECT_INBOX_COPY_MASK);
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
+    /** Returns a copy of the direct inbox list with hidden newest messages masked, or null when unchanged. */
+    static ArrayList<Object> maskedDirectList(List<?> list, Set<String> hidden) {
+        if (list == null || list.isEmpty() || hidden == null || hidden.isEmpty()) return null;
+        ArrayList<Object> masked = null;
+        for (int index = 0; index < list.size(); index++) {
+            Object item = list.get(index);
+            Object replacement = maskedDirectItem(item, hidden);
+            if (replacement != item) {
+                if (masked == null) {
+                    masked = new ArrayList<>(list.size());
+                    for (int copy = 0; copy < index; copy++) {
+                        masked.add(list.get(copy));
+                    }
+                }
+                masked.add(replacement);
+            } else if (masked != null) {
+                masked.add(item);
+            }
+        }
+        return masked;
+    }
+
+    private static Object maskedDirectItem(Object item, Set<String> hidden) {
+        if (item == null) return item;
+        try {
+            Object latest = fieldValue(item, "c");
+            if (latest == null || MASKED_LATEST.containsKey(latest)) return item;
+            String conversationId = readString(item, "a");
+            String messageId = readString(latest, "a");
+            if (conversationId == null || conversationId.isEmpty()
+                    || messageId == null || messageId.isEmpty()) return item;
+            if (!hidden.contains(entryKey(conversationId, messageId))) return item;
+
+            Class<?> latestClass = latest.getClass();
+            Object maskedLatest = buildMaskedLatest(latest, latestClass);
+            if (maskedLatest == null) return item;
+            Object peerUid = fieldValue(item, "b");
+            Object unread = fieldValue(item, "d");
+            Object isRead = fieldValue(item, "e");
+            Object alerts = fieldValue(item, "f");
+            if (!(peerUid instanceof String) || !(unread instanceof Long) || !(isRead instanceof Boolean)) {
+                return item;
+            }
+            ReflectConstructor copyCtor = Reflect.findConstructor(item.getClass(),
+                    String.class, String.class, latestClass, long.class, boolean.class, ArrayList.class);
+            if (copyCtor == null) return item;
+            @SuppressWarnings("unchecked")
+            ArrayList<Object> alertList = alerts instanceof ArrayList<?>
+                    ? (ArrayList<Object>) alerts : new ArrayList<>();
+            Object copy = copyCtor.newInstance(conversationId, peerUid, maskedLatest, (Long) unread,
+                    (Boolean) isRead, alertList);
+            if (copy == null) return item;
+            MASKED_LATEST.put(maskedLatest, Boolean.TRUE);
+            return copy;
+        } catch (Throwable error) {
+            return item;
+        }
+    }
+
+    private static Object buildMaskedLatest(Object latest, Class<?> latestClass) {
+        try {
+            ReflectField idField = Reflect.findDeclaredField(latestClass, "a");
+            ReflectField senderField = Reflect.findDeclaredField(latestClass, "b");
+            ReflectField timeField = Reflect.findDeclaredField(latestClass, "d");
+            ReflectField reactionsField = Reflect.findDeclaredField(latestClass, "h");
+            ReflectField replyField = Reflect.findDeclaredField(latestClass, "i");
+            if (idField == null || senderField == null || timeField == null
+                    || reactionsField == null || replyField == null) return null;
+            Object id = idField.get(latest);
+            Object sender = senderField.get(latest);
+            Object time = timeField.get(latest);
+            Object reactions = reactionsField.get(latest);
+            if (!(id instanceof String) || !(sender instanceof String)
+                    || time == null || reactions == null) return null;
+            ReflectConstructor ctor = Reflect.findConstructor(latestClass,
+                    String.class, String.class, String.class, timeField.getType(),
+                    String.class, String.class, String.class, List.class,
+                    replyField.getType(), boolean.class, boolean.class);
+            if (ctor == null) return null;
+            return ctor.newInstance(id, sender, hiddenPreview(), time, null, null, null, reactions,
+                    null, false, false);
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
+    static String hiddenPreview() {
+        try {
+            String label = LocketStrings.t(HIDDEN_PREVIEW_KEY);
+            if (label != null && !label.isEmpty() && !HIDDEN_PREVIEW_KEY.equals(label)) return label;
+        } catch (Throwable ignored) {
+        }
+        return HIDDEN_PREVIEW_FALLBACK;
     }
 
     private static void refreshDirect(Object vm) {
@@ -336,6 +562,16 @@ public final class LocketChatDeleteForMe {
             ReflectField field = Reflect.findDeclaredField(target.getClass(), fieldName);
             Object value = field == null ? null : field.get(target);
             return value instanceof String ? (String) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object fieldValue(Object target, String fieldName) {
+        if (target == null) return null;
+        try {
+            ReflectField field = Reflect.findDeclaredField(target.getClass(), fieldName);
+            return field == null ? null : field.get(target);
         } catch (Throwable ignored) {
             return null;
         }

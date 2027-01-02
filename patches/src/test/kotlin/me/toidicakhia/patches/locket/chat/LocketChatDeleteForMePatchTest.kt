@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -74,6 +75,86 @@ class LocketChatDeleteForMePatchTest {
     fun `rejects a group chat layout without the action list snapshot`() {
         val method = groupMethod(86, withSnapshot = false)
         assertFailsWith<PatchException> { method.hookGroupDeleteForMeAction() }
+    }
+
+    @Test
+    fun `masks the direct inbox list before the state stores it`() {
+        val method = simpleMethod(
+            "Lkg4;", "<init>",
+            listOf("Ljava/util/List;", "Z", "Z", "Lhx3;", "Z"), "V", 6, isConstructor = true,
+        )
+        method.hookDirectInboxPreview()
+
+        val body = method.instructions.toList()
+        val invoke = body[0]
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, invoke.opcode)
+        assertEquals(MASK_DIRECT_HOOK, (invoke as ReferenceInstruction).reference.toString())
+        assertEquals(1, (invoke as RegisterRangeInstruction).startRegister)
+        assertEquals(1, invoke.registerCount)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, body[1].opcode)
+        assertEquals(1, (body[1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.CHECK_CAST, body[2].opcode)
+        assertEquals(1, (body[2] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.RETURN_VOID, body[3].opcode)
+    }
+
+    @Test
+    fun `masks the group inbox row preview from the group id and preview registers`() {
+        val parameters = listOf(
+            "Ljava/lang/String;", "Lob7;", "Ljava/lang/String;", "Ljava/lang/String;", "Lxhe;",
+            "J", "J", "Ljava/util/List;", "Z", "Z", "Ljava/lang/String;", "Ljava/lang/String;",
+            "Lm27;", "Lh68;", "Ljava/lang/String;",
+        )
+        val method = simpleMethod("Lk68;", "<init>", parameters, "V", 18, isConstructor = true)
+        method.hookGroupInboxPreview()
+
+        val body = method.instructions.toList()
+        val invoke = body[0]
+        assertEquals(Opcode.INVOKE_STATIC, invoke.opcode)
+        assertEquals(MASK_GROUP_HOOK, (invoke as ReferenceInstruction).reference.toString())
+        val registers = invoke as FiveRegisterInstruction
+        assertEquals(2, registers.registerCount)
+        assertEquals(1, registers.registerC)
+        assertEquals(4, registers.registerD)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, body[1].opcode)
+        assertEquals(4, (body[1] as OneRegisterInstruction).registerA)
+    }
+
+    @Test
+    fun `remembers each group's newest message in the group record mapper`() {
+        val method = simpleMethod("Lm7f;", "X", listOf("Lf77;", "Ljava/lang/String;", "Z"), "Lcb7;", 4)
+        method.hookGroupLatestPreview()
+
+        val body = method.instructions.toList()
+        val invoke = body[0]
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, invoke.opcode)
+        assertEquals(REMEMBER_GROUP_HOOK, (invoke as ReferenceInstruction).reference.toString())
+        assertEquals(1, (invoke as RegisterRangeInstruction).startRegister)
+        assertEquals(3, invoke.registerCount)
+    }
+
+    private fun simpleMethod(
+        type: String,
+        name: String,
+        parameters: List<String>,
+        returnType: String,
+        registers: Int,
+        isConstructor: Boolean = false,
+    ): MutableMethod {
+        val access = if (isConstructor) {
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value
+        } else {
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
+        }
+        val method = MutableMethod(
+            ImmutableMethod(
+                type, name,
+                parameters.map { ImmutableMethodParameter(it, null, null) },
+                returnType, access, null, null, MutableMethodImplementation(registers),
+            ),
+        )
+        method.addInstructions(0, "return-void")
+        return method
     }
 
     private fun directMethod(registers: Int = 92): MutableMethod {
@@ -144,5 +225,11 @@ class LocketChatDeleteForMePatchTest {
             "->decorateDirectMenu(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;"
         const val GROUP_HOOK = "Lme/toidicakhia/extension/locket/chat/LocketChatDeleteForMe;" +
             "->addGroupAction(Ljava/lang/Object;Ljava/lang/Object;)V"
+        const val MASK_DIRECT_HOOK = "Lme/toidicakhia/extension/locket/chat/LocketChatDeleteForMe;" +
+            "->maskDirectInbox(Ljava/lang/Object;)Ljava/lang/Object;"
+        const val MASK_GROUP_HOOK = "Lme/toidicakhia/extension/locket/chat/LocketChatDeleteForMe;" +
+            "->maskGroupPreview(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+        const val REMEMBER_GROUP_HOOK = "Lme/toidicakhia/extension/locket/chat/LocketChatDeleteForMe;" +
+            "->rememberGroupLatest(Ljava/lang/Object;Ljava/lang/String;Z)V"
     }
 }

@@ -48,6 +48,42 @@ private object GroupConversationStateTransformFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
+private object DirectInboxStatePreviewFingerprint : Fingerprint(
+    definingClass = "Lkg4;",
+    name = "<init>",
+    parameters = listOf("Ljava/util/List;", "Z", "Z", "Lhx3;", "Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+)
+
+private object GroupInboxRowPreviewFingerprint : Fingerprint(
+    definingClass = "Lk68;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lob7;", "Ljava/lang/String;", "Ljava/lang/String;", "Lxhe;",
+        "J", "J", "Ljava/util/List;", "Z", "Z", "Ljava/lang/String;", "Ljava/lang/String;",
+        "Lm27;", "Lh68;", "Ljava/lang/String;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+)
+
+private object GroupRecordPreviewFingerprint : Fingerprint(
+    definingClass = "Lm7f;",
+    name = "X",
+    parameters = listOf("Lf77;", "Ljava/lang/String;", "Z"),
+    returnType = "Lcb7;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+)
+
+private object InboxStateBuilderFingerprint : Fingerprint(
+    definingClass = "Le68;",
+    name = "j",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
 private object DeleteForMeGroupConversationContentFingerprint : Fingerprint(
     definingClass = "Ld97;",
     name = "d",
@@ -88,8 +124,9 @@ private object DeleteForMeGroupConversationContentFingerprint : Fingerprint(
 @Suppress("unused")
 val locketChatDeleteForMePatch = patch(
     name = "Delete for me (local)",
-    description = "Adds Delete for me to direct and group message menus. Hidden messages are removed from this " +
-        "device only; Locket's servers and other members keep them. A Locket Extra switch controls it.",
+    description = "Adds Delete for me to direct and group message menus and masks hidden newest messages in " +
+        "the chat list preview. Hidden messages are removed from this device only; Locket's servers and other " +
+        "members keep them. A Locket Extra switch controls it.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -133,7 +170,55 @@ val locketChatDeleteForMePatch = patch(
 
         LocketDirectConversationComposedFingerprint.matchSingle().method.hookDirectDeleteMenu()
         DeleteForMeGroupConversationContentFingerprint.matchSingle().method.hookGroupDeleteForMeAction()
+
+        // Keep the inbox chat list previews in sync with hidden newest messages.
+        DirectInboxStatePreviewFingerprint.matchSingle().method.hookDirectInboxPreview()
+        GroupInboxRowPreviewFingerprint.matchSingle().method.hookGroupInboxPreview()
+        GroupRecordPreviewFingerprint.matchSingle().method.hookGroupLatestPreview()
+        InboxStateBuilderFingerprint.matchSingle().method.addInstruction(
+            0, "invoke-static/range {p0 .. p0}, $DELETE_FOR_ME->captureInboxVm(Ljava/lang/Object;)V",
+        )
     }
+}
+
+/** Direct inbox state (`Lkg4.<init>`): mask the chat list preview of hidden newest messages. */
+internal fun MutableMethod.hookDirectInboxPreview() {
+    addInstructions(
+        0,
+        """
+            invoke-static/range {p1 .. p1}, $DELETE_FOR_ME->maskDirectInbox(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p1
+            check-cast p1, Ljava/util/List;
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Group inbox row (`Lk68.<init>`): mask the preview text when the newest group message is hidden.
+ * The constructor has no locals, so parameter registers are plain `v1` (group id) and `v4`.
+ */
+internal fun MutableMethod.hookGroupInboxPreview() {
+    if (implementation?.registerCount != 18) {
+        throw PatchException(
+            "Delete for me: unexpected group inbox row register count " +
+                "${implementation?.registerCount} (expected 18).",
+        )
+    }
+    addInstructions(
+        0,
+        """
+            invoke-static {v1, v4}, $DELETE_FOR_ME->maskGroupPreview(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v4
+        """.trimIndent(),
+    )
+}
+
+/** Group record mapper (`Lm7f.X`): remember the group's newest message id for preview masking. */
+internal fun MutableMethod.hookGroupLatestPreview() {
+    addInstructions(
+        0,
+        "invoke-static/range {p0 .. p2}, $DELETE_FOR_ME->rememberGroupLatest(Ljava/lang/Object;Ljava/lang/String;Z)V",
+    )
 }
 
 /**

@@ -3977,7 +3977,7 @@
     },
     {
       "name": "Delete for me (local)",
-      "description": "Adds Delete for me to direct and group message menus. Hidden messages are removed from this device only; Locket's servers and other members keep them. A Locket Extra switch controls it.",
+      "description": "Adds Delete for me to direct and group message menus and masks hidden newest messages in the chat list preview. Hidden messages are removed from this device only; Locket's servers and other members keep them. A Locket Extra switch controls it.",
       "default": true,
       "category": "Chat",
       "compatiblePackages": [

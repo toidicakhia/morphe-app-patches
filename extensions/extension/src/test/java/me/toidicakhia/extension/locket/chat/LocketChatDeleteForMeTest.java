@@ -215,6 +215,231 @@ class LocketChatDeleteForMeTest {
         public boolean f = true;
     }
 
+    public static final class FakeTime {}
+
+    public static final class FakeLatest {
+        public final String a;
+        public final String b;
+        public final String c;
+        public final FakeTime d;
+        public final String e;
+        public final String f;
+        public final String g;
+        public final List<Object> h;
+        public final Object i;
+        public final boolean j;
+        public final boolean k;
+
+        public FakeLatest(String a, String b, String c, FakeTime d, String e, String f, String g,
+                List<Object> h, Object i, boolean j, boolean k) {
+            this.a = a;
+            this.b = b;
+            this.c = c;
+            this.d = d;
+            this.e = e;
+            this.f = f;
+            this.g = g;
+            this.h = h;
+            this.i = i;
+            this.j = j;
+            this.k = k;
+        }
+    }
+
+    public static final class FakeConversation {
+        public final String a;
+        public final String b;
+        public final FakeLatest c;
+        public final long d;
+        public final boolean e;
+        public final ArrayList<Object> f;
+
+        public FakeConversation(String a, String b, FakeLatest c, long d, boolean e, ArrayList<Object> f) {
+            this.a = a;
+            this.b = b;
+            this.c = c;
+            this.d = d;
+            this.e = e;
+            this.f = f;
+        }
+    }
+
+    public static final class FakeInboxState {
+        public final List<Object> a;
+        public final boolean b;
+        public final boolean c;
+        public final Object d;
+        public final boolean e;
+
+        public FakeInboxState(List<Object> a, boolean b, boolean c, Object d, boolean e) {
+            this.a = a;
+            this.b = b;
+            this.c = c;
+            this.d = d;
+            this.e = e;
+        }
+
+        public static FakeInboxState a(FakeInboxState self, ArrayList list, int mask) {
+            List<Object> next = (mask & 1) != 0 ? self.a : list;
+            boolean fromCache = (mask & 4) != 0 ? self.c : true;
+            boolean listenerDown = (mask & 16) != 0 ? self.e : true;
+            return new FakeInboxState(next, self.b, fromCache, self.d, listenerDown);
+        }
+    }
+
+    public static final class FakeInboxVm {
+        public Object u;
+        public int rebuilds;
+
+        public void j() {
+            rebuilds++;
+        }
+    }
+
+    public static final class FakeLastGroupMessage {
+        public final String a;
+
+        public FakeLastGroupMessage(String a) {
+            this.a = a;
+        }
+    }
+
+    public static final class FakeGroupDoc {
+        public final Object g;
+
+        public FakeGroupDoc(Object g) {
+            this.g = g;
+        }
+    }
+
+    @Test
+    void masksDirectInboxPreviewOfHiddenNewestMessage() throws Exception {
+        LocketSettings.markDeleteForMePatchApplied();
+        LocketChatDeleteForMe.hideEntry("conv-1", "m-2");
+
+        FakeTime time = new FakeTime();
+        List<Object> reactions = new ArrayList<>();
+        ArrayList<Object> alerts = new ArrayList<>();
+        FakeLatest hidden = new FakeLatest("m-2", "peer-1", "secret text", time, "snap", "thumb",
+                "reply", reactions, "replyRef", true, true);
+        ArrayList<Object> visibleAlerts = new ArrayList<>();
+        FakeConversation conversation1 = new FakeConversation("conv-1", "peer-1", hidden, 1234L, true, visibleAlerts);
+        FakeLatest shown = new FakeLatest("m-9", "peer-2", "hello", new FakeTime(), null, null,
+                null, new ArrayList<>(), null, false, false);
+        FakeConversation conversation2 = new FakeConversation("conv-2", "peer-2", shown, 99L, false, new ArrayList<>());
+        List<Object> list = new ArrayList<>(Arrays.asList(conversation1, conversation2));
+
+        Object masked = LocketChatDeleteForMe.maskDirectInbox(list);
+        assertTrue(masked instanceof ArrayList<?>);
+        assertTrue(masked != list);
+        List<?> rows = (List<?>) masked;
+        assertEquals(2, rows.size());
+        assertTrue(rows.get(1) == conversation2);
+        Object first = rows.get(0);
+        assertTrue(first instanceof FakeConversation && first != conversation1);
+        assertEquals("conv-1", fieldValue(first, "a"));
+        assertEquals("peer-1", fieldValue(first, "b"));
+        assertEquals(1234L, fieldValue(first, "d"));
+        assertEquals(true, fieldValue(first, "e"));
+        assertTrue(fieldValue(first, "f") == visibleAlerts);
+        Object latest = fieldValue(first, "c");
+        assertTrue(latest instanceof FakeLatest && latest != hidden);
+        assertEquals("m-2", fieldValue(latest, "a"));
+        assertEquals("peer-1", fieldValue(latest, "b"));
+        assertEquals(LocketChatDeleteForMe.hiddenPreview(), fieldValue(latest, "c"));
+        assertTrue(fieldValue(latest, "d") == time);
+        assertNull(fieldValue(latest, "e"));
+        assertNull(fieldValue(latest, "f"));
+        assertNull(fieldValue(latest, "g"));
+        assertTrue(fieldValue(latest, "h") == reactions);
+        assertNull(fieldValue(latest, "i"));
+        assertEquals(false, fieldValue(latest, "j"));
+        assertEquals(false, fieldValue(latest, "k"));
+
+        // Already masked rows are left untouched.
+        assertSame(masked, LocketChatDeleteForMe.maskDirectInbox(masked));
+        // Hiding an older (non-latest) message id never masks the newest preview.
+        LocketChatDeleteForMe.hideEntry("conv-2", "older");
+        List<?> again = (List<?>) LocketChatDeleteForMe.maskDirectInbox(list);
+        assertTrue(again != list);
+        assertTrue(again.get(1) == conversation2);
+        assertEquals("hello", fieldValue(fieldValue(again.get(1), "c"), "c"));
+    }
+
+    @Test
+    void masksGroupInboxPreviewOnlyWhileTheNewestMessageIsHidden() {
+        LocketSettings.markDeleteForMePatchApplied();
+        Object doc = new FakeGroupDoc(new FakeLastGroupMessage("g-3"));
+        LocketChatDeleteForMe.rememberGroupLatest(doc, "group-1", false);
+        assertEquals("hello", LocketChatDeleteForMe.maskGroupPreview("group-1", "hello"));
+        assertEquals("", LocketChatDeleteForMe.maskGroupPreview("group-1", null));
+
+        LocketChatDeleteForMe.hideEntry("group-1", "g-3");
+        assertEquals(LocketChatDeleteForMe.hiddenPreview(),
+                LocketChatDeleteForMe.maskGroupPreview("group-1", "hello"));
+        assertEquals("Message hidden", LocketChatDeleteForMe.hiddenPreview());
+
+        // A newer group message shows normally again.
+        LocketChatDeleteForMe.rememberGroupLatest(new FakeGroupDoc(new FakeLastGroupMessage("g-4")),
+                "group-1", false);
+        assertEquals("goodbye", LocketChatDeleteForMe.maskGroupPreview("group-1", "goodbye"));
+
+        // Clearing the group's last message drops the tracked id.
+        LocketChatDeleteForMe.rememberGroupLatest(doc, "group-1", true);
+        LocketChatDeleteForMe.hideEntry("group-1", "g-4");
+        assertEquals("goodbye", LocketChatDeleteForMe.maskGroupPreview("group-1", "goodbye"));
+    }
+
+    @Test
+    void groupPreviewMaskingRespectsInactiveSwitch() {
+        LocketSettings.markDeleteForMePatchApplied();
+        LocketChatDeleteForMe.rememberGroupLatest(new FakeGroupDoc(new FakeLastGroupMessage("g-3")),
+                "group-1", false);
+        LocketChatDeleteForMe.hideEntry("group-1", "g-3");
+        preferences.edit().putBoolean(LocketSettings.DELETE_FOR_ME.key(), false).apply();
+        assertEquals("hello", LocketChatDeleteForMe.maskGroupPreview("group-1", "hello"));
+
+        ArrayList<Object> list = new ArrayList<>();
+        list.add(new FakeConversation("conv-1", "peer-1",
+                new FakeLatest("m-2", "peer-1", "secret", new FakeTime(), null, null, null,
+                        new ArrayList<>(), null, false, false), 1L, true, new ArrayList<>()));
+        LocketChatDeleteForMe.hideEntry("conv-1", "m-2");
+        assertSame(list, LocketChatDeleteForMe.maskDirectInbox(list));
+    }
+
+    @Test
+    void hidingLatestMessageRefreshesTheInboxList() {
+        LocketSettings.markDeleteForMePatchApplied();
+        FakeConversation visible = new FakeConversation("conv-2", "peer-2",
+                new FakeLatest("m-9", "peer-2", "hello", new FakeTime(), null, null, null,
+                        new ArrayList<>(), null, false, false), 1L, false, new ArrayList<>());
+        FakeConversation hidden = new FakeConversation("conv-1", "peer-1",
+                new FakeLatest("m-2", "peer-1", "secret", new FakeTime(), null, null, null,
+                        new ArrayList<>(), null, false, false), 2L, true, new ArrayList<>());
+        List<Object> rows = new ArrayList<>(Arrays.asList(hidden, visible));
+        FakeInboxState original = new FakeInboxState(rows, true, false, "failure", true);
+        FakeInboxVm inbox = new FakeInboxVm();
+        inbox.u = original;
+        LocketChatDeleteForMe.captureInboxVm(inbox);
+
+        LocketChatDeleteForMe.hideAndRefreshGroup(null, "group-1", "g-3");
+        assertEquals(1, inbox.rebuilds);
+        assertSame(original, inbox.u);
+
+        LocketChatDeleteForMe.hideAndRefreshDirect(null, "conv-1", "m-2");
+        assertTrue(inbox.u instanceof FakeInboxState && inbox.u != original);
+        FakeInboxState updated = (FakeInboxState) inbox.u;
+        assertEquals(true, updated.b);
+        assertEquals(false, updated.c);
+        assertEquals("failure", updated.d);
+        assertEquals(true, updated.e);
+        assertEquals(2, updated.a.size());
+        assertEquals(LocketChatDeleteForMe.hiddenPreview(),
+                fieldValue(fieldValue(updated.a.get(0), "c"), "c"));
+        assertTrue(updated.a.get(1) == visible);
+        assertEquals(2, inbox.rebuilds);
+    }
+
     private static Object directState(List<Object> messages) throws ReflectiveOperationException {
         return Reflect.constructor(Reflect.loadClass("dg4"), List.class).newInstance(messages);
     }
