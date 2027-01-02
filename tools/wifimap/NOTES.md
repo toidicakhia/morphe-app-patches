@@ -267,7 +267,7 @@ manual loader:
   screen (`MainActivity` displayed, no crash in logcat) on the real
   device.
 
-## Google Maps SDK authorization on re-signed builds (known limitation)
+## Google Maps SDK authorization on re-signed builds (fixed by MicroG-RE support)
 
 The map screen on 8.6.83 uses the Google Maps SDK for Android
 (`com.google.android.gms.maps.MapView`, `kh0.c`/`kh0.e`; `kh0.f` calls
@@ -301,13 +301,35 @@ key/certificate pair server-side.
   markers), and neither log line appears. The device has working internet
   (tiles resolve and the stock app renders them), so this is not a network or
   GLMap renderer issue.
-- Consequence: a patched 8.6.83 build can only show the Google map if it is
-  given a Google Maps API key that accepts the re-signed certificate (e.g. a
-  key without Android-app restrictions, or one restricted to
-  `io.wifimap.wifimap` + the re-signed SHA-1). No such key is available to
-  the patch bundle, so the Google map stays blank on re-signed builds; this
-  is tracked as `WIFIMAP-MAPS-001` in `docs/PATCH_QA_BUGS.md`. Everything
-  else (startup, onboarding, account, Wi-Fi lists, app features) works.
+- Consequence without the fix: a patched 8.6.83 build shows a blank map
+  unless it is given a Google Maps API key that accepts the re-signed
+  certificate (e.g. a key without Android-app restrictions, or one restricted
+  to `io.wifimap.wifimap` + the re-signed SHA-1). No such key is available to
+  the patch bundle. Everything else (startup, onboarding, account, Wi-Fi
+  lists, app features) works.
 - Investigated fix that is not shipped: a `mapsApiKey` patch option replacing
   the key in the manifest/remote config. It needs a valid key to be useful and
   could not be validated; none was embedded in the bundle.
+- Shipped fix: the opt-in **MicroG-RE support** patch (`default = false`)
+  redirects Google Play Services to MicroG (Morphe MicroG 8 / MicroG-RE /
+  custom vendor group ID) with package and signature spoofing. MicroG then
+  renders the map through its Mapbox-based maps module instead of Google Play
+  services.
+  - Hooks `GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)`
+    to return 0 and `GoogleSignatureVerifier.zza(PackageInfo, boolean)` to
+    accept the configured MicroG vendor package; adds the manifest queries and
+    the `SPOOFED_PACKAGE_NAME` / `SPOOFED_PACKAGE_SIGNATURE` metadata
+    (`io.wifimap.wifimap`, stock cert SHA-1
+    `d498f7188bbe0099368cfa47e68bc6eaf3be6b6f`).
+  - Verified on Samsung SM-A135F (Android 14, armeabi-v7a) with the patched
+    armv7 XAPK (4 patches: Bypass DexProtector native integrity checks, Bypass
+    signature check, MicroG-RE support, Remove ad ID permissions) and Morphe
+    MicroG 8.0.2 (`app.morphe.android.gms`): logcat shows
+    `GmsMapCreator: Mapbox-based Map initialized (preferred renderer was 0)`,
+    `SpoofUtils: package name of io.wifimap.wifimap spoofed to io.wifimap.wifimap`,
+    Mapbox tile requests and screenshots with tiles, labels, POIs and the
+    location marker; no `Authorization failure` / `INVALID_ARGUMENT`.
+  - MicroG-RE 7.6.2 crashes inside MicroG's Mapbox
+    `GoogleMapImpl.getLowestAnnotationLayerId` (`std::bad_alloc`); Morphe
+    MicroG 8.0.2 is required. A re-signed build without MicroG still shows a
+    blank map.
