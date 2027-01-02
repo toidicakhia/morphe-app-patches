@@ -45,6 +45,7 @@ public final class WiFiKeyExtraEntry {
     /** Injected into {@code WifiApp.onCreate()} to bind the Extra preferences early. */
     public static void install(Context context) {
         WiFiKeyExtraPreferences.init(context);
+        WiFiKeyPasswordSaver.install(context);
     }
 
     /**
