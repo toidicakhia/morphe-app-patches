@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **437 patches** across **28 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **436 patches** across **28 apps** · back to [README](../README.md)
 
 ---
 
@@ -68,7 +68,7 @@
 
 ## 📦 Claude (com.anthropic.claude)
 
-**Supported versions:** `1.261230.19`
+**Supported versions:** `1.261231.19`
 
 | Patch | Details |
 |---|---|
@@ -704,7 +704,7 @@
 
 ## <img src="../.github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" width="24" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
 
-**Supported versions:** `5.6.9`
+**Supported versions:** `5.6.11`
 
 | Patch | Details |
 |---|---|
@@ -725,7 +725,6 @@
 | **Save Wi-Fi passwords to system settings** | After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only. |
 | **Skip foreground splash screen** | Skips the hot foreground splash activity that shows ads when returning to the app. |
 | **Skip rating and in-app review prompts** | Suppresses the automatic Play Store rating / in-app review prompt after connecting. |
-| **Skip region check** | Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog. |
 | **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |

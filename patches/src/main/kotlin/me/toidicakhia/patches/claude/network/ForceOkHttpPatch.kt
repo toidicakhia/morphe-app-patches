@@ -10,6 +10,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 
 /**
  * The delegated-property reader behind Claude's internal-settings holder.
@@ -61,7 +62,7 @@ val claudeForceOkHttpPatch = patch(
             "no QUIC/Cronet benefits on connections that used it.",
     default = false
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     execute {
         forceInternalFlag(delegateField = "N", label = "okhttp")

@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**A curated collection of 436 Android app patches across 28 apps, built for [Morphe](https://morphe.software).**
+**A curated collection of 435 Android app patches across 28 apps, built for [Morphe](https://morphe.software).**
 
 [English](README.md) · [Tiếng Việt](docs/README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-436-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-435-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,14 +21,14 @@
 
 ## What's Inside
 
-This bundle has **436 patches** for **28 apps**. Only the **exact versions** below are supported; newer releases usually need updated fingerprints.
+This bundle has **435 patches** for **28 apps**. Only the **exact versions** below are supported; newer releases usually need updated fingerprints.
 
 | # | App | Patches | Supported Version | Package ID |
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `17` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](docs/PATCHES.md#azota-student-aztazt)** | `6` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
 | 3 | **[Chess DNA](docs/PATCHES.md#chess-dna-combase69a04516fd2be6e9fdd5fbdeapp)** | `4` | `1.0.21` | [`com.base69a04516fd2be6e9fdd5fbde.app`](https://play.google.com/store/apps/details?id=com.base69a04516fd2be6e9fdd5fbde.app) |
-| 4 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `13` | `1.261230.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
+| 4 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `13` | `1.261231.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 5 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `11` | `7.6.13.1224`, `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 6 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `14` | `3.3` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 7 | **[HTTP Sniffer](docs/PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.3-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
@@ -51,7 +51,7 @@ This bundle has **436 patches** for **28 apps**. Only the **exact versions** bel
 | 24 | **[W3Schools](docs/PATCHES.md#w3schools-comw3schoolsappprod)** | `32` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 25 | **[WeDJ](docs/PATCHES.md#wedj-compioneerdjwedj)** | `3` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 26 | **[WiFi Map](docs/PATCHES.md#wifi-map-iowifimapwifimap)** | `5` | `8.6.83` | [`io.wifimap.wifimap`](https://play.google.com/store/apps/details?id=io.wifimap.wifimap) |
-| 27 | **[WiFi Master](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `21` | `5.6.9` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 27 | **[WiFi Master](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.11` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 | 28 | **[Zalo](docs/PATCHES.md#zalo-comzingzalo)** | `5` | `26.12.02.r1` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 
 See **[PATCHES.md](docs/PATCHES.md)** for patch descriptions, options, and compatibility notes; **[CHANGELOG.md](CHANGELOG.md)** for release history.
