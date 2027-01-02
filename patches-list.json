@@ -13781,6 +13781,40 @@
       "options": []
     },
     {
+      "name": "Search in chat",
+      "description": "Adds a search button in the chat screen to find text in loaded direct and group messages and to load older ones while searching. A Locket Extra switch controls it. Applies immediately.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Search rules",
       "description": "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box is a full-width single-line bar directly below the Custom rules header, inset like the section headers, with no floating label so the placeholder stays centered.",
       "default": true,

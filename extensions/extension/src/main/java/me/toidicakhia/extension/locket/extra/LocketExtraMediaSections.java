@@ -799,6 +799,9 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.MUTE_CHAT, "ic_mute", true,
                 LocketStrings.t("locket.mute_chat"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "chat mute notifications silence direct group conversation", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.SEARCH_CHAT, "ic_search", true,
+                LocketStrings.t("locket.chat_search"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat search find message text history older load", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);

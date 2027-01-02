@@ -415,6 +415,11 @@ public final class LocketSettings {
             .desc(
                     "Lets you mute push notifications for individual direct chats from the chat preview. Applies immediately.",
                     "locket.mute_chat_note");
+    public static final FeatureBoolSetting SEARCH_CHAT = new FeatureBoolSetting("locket_extra_search_chat", true,
+                    LocketPreferences.PROVIDER, "chatSearch")
+            .desc(
+                    "Adds a search button in the chat screen to find text in loaded messages and load older ones while searching. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.chat_search_note");
     public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
                     "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
             .desc("Records the file size and dimensions of photo moment uploads for this session.",
@@ -1402,6 +1407,10 @@ public final class LocketSettings {
 
     public static void markChatMutePatchApplied() {
         markApplied("chatMute");
+    }
+
+    public static void markChatSearchPatchApplied() {
+        markApplied("chatSearch");
     }
 
     public static void markGhostChatPatchApplied() {
