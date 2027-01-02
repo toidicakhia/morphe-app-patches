@@ -110,14 +110,6 @@ IQChess 2.5.5 là ứng dụng Flutter huấn luyện cờ với engine C++ trê
 
 Các ứng dụng Flutter trong bộ này (Azota Student, TDTU Student, Chess DNA, IQChess) dùng trust store BoringSSL riêng của Dart, đọc kho CA hệ thống (`/system/etc/security/cacerts`) và bỏ qua network security config của Android. Vì vậy bản vá `network_security_config` chỉ bao được traffic Java/WebView native của các ứng dụng đó, không áp dụng cho HTTP của Dart. HTTP Sniffer vốn đã có cấu hình tin CA người dùng, còn Universal Copy mặc định xóa quyền INTERNET.
 
-### WiFi Map — bản đồ Google trống trên bản ký lại
-
-WiFi Map 8.6.83 vẽ bản đồ mặc định bằng Google Maps SDK. Google Play services xin API token cho ứng dụng bằng cách đọc chứng chỉ ký của APK **trong tiến trình GMS**, rồi Google đối chiếu chứng chỉ đó với Maps API key nhúng trong app. Bản ký lại/đóng gói lại mang chứng chỉ của patcher thay vì của WiFi Map, nên Google từ chối cặp này: app ghi log `Google Android Maps SDK: Authorization failure`, GMS ghi `Error requesting API token. StatusCode=INVALID_ARGUMENT`, và màn bản đồ trống (xám tối) dù phần còn lại của app — khởi động, onboarding, tài khoản, danh sách Wi-Fi và cài đặt — vẫn hoạt động. Giả mạo chứng chỉ trong tiến trình app không có tác dụng vì GMS đọc chứng chỉ thật. Bản vá tùy chọn **MicroG-RE support** (mặc định tắt) khắc phục bằng cách chuyển Google Play Services sang MicroG (Morphe MicroG 8 / MicroG-RE) kèm giả mạo package và chữ ký, để bản đồ vẽ qua module renderer Mapbox tích hợp của MicroG. Cần cài sẵn ứng dụng MicroG: Morphe MicroG 8.0.2 vẽ được bản đồ, còn MicroG-RE 7.6.2 bị crash trong `GoogleMapImpl` của Mapbox (`std::bad_alloc`). Bản ký lại không có MicroG vẫn hiện bản đồ trống. Xem [tools/wifimap/NOTES.md](../tools/wifimap/NOTES.md).
-
-### NetMonster — bản đồ Google trống trên bản ký lại
-
-NetMonster 5.5.0 cũng vẽ bản đồ bằng Google Maps SDK, nên cùng phép kiểm tra chứng chỉ trong tiến trình GMS: bản ký lại ghi log `Error requesting API token` và bản đồ trống. Giả mạo chứng chỉ trong tiến trình app không đổi được chứng chỉ mà GMS đọc, nên bản vá **Fix Google Maps** cũ (giả mạo chứng chỉ trong app kèm tùy chọn `mapsApiKey`) đã được bỏ. Bản vá tùy chọn **MicroG-RE support** khắc phục bằng cách chuyển Google Play Services sang MicroG (Morphe MicroG 8 / MicroG-RE) kèm giả mạo package và chữ ký: MicroG gửi digest chứng chỉ gốc đã giả mạo cùng Maps API key của NetMonster rồi vẽ bản đồ qua module maps dựa trên Mapbox của nó. Cần cài sẵn ứng dụng MicroG. Xem `NM-001` trong [PATCH_QA_BUGS.md](PATCH_QA_BUGS.md) và [tools/netmonster/NOTES.md](../tools/netmonster/NOTES.md).
-
 ## Tự build từ mã nguồn
 
 Yêu cầu **JDK 21**, **Android SDK 36** (`ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`) và tài khoản GitHub có token quyền `read:packages` cho Morphe GitHub Packages registry.
