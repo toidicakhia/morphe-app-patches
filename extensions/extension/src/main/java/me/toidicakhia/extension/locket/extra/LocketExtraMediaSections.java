@@ -796,6 +796,9 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.QUICK_REACTIONS_5, "ic_heart", true,
                 LocketStrings.t("locket.quick_reactions_5"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "chat quick reaction emoji row five limit", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.MUTE_CHAT, "ic_mute", true,
+                LocketStrings.t("locket.mute_chat"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat mute notifications silence direct group conversation", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);

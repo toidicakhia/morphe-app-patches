@@ -410,6 +410,11 @@ public final class LocketSettings {
             .desc(
                     "Shows up to five emojis in the chat composer quick-reaction row instead of three. A Locket Extra switch controls it. Applies immediately.",
                     "locket.quick_reactions_5_note");
+    public static final FeatureBoolSetting MUTE_CHAT = new FeatureBoolSetting("locket_extra_mute_chat", true,
+                    LocketPreferences.PROVIDER, "chatMute")
+            .desc(
+                    "Lets you mute push notifications for individual direct chats from the chat preview. Applies immediately.",
+                    "locket.mute_chat_note");
     public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
                     "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
             .desc("Records the file size and dimensions of photo moment uploads for this session.",
@@ -1393,6 +1398,10 @@ public final class LocketSettings {
 
     public static void markQuickReactions5PatchApplied() {
         markApplied("quickReactions5");
+    }
+
+    public static void markChatMutePatchApplied() {
+        markApplied("chatMute");
     }
 
     public static void markGhostChatPatchApplied() {
