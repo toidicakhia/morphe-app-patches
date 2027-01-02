@@ -50,6 +50,7 @@ import me.toidicakhia.patches.locket.camera.patchVideoTransformBody
 import me.toidicakhia.patches.locket.camera.replaceRange
 import me.toidicakhia.patches.locket.camera.wrapPreviewSurfaceProvider
 import me.toidicakhia.patches.locket.extra.injectExtraGoldRow
+import me.toidicakhia.patches.locket.extra.tintExtraGear
 import me.toidicakhia.patches.locket.history.computeCodeUnits
 import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.locket.history.isOverwrittenBeforeRead
@@ -59,6 +60,31 @@ import me.toidicakhia.patches.locket.widget.patchWidgetRenderMethod
 import me.toidicakhia.patches.locket.widget.patchWidgetTimestamp
 
 class LocketBytecodeHelpersTest {
+
+    @Test
+    fun extraGearTintReachesOnlyTheIconFilterArgument() {
+        val renderer = buildMutableMethod(definingClass = "Lbag;", registerCount = 24, smaliBody = """
+            const/4 v6, 0x0
+            const/4 v7, 0x0
+            invoke-static/range {v1 .. v7}, Liag;->a(IFFLy33;Lso6;II)V
+            return-void
+        """.trimIndent())
+        tintExtraGear(renderer)
+        val code = renderer.instructions
+        val icon = code.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        val color = code.single { it.opcode == Opcode.CONST_WIDE }
+        assertEquals(0xFFFFB80000000000uL.toLong(),
+            (color as com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction).wideLiteral)
+        assertEquals(6, (color as OneRegisterInstruction).registerA)
+        val filter = code[icon - 3] as FiveRegisterInstruction
+        assertEquals(4, filter.registerC)
+        assertEquals(6, filter.registerD)
+        val guards = code.filter { it.opcode == Opcode.IF_NE || it.opcode == Opcode.IF_EQZ }
+        assertEquals(2, guards.size)
+        assertEquals(setOf(code[icon - 2].location.codeAddress), guards.map {
+            it.location.codeAddress + (it as OffsetInstruction).codeOffset
+        }.toSet())
+    }
 
     private fun buildMutableMethod(definingClass: String = "LTestClass;", name: String = "testMethod",
         parameters: List<ImmutableMethodParameter> = emptyList(), returnType: String = "V",

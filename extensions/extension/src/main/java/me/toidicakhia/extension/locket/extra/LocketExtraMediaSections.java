@@ -26,6 +26,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
@@ -187,6 +189,72 @@ final class LocketExtraMediaSections {
     // ------------------------------------------------------------------
     // Section 4: Camera & Media
     // ------------------------------------------------------------------
+
+    private void addNoCropOptions(Activity host, LinearLayout card) {
+        if (!LocketSettings.PHOTO_NO_CROP.isApplied() && !LocketSettings.VIDEO_NO_CROP.isApplied()) return;
+        View heading = self.ui.addSubGroupHeader(card, LocketStrings.t("locket.fit_without_cropping"));
+        List<View> rows = new ArrayList<>(2);
+        View photos = self.search.addFeatureToggle(host, card, LocketSettings.PHOTO_NO_CROP,
+                "ic_photo_library", false, LocketStrings.t("locket.photos"), ToggleMode.LIVE,
+                LocketExtraDialog.FilterCategory.CAMERA, "fit photos uncropped no crop gallery portrait landscape blur "
+                        + LocketStrings.t("locket.fit_photos_uncropped"), null);
+        if (photos != null) rows.add(photos);
+        if (LocketSettings.VIDEO_NO_CROP.isApplied()) {
+            View vncRow = self.ui.addToggleRow(card, "ic_videocam", LocketTheme.COLOR_WHITE_88, LocketTheme.COLOR_WHITE_08,
+                    LocketStrings.t("locket.videos"), LocketSettings.VIDEO_NO_CROP.localizedDescription(), ToggleMode.LIVE,
+                    LocketSettings.VIDEO_NO_CROP.get(),
+                    checked -> LocketSettings.VIDEO_NO_CROP.set(host, checked), null);
+            rows.add(vncRow);
+            self.pauseAffectedRows.add(vncRow);
+            final OptionGroupViews vncGroup = self.ui.addInlineOptionGroup(card, LocketStrings.t("locket.video_size_s", self.fmt.formatVideoSizeChip()));
+            self.pauseAffectedOptionGroups.add(vncGroup);
+            vncGroup.setLazyContentBuilder(() -> {
+                final TextView[] sizeChip = new TextView[1];
+                sizeChip[0] = self.ui.addOptionValueRow(
+                        vncGroup.trayContainer,
+                        LocketStrings.t("locket.video_size"),
+                        self.fmt.formatVideoSizeChip(),
+                        false,
+                        () -> self.pickers.showVideoSizePicker(host, () -> {
+                            String label = self.fmt.formatVideoSizeChip();
+                            if (sizeChip[0] != null) {
+                                sizeChip[0].setText(label);
+                            }
+                            vncGroup.refreshSummary(LocketStrings.t("locket.video_size_s", label));
+                        }));
+            });
+            self.search.registerSearchEntry(
+                    vncRow,
+                    vncGroup,
+                    "camera fit videos uncropped no crop square " + LocketStrings.t("locket.fit_videos_uncropped")
+                            + " " + LocketStrings.t("locket.videos"),
+                    "video size resolution 720 576 480 auto " + LocketStrings.t("locket.video_size"),
+                    LocketExtraDialog.FilterCategory.CAMERA,
+                    () -> LocketExtraFormat.isBoolModified(LocketSettings.VIDEO_NO_CROP)
+                            || !LocketSettings.VIDEO_SIZE.get().equals(LocketSettings.VIDEO_SIZE.defaultValue()));
+        }
+        self.subGroups.add(new LocketExtraDialog.SubGroup(heading, rows));
+    }
+
+    private void addMotionPhotoModeRow(Activity host, LinearLayout card) {
+        boolean still = LocketMotionPhotoMode.STILL.isAvailable();
+        boolean video = LocketMotionPhotoMode.VIDEO.isAvailable();
+        if (!still && !video) return;
+        TextView[] chip = new TextView[1];
+        chip[0] = self.ui.addModeChoiceRow(card, "ic_photo_library", LocketTheme.COLOR_WHITE_88,
+                LocketTheme.COLOR_WHITE_08, "locket.motion_photos", null, null,
+                LocketMotionPhotoMode.current().label(), () -> self.pickers.showMotionPhotoModePicker(
+                        host, () -> chip[0].setText(LocketMotionPhotoMode.current().label())));
+        View row = LocketExtraFormat.rowFromChip(chip[0]);
+        self.pauseAffectedRows.add(row);
+        String terms = "camera motion photos live photo " + LocketStrings.t("locket.motion_photos")
+                + " " + LocketMotionPhotoMode.DEFAULT.label();
+        if (still) terms += " still photo " + LocketStrings.t("locket.motion_photo_still");
+        if (video) terms += " upload motion photos as videos " + LocketStrings.t("locket.upload_motion_photos_as_videos");
+        self.search.registerSearchEntry(row, null, terms, "", LocketExtraDialog.FilterCategory.CAMERA,
+                () -> (still && LocketExtraFormat.isBoolModified(LocketSettings.MOTION_PHOTO_STILL))
+                        || (video && LocketExtraFormat.isBoolModified(LocketSettings.MOTION_PHOTO_VIDEO)));
+    }
 
     void buildCameraSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
@@ -486,56 +554,8 @@ final class LocketExtraMediaSections {
                     "camera latest photo upload bytes dimensions", "", LocketExtraDialog.FilterCategory.CAMERA, null);
         }
 
-        if (LocketSettings.VIDEO_NO_CROP.isApplied()) {
-            View vncRow = self.ui.addToggleRow(card, "ic_videocam", LocketTheme.COLOR_WHITE_88, LocketTheme.COLOR_WHITE_08,
-                    LocketStrings.t("locket.fit_videos_uncropped"), LocketSettings.VIDEO_NO_CROP.localizedDescription(), ToggleMode.LIVE,
-                    LocketSettings.VIDEO_NO_CROP.get(),
-                    checked -> LocketSettings.VIDEO_NO_CROP.set(host, checked), null);
-            self.pauseAffectedRows.add(vncRow);
-            final OptionGroupViews vncGroup = self.ui.addCollapsibleOptionGroup(card, LocketStrings.t("locket.video_size_s", self.fmt.formatVideoSizeChip()));
-            self.pauseAffectedOptionGroups.add(vncGroup);
-            vncGroup.setLazyContentBuilder(() -> {
-                final TextView[] sizeChip = new TextView[1];
-                sizeChip[0] = self.ui.addOptionValueRow(
-                        vncGroup.trayContainer,
-                        LocketStrings.t("locket.video_size"),
-                        self.fmt.formatVideoSizeChip(),
-                        false,
-                        () -> self.pickers.showVideoSizePicker(host, () -> {
-                            String label = self.fmt.formatVideoSizeChip();
-                            if (sizeChip[0] != null) {
-                                sizeChip[0].setText(label);
-                            }
-                            vncGroup.refreshSummary(LocketStrings.t("locket.video_size_s", label));
-                        }));
-            });
-            self.search.registerSearchEntry(
-                    vncRow,
-                    vncGroup,
-                    "camera fit videos uncropped no crop square",
-                    "video size resolution 720 576 480 auto",
-                    LocketExtraDialog.FilterCategory.CAMERA,
-                    () -> LocketExtraFormat.isBoolModified(LocketSettings.VIDEO_NO_CROP)
-                            || !LocketSettings.VIDEO_SIZE.get().equals(LocketSettings.VIDEO_SIZE.defaultValue()));
-        }
-
-        self.search.addFeatureToggle(host, card, LocketSettings.PHOTO_NO_CROP, "ic_photo_library", false, LocketStrings.t("locket.fit_photos_uncropped"),
-                ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA, "no crop gallery portrait landscape blur", null);
-        final View[] motionRows = new View[2];
-        motionRows[0] = self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_VIDEO, "ic_videocam", false,
-                LocketStrings.t("locket.upload_motion_photos_as_videos"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "live photo embedded video", enabled -> {
-                    if (enabled) {
-                        LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_STILL, motionRows[1]);
-                    }
-                });
-        motionRows[1] = self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_STILL, "ic_photo_library", false,
-                LocketStrings.t("locket.motion_photo_still"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "live photo picture image no video", enabled -> {
-                    if (enabled) {
-                        LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_VIDEO, motionRows[0]);
-                    }
-                });
+        addNoCropOptions(host, card);
+        addMotionPhotoModeRow(host, card);
         self.search.addFeatureToggle(host, card, LocketSettings.GIF_TO_VIDEO, "ic_videocam", false,
                 LocketStrings.t("locket.gif_to_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
                 "gif animated convert video gallery", null);
