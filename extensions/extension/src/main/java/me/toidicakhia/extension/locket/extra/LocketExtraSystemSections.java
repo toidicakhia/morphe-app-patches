@@ -312,6 +312,19 @@ final class LocketExtraSystemSections {
                 LocketStrings.t("locket.streak_keeper"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                 "streak alive blank photo only me automatic daily", enabled -> LocketStreakKeeper.onResume());
 
+        self.search.addFeatureToggle(host, card, LocketSettings.STREAK_REMINDER, "ic_flame", true,
+                LocketStrings.t("locket.streak_reminder"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
+                "streak reminder notification", enabled ->
+                    me.toidicakhia.extension.locket.camera.LocketStreakReminder.configure(host));
+
+        if (LocketSettings.STREAK_REMINDER.isApplied()) {
+            TextView[] value = new TextView[1];
+            value[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.streak_reminder_time"),
+                    LocketSettings.STREAK_REMINDER_TIME.get(), false,
+                    () -> me.toidicakhia.extension.locket.camera.LocketStreakReminder.chooseTime(host,
+                        () -> value[0].setText(LocketSettings.STREAK_REMINDER_TIME.get())));
+        }
+
         if (LocketSettings.STREAK_SPOOF_ENABLED.isApplied()) {
             View strRow = self.ui.addToggleRow(
                     card,

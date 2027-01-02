@@ -60,6 +60,7 @@ import me.toidicakhia.extension.locket.history.LocketBookmarksDialog;
 import me.toidicakhia.extension.locket.history.LocketHistoryFilterDialog;
 import me.toidicakhia.extension.locket.history.LocketQuickActionPill;
 import me.toidicakhia.extension.locket.history.LocketVipDialog;
+import me.toidicakhia.extension.locket.music.LocketNowPlaying;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketOledTheme;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
@@ -83,6 +84,13 @@ final class LocketExtraMediaSections {
 
     void buildGoldAndAppearanceSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
+        if (LocketSettings.CUSTOM_APP_ICON.isApplied()) {
+            self.ui.addOptionValueRow(card, LocketStrings.t("locket.custom_app_icon"),
+                    LocketStrings.t("locket.choose_image"), false,
+                    () -> host.startActivity(new android.content.Intent(host,
+                        me.toidicakhia.extension.locket.ui.LocketCustomIconActivity.class)));
+        }
+
 
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_GATED, "ic_sparkle", true, LocketStrings.t("locket.unlock_all_gated_features"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.APPEARANCE, "gold flags gates", null);
@@ -341,6 +349,18 @@ final class LocketExtraMediaSections {
                     "front flash color colour", "", LocketExtraDialog.FilterCategory.CAMERA, null);
         }
 
+        if (LocketSettings.ZOOM_PILL_STOPS.isApplied()) {
+            TextView[] value = new TextView[1];
+            value[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.zoom_pill"),
+                    LocketSettings.ZOOM_PILL_STOPS.get(), false,
+                    () -> me.toidicakhia.extension.locket.camera.LocketZoomPill.edit(host,
+                        () -> value[0].setText(LocketSettings.ZOOM_PILL_STOPS.get())));
+        }
+
+        self.search.addFeatureToggle(host, card, LocketSettings.HIDE_CORNER_ZOOM, "ic_expand_content", true,
+                LocketStrings.t("locket.hide_corner_zoom"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "hide corner zoom button native show restore", null);
+
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
             final TextView[] zoomChipRef = new TextView[1];
             TextView zoomChip = self.ui.addModeChoiceRow(card, "ic_expand_content", LocketTheme.COLOR_GOLD,
@@ -354,6 +374,10 @@ final class LocketExtraMediaSections {
                     "", LocketExtraDialog.FilterCategory.CAMERA,
                     () -> !Arrays.asList(0.5f, 1.0f, 2.0f, 3.0f).equals(LocketSettings.getZoomTapStopsList()));
         }
+
+        self.search.addFeatureToggle(host, card, LocketSettings.ZOOM_WHILE_RECORDING, "ic_expand_content", true,
+                LocketStrings.t("locket.zoom_while_recording"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "zoom video recording record pinch tap button", null);
 
         self.search.addFeatureToggle(host, card, LocketSettings.CAMERA_EXIF_WATERMARK, "ic_photo_camera", false,
                 LocketStrings.t("locket.camera_exif_watermark_badge"), ToggleMode.LIVE,
@@ -485,6 +509,34 @@ final class LocketExtraMediaSections {
                 LocketStrings.t("locket.high_quality_jpeg_thumbnails"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAMERA,
                 LocketStrings.t("locket.1440px_jpeg_webp_upload"), null);
 
+        if (LocketSettings.PHOTO_UPLOAD_SIZE.isApplied()) {
+            OptionGroupViews uploadGroup = self.ui.addCollapsibleOptionGroup(card,
+                    LocketStrings.t("locket.photo_upload_size_s", self.fmt.formatPhotoUploadSizeChip()));
+            self.pauseAffectedOptionGroups.add(uploadGroup);
+            uploadGroup.setLazyContentBuilder(() -> {
+                final TextView[] sizeChip = new TextView[1];
+                sizeChip[0] = self.ui.addOptionValueRow(uploadGroup.trayContainer,
+                        LocketStrings.t("locket.photo_upload_size"),
+                        self.fmt.formatPhotoUploadSizeChip(), false,
+                        () -> self.pickers.showPhotoUploadSizePicker(host, () -> {
+                            String label = self.fmt.formatPhotoUploadSizeChip();
+                            if (sizeChip[0] != null) {
+                                sizeChip[0].setText(label);
+                            }
+                            uploadGroup.refreshSummary(LocketStrings.t("locket.photo_upload_size_s", label));
+                        }));
+                final TextView[] qualityChip = new TextView[1];
+                qualityChip[0] = self.ui.addOptionValueRow(uploadGroup.trayContainer,
+                        LocketStrings.t("locket.photo_upload_quality"),
+                        self.fmt.formatPhotoUploadQualityChip(), false,
+                        () -> self.pickers.showPhotoUploadQualityPicker(host, () -> {
+                            if (qualityChip[0] != null) {
+                                qualityChip[0].setText(self.fmt.formatPhotoUploadQualityChip());
+                            }
+                        }));
+            });
+        }
+
         if (LocketSettings.PHOTO_UPLOAD_SIZE_VIEWER.isApplied()) {
             TextView[] latestPhotoSize = new TextView[1];
             self.search.addFeatureToggle(host, card, LocketSettings.PHOTO_UPLOAD_SIZE_VIEWER, "ic_photo_library", false,
@@ -504,6 +556,9 @@ final class LocketExtraMediaSections {
 
         addNoCropOptions(host, card);
         addMotionPhotoModeRow(host, card);
+        self.search.addFeatureToggle(host, card, LocketSettings.GIF_TO_VIDEO, "ic_videocam", false,
+                LocketStrings.t("locket.gif_to_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "gif animated convert video gallery", null);
         self.search.addFeatureToggle(host, card, LocketSettings.HOLD_SHUTTER_VIDEO, "ic_videocam", false,
                 LocketStrings.t("locket.hold_shutter_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
                 "hold shutter record video release photo", null);
@@ -573,7 +628,10 @@ final class LocketExtraMediaSections {
                 "countdown milestone date sticker photo review", enabled -> LocketCountdownSticker.syncButton());
         self.search.addFeatureToggle(host, card, LocketSettings.LEVEL_LINE, "ic_photo_camera", true,
                 LocketStrings.t("locket.level_line"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "horizon straight tilt gyro middle center bar line viewfinder hide remove", enabled -> LocketLevelLine.apply(host));
+                "horizon straight tilt gyro middle center bar line viewfinder hide remove", enabled -> {
+                    LocketLevelLine.apply(host);
+                    LocketViewfinderDrawer.refresh();
+                });
         self.search.addFeatureToggle(host, card, LocketSettings.SHAKE_TO_FLIP, "ic_photo_camera", true,
                 LocketStrings.t("locket.shake_to_flip"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
                 "shake flick wrist motion accelerometer switch flip front back lens", enabled -> LocketShakeToFlip.apply(host));
@@ -652,6 +710,26 @@ final class LocketExtraMediaSections {
                 LocketStrings.t("locket.music_caption_title"), ToggleMode.RESTART,
                 LocketExtraDialog.FilterCategory.CAPTIONS, "now playing music caption card", null);
 
+        self.search.addFeatureToggle(host, card, LocketSettings.NOW_PLAYING, "ic_music_note", false,
+                LocketStrings.t("locket.now_playing_any_app"), ToggleMode.LIVE,
+                LocketExtraDialog.FilterCategory.CAPTIONS,
+                "now playing music youtube music nct zing media session notification",
+                enabled -> {
+                    LocketNowPlaying.refresh(host);
+                    LocketCaptionPresets.pushLiveCustomCaptions();
+                });
+        if (LocketSettings.NOW_PLAYING.isApplied()) {
+            TextView notificationAccessRow = self.ui.addActionRow(card, "ic_music_note",
+                    LocketTheme.COLOR_GOLD, LocketTheme.COLOR_GOLD_TINT,
+                    LocketStrings.t("locket.now_playing_notification_access"),
+                    LocketStrings.t("locket.now_playing_notification_access_summary"),
+                    LocketTheme.COLOR_WHITE_88,
+                    () -> LocketNowPlaying.openNotificationAccessSettings(host));
+            self.search.registerSearchEntry(notificationAccessRow, null,
+                    "now playing notification access media session permission", "",
+                    LocketExtraDialog.FilterCategory.CAPTIONS, null);
+        }
+
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_OVERLAYS, "ic_music_note", true,
                 LocketStrings.t("locket.unlock_all_caption_overlays"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "polls weather location review streak star sign", null);
@@ -659,6 +737,10 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.BATTERY_TAG, "ic_text", true,
                 LocketStrings.t("locket.battery_tag"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "battery percentage charge level tag", enabled -> LocketCaptionPresets.pushLiveCustomCaptions());
+
+        self.search.addFeatureToggle(host, card, LocketSettings.CAPTION_TAGS, "ic_text", true,
+                LocketStrings.t("locket.dynamic_caption_tags"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "time date streak placeholder custom caption", enabled -> LocketCaptionPresets.pushLiveCustomCaptions());
 
         if (LocketSettings.CUSTOM_CAPTIONS_STUDIO.isApplied()) {
             View capRow = self.ui.addToggleRow(

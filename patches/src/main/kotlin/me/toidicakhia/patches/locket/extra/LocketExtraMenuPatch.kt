@@ -40,7 +40,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnNewIntentFingerprint
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
-import me.toidicakhia.patches.locket.LocketProfilePrivacySectionFingerprint
+import me.toidicakhia.patches.locket.LocketGoldOptionsSectionFingerprint
 import me.toidicakhia.patches.locket.history.writesRegister
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -59,11 +59,11 @@ private const val SETTINGS_ROW_METHOD =
  * Injects the Locket Extra settings entrypoints into Locket:
  * - Hooks `MainActivity.onResume` -> `LocketExtraEntry.install(Activity)`
  * - Hooks `MainActivity.onNewIntent` -> `LocketExtraEntry.handleIntent(Activity, Intent)`
- * - Adds a "Locket Extra" row below Blocked in Profile → Privacy (`Lti4.invoke`)
+ * - Adds a "Locket Extra" row below Manage subscription in Locket Gold options (`Laag.invoke`)
  */
 @Suppress("unused")
 internal val locketExtraMenuPatch = patch(
-    description = "Adds the Locket Extra settings screen to the Privacy section of the profile " +
+    description = "Adds the Locket Extra settings screen to the Locket Gold options section of the profile " +
         "menu with live search, category filters, runtime controls, sub-settings, and tools.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -85,8 +85,8 @@ internal val locketExtraMenuPatch = patch(
             "invoke-static/range {p0 .. p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V",
         )
 
-        val privacy = LocketProfilePrivacySectionFingerprint.matchSingle()
-        mutableClassDefBy(privacy.classDef.type).methods.add(injectExtraPrivacyRow(privacy.method))
+        val gold = LocketGoldOptionsSectionFingerprint.matchSingle()
+        mutableClassDefBy(gold.classDef.type).methods.add(injectExtraGoldRow(gold.method))
         tintExtraGear(mutableClassDefBy("Lbag;").methods.single {
             it.name == "invoke" && it.parameterTypes.size == 2 && it.returnType == "Ljava/lang/Object;"
         })
@@ -118,9 +118,9 @@ internal fun tintExtraGear(renderer: MutableMethod) {
     """.trimIndent())
 }
 
-internal fun injectExtraPrivacyRow(privacyMethod: MutableMethod): MutableMethod {
-    val insns = privacyMethod.instructions.toList()
-    // The Blocked row is emitted before the optional Privacy and Data branch.
+internal fun injectExtraGoldRow(goldMethod: MutableMethod): MutableMethod {
+    val insns = goldMethod.instructions.toList()
+    // Manage subscription is the final unconditional row in the Gold options content.
     val rowCall = insns.indices.singleOrNull { index ->
         val insn = insns[index]
         if (insn.opcode != Opcode.INVOKE_STATIC_RANGE ||
@@ -130,17 +130,17 @@ internal fun injectExtraPrivacyRow(privacyMethod: MutableMethod): MutableMethod 
         val writer = (index - 1 downTo 0).firstOrNull { writesRegister(insns[it], base) }
             ?.let(insns::get)
         writer?.opcode == Opcode.SGET_OBJECT &&
-            (writer as? ReferenceInstruction)?.reference?.toString() == "Lc9g;->J0:Lc9g;"
-    } ?: throw PatchException("Expected one Blocked row composable in Lti4.invoke.")
+            (writer as? ReferenceInstruction)?.reference?.toString() == "Lc9g;->e:Lc9g;"
+    } ?: throw PatchException("Expected one Manage subscription row composable in Laag.invoke.")
 
     val rowRange = insns[rowCall] as RegisterRangeInstruction
     if (rowRange.registerCount != 14) {
-        throw PatchException("Unexpected Blocked row register range in Lti4.invoke.")
+        throw PatchException("Unexpected Manage subscription row register range in Laag.invoke.")
     }
     val composerReg = rowRange.startRegister + 11
-    // Use a separate register frame: Privacy and Data reuses Blocked's click handler.
+    // Use a separate register frame to preserve the native row arguments.
     val helper = ImmutableMethod(
-        privacyMethod.definingClass, "morpheDrawExtraRow",
+        goldMethod.definingClass, "morpheDrawExtraRow",
         listOf(ImmutableMethodParameter("Lso6;", null, null)), "V",
         AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, null, null,
         MutableMethodImplementation(14),
@@ -166,7 +166,7 @@ internal fun injectExtraPrivacyRow(privacyMethod: MutableMethod): MutableMethod 
             return-void
         """,
     )
-    privacyMethod.addInstruction(
+    goldMethod.addInstruction(
         rowCall + 1,
         "invoke-static/range {v$composerReg .. v$composerReg}, ${helper.definingClass}->${helper.name}(Lso6;)V",
     )
