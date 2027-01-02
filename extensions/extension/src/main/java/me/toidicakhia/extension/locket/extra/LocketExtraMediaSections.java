@@ -781,6 +781,27 @@ final class LocketExtraMediaSections {
                 "conversation message long press hold peek unread seen", enabled -> LocketComposeBridge.notifySettingsChanged());
         self.search.addFeatureToggle(host, card, LocketSettings.UNSEND_MESSAGE, "ic_delete", true, LocketStrings.t("locket.unsend_message"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send dm 24h", null);
+        self.search.addFeatureToggle(host, card, LocketSettings.GROUP_UNSEND, "ic_delete", true, LocketStrings.t("locket.group_unsend"),
+                ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send unsend group delete",
+                enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.DELETE_FOR_ME, "ic_delete", true,
+                LocketStrings.t("locket.delete_for_me"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat delete for me remove hide local message menu", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.READ_RECEIPTS, "ic_eye", true,
+                LocketStrings.t("locket.read_receipts"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat read receipt seen delivered status direct message", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.CHAT_DRAFTS, "ic_text", true,
+                LocketStrings.t("locket.chat_drafts"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat draft unsent text persist restore conversation", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.QUICK_REACTIONS_5, "ic_heart", true,
+                LocketStrings.t("locket.quick_reactions_5"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat quick reaction emoji row five limit", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.MUTE_CHAT, "ic_mute", true,
+                LocketStrings.t("locket.mute_chat"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat mute notifications silence direct group conversation", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.SEARCH_CHAT, "ic_search", true,
+                LocketStrings.t("locket.chat_search"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat search find message text history older load", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **443 patches** across **29 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **450 patches** across **29 apps** · back to [README](../README.md)
 
 ---
 
@@ -202,7 +202,7 @@
 | **Chat Bubble Custom Colors** | Set separate colors for sent and received text bubbles in Locket Extra. Each color can be returned to the stock style. |
 | **Chat Export to TXT / JSON** | Save full direct and group chat logs to a TXT or JSON file. Open a conversation and tap the export button to load older messages and choose where to save. |
 | **Chat long-press preview** | Hold on a conversation in the Chat list to read its latest message in a popup without opening the chat or marking it as seen. |
-| **Chat Wallpaper Background** | Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra. |
+| **Chat Wallpaper Background** | Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra, and override it for a single chat from the chat screen. |
 | **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
 | **Clone app** | Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.<br><sub>Options: Package name, App name</sub> |
 | **Compact camera layout for cover screens** | Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged. |
@@ -221,6 +221,7 @@
 | **Data saver** | Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
+| **Delete for me (local)** | Adds Delete for me to direct and group message menus and masks hidden newest messages in the chat list preview. Hidden messages are removed from this device only; Locket's servers and other members keep them. A Locket Extra switch controls it. |
 | **Detailed History timestamp** | Shows the local date and time beneath each History post. |
 | **Disable all telemetry** | Disables Amplitude, AppsFlyer and Sentry telemetry. The Locket Extra switch can turn Amplitude and AppsFlyer back on; Sentry auto-start stays off while this patch is applied. |
 | **Disable daily reminders** | Stops Locket's scheduled daily reminder notifications. Applies after restart. |
@@ -238,6 +239,7 @@
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Faster photo fallback** | Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline. |
 | **Fit photos uncropped** | Optional toggle that keeps full portrait/landscape gallery photos inside a 1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment. |
+| **Five quick reactions** | Shows up to five emojis in the chat composer quick-reaction row instead of Locket's hardcoded three. A Locket Extra switch controls it. Applies immediately. |
 | **Fix history swipe stall** | Fixes rapid upward swipes in History stalling or stopping by disabling overscroll stretch on the outer Camera/History pager, tightening settle springs (815.67f on the outer pager, 1500f critically damped on the History pager), raising the nested-scroll pre-fling deadzone, and letting mid-settle catches pass through without freezing momentum. |
 | **Fix reactions in History** | Adds the from_memory flag to reactions sent from History so they register for the recipient. |
 | **Flashlight toggle** | Keeps the LED torch on while the camera is open. Controlled by a Locket Extra switch (off by default). |
@@ -283,6 +285,7 @@
 | **Moment drafts** | Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. |
 | **Monthly Rewind 24/7** | Shows the yearly Rewind in December and keeps the monthly recap available in every other month. Server availability still applies. Applies after restart. |
 | **Music caption** | Controls the Now Playing music caption card in Locket Extra. Applies after restart. |
+| **Mute chat notifications** | Lets you mute push notifications for individual direct chats from the chat preview. A Locket Extra switch controls it. Applies immediately. |
 | **Notification privacy shield** | Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default). |
 | **Now Playing from any app** | Reads the active media session (YouTube Music, NCT, Zing MP3, Spotify…) for the Now Playing music caption and {song}/{artist}/{album} caption tags. Requires notification access. |
 | **Photo Upload Size Viewer** | Shows the latest photo moment upload's file size and pixel dimensions in Locket Extra. |
@@ -296,11 +299,14 @@
 | **Quick Settings tile** | Registers a Quick Settings 'Locket Snap' tile that opens the camera. |
 | **Quick snap** | The shutter sends the photo at once to all your friends. There is no review screen or animation, only a short uploading or sent message. Toggleable in Locket Extra. |
 | **Raise friend limit** | Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart. |
+| **Read receipts in direct chat** | Shows Seen or Delivered next to your latest own direct message when Locket reports the other person's read or delivery marker. A Locket Extra switch controls it. Applies immediately. |
 | **Record video** | Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate. |
 | **Remote Config explorer** | Shows the captured native feature-configuration (Remote Config) snapshot inside Locket Extra, including Extra overrides. |
 | **Remove share watermarks** | Strips Locket overlays when sharing images. A Locket Extra switch can turn it off. |
 | **Save captions on cancel** | Restores your typed caption on the next Moment when you cancel a capture. |
+| **Save chat drafts** | Keeps unsent text per direct or group conversation and restores it when you reopen the chat. A Locket Extra switch controls it. Applies immediately. |
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. |
+| **Search in chat** | Adds a search button in the chat screen to find text in loaded direct and group messages and to load older ones while searching. A Locket Extra switch controls it. Applies immediately. |
 | **Shake to flip camera** | Flick your wrist to switch between the front and back cameras. Enable it in Locket Extra. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
 | **Show Locket Gold badge** | Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch. |
@@ -325,6 +331,7 @@
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
+| **Unsend group messages** | Shows Undo Send for your own messages in group chats by calling Locket's hidden group deleteMessage command. A Locket Extra switch can turn it off. Experimental: the server may still refuse older messages. |
 | **Upload failure notifications** | Notifies you when a moment upload fails and records every upload stage (uploading, published, failed) in the Locket Extra log. Applies after restart. |
 | **Upload motion photos as still photos** | Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off "Upload motion photos as videos". |
 | **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Providers that strip the embedded video, or report a streaming length, are handled by spooling the photo first; files with no embedded MP4 still upload as a still photo. |

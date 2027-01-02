@@ -35,7 +35,15 @@ import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
 import me.toidicakhia.patches.httpmock.httpMockPayloadWorkspacePatch
 import me.toidicakhia.patches.locket.camera.*
+import me.toidicakhia.patches.locket.chat.locketChatDeleteForMePatch
+import me.toidicakhia.patches.locket.chat.locketChatDraftsPatch
 import me.toidicakhia.patches.locket.chat.locketChatPreviewPatch
+import me.toidicakhia.patches.locket.chat.locketChatMutePatch
+import me.toidicakhia.patches.locket.chat.locketChatQuickReactionsPatch
+import me.toidicakhia.patches.locket.chat.locketChatSearchPatch
+import me.toidicakhia.patches.locket.chat.locketChatWallpaperPatch
+import me.toidicakhia.patches.locket.chat.locketChatReceiptsPatch
+import me.toidicakhia.patches.locket.chat.locketGroupUnsendPatch
 import me.toidicakhia.patches.locket.debug.locketCacheCleanerPatch
 import me.toidicakhia.patches.locket.debug.locketUploadSizePatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -143,6 +151,15 @@ class PatchDependenciesTest {
     fun `new locket patches declare required shared, bridge, and config dependencies`() {
         assertTrue(locketExtraMenuPatch in locketChatPreviewPatch.dependencies)
         assertTrue(locketFriendInfoPatch in locketChatPreviewPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketGroupUnsendPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatDeleteForMePatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatReceiptsPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatDraftsPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatQuickReactionsPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatMutePatch.dependencies)
+        assertTrue(locketChatPreviewPatch in locketChatMutePatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatSearchPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatWallpaperPatch.dependencies)
 
         assertTrue(locketSettingsInitPatch in locketCacheCleanerPatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketCacheCleanerPatch.dependencies)

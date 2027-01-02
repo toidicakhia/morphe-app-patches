@@ -220,11 +220,25 @@ public final class LocketChatPreview {
 
         String title = convo.peerName.isEmpty() ? "locket.chat_preview_title"
                 : LocketStrings.t("locket.chat_preview_s", convo.peerName);
+        boolean muted = LocketSettings.MUTE_CHAT.isActive() && LocketChatMute.isMuted(convo.id);
+        if (muted) {
+            msg.append("\n").append(LocketStrings.t("locket.chat_muted_toast"));
+        }
         LocketModal modal = new LocketModal(activity, title, msg.toString());
         if (LocketSettings.PIN_FRIENDS.isActive() && !convo.peerUid.isEmpty()) {
             modal.addAction(LocketPins.isPinned(convo.peerUid) ? "locket.unpin" : "locket.pin_to_top",
                     LocketUiKit.BUTTON_OUTLINED,
                     () -> LocketFriendRows.togglePin(activity, convo.peerUid, convo.peerName));
+        }
+        if (LocketSettings.MUTE_CHAT.isApplied() && !convo.id.isEmpty()) {
+            modal.addAction(muted ? "locket.unmute_chat_action" : "locket.mute_chat_action",
+                    LocketUiKit.BUTTON_OUTLINED, () -> {
+                        String id = convo.id;
+                        if (id == null || id.isEmpty()) return;
+                        boolean next = LocketChatMute.toggle(id);
+                        LocketUiKit.toast(activity, LocketStrings.t(
+                                next ? "locket.chat_muted_toast" : "locket.chat_unmuted_toast"));
+                    });
         }
         modal.addAction("locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
         modal.show();

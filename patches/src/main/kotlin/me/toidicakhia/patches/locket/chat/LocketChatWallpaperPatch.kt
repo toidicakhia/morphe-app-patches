@@ -16,9 +16,12 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketDirectConversationComposedFingerprint
+import me.toidicakhia.patches.locket.LocketGroupConversationComposedFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -61,7 +64,7 @@ private object ConversationSheetFingerprint : Fingerprint(
 val locketChatWallpaperPatch = patch(
     name = "Chat Wallpaper Background",
     description = "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred " +
-        "chat wallpaper in Locket Extra.",
+        "chat wallpaper in Locket Extra, and override it for a single chat from the chat screen.",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -73,10 +76,40 @@ val locketChatWallpaperPatch = patch(
         ConversationMessagesFingerprint.matchSingle().method.hookConversationWallpaper()
         DirectConversationMessagesFingerprint.matchSingle().method.hookDirectConversationWallpaper()
         ConversationSheetFingerprint.matchSingle().method.hookConversationSheetWallpaper()
+
+        // Capture the open chat so each conversation can override the global wallpaper.
+        LocketDirectConversationComposedFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static/range {p0 .. p0}, $WALLPAPER->captureDirect(Ljava/lang/Object;)V")
+            bindChatWallpaper("Ltf4;->h:Lzhc;", viewModel = 4, composer = 10)
+        }
+        LocketGroupConversationComposedFingerprint.matchSingle().method.apply {
+            addInstruction(0, "invoke-static/range {p0 .. p0}, $WALLPAPER->captureGroup(Ljava/lang/Object;)V")
+            bindChatWallpaper("Ld87;->p:Lzhc;", viewModel = 2, composer = 7)
+        }
+
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(
             1, "invoke-static {}, $WALLPAPER->markApplied()V",
         )
     }
+}
+
+/**
+ * Installs the per-chat wallpaper button before the conversation state read, next to any
+ * chat export or search hook already inserted there.
+ */
+internal fun MutableMethod.bindChatWallpaper(stateField: String, viewModel: Int, composer: Int) {
+    val body = instructions.toList()
+    val index = body.indexOfFirst {
+        it.opcode == Opcode.IGET_OBJECT && (it as ReferenceInstruction).reference.toString() == stateField
+    }
+    val state = body.getOrNull(index) as? TwoRegisterInstruction
+    if (state == null || state.registerB != viewModel) {
+        throw PatchException("Chat wallpaper: unexpected conversation composition.")
+    }
+    addInstruction(
+        index,
+        "invoke-static {v$viewModel, v$composer}, $WALLPAPER->bind(Ljava/lang/Object;Ljava/lang/Object;)V",
+    )
 }
 
 internal fun MutableMethod.hookConversationWallpaper() {

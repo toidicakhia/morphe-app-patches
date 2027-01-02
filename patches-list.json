@@ -2510,7 +2510,7 @@
     },
     {
       "name": "Chat Wallpaper Background",
-      "description": "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra.",
+      "description": "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra, and override it for a single chat from the chat screen.",
       "default": false,
       "category": "Chat",
       "compatiblePackages": [
@@ -3946,6 +3946,40 @@
       "description": "Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Delete for me (local)",
+      "description": "Adds Delete for me to direct and group message menus and masks hidden newest messages in the chat list preview. Hidden messages are removed from this device only; Locket's servers and other members keep them. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -7406,6 +7440,40 @@
       "description": "Optional toggle that keeps full portrait/landscape gallery photos inside a 1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Five quick reactions",
+      "description": "Shows up to five emojis in the chat composer quick-reaction row instead of Locket's hardcoded three. A Locket Extra switch controls it. Applies immediately.",
+      "default": true,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -11225,6 +11293,40 @@
       "options": []
     },
     {
+      "name": "Mute chat notifications",
+      "description": "Lets you mute push notifications for individual direct chats from the chat preview. A Locket Extra switch controls it. Applies immediately.",
+      "default": true,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Navigation & UX tweaks",
       "description": "Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.",
       "default": false,
@@ -12001,6 +12103,40 @@
       "description": "Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart.",
       "default": true,
       "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Read receipts in direct chat",
+      "description": "Shows Seen or Delivered next to your latest own direct message when Locket reports the other person's read or delivery marker. A Locket Extra switch controls it. Applies immediately.",
+      "default": false,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -13543,6 +13679,40 @@
       "options": []
     },
     {
+      "name": "Save chat drafts",
+      "description": "Keeps unsent text per direct or group conversation and restores it when you reopen the chat. A Locket Extra switch controls it. Applies immediately.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save downloads to internal storage",
       "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
       "default": true,
@@ -13581,6 +13751,40 @@
       "description": "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch.",
       "default": true,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Search in chat",
+      "description": "Adds a search button in the chat screen to find text in loaded direct and group messages and to load older ones while searching. A Locket Extra switch controls it. Applies immediately.",
+      "default": false,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -16758,6 +16962,40 @@
     {
       "name": "Unsend any message",
       "description": "Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unsend group messages",
+      "description": "Shows Undo Send for your own messages in group chats by calling Locket's hidden group deleteMessage command. A Locket Extra switch can turn it off. Experimental: the server may still refuse older messages.",
       "default": false,
       "category": "Chat",
       "compatiblePackages": [

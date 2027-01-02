@@ -385,6 +385,41 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "unsendMessage")
             .desc(
                     "Shows Undo Send for your own chat messages within 24 hours. Turn off to hide it. Applies after restart.", "locket.shows_undo_send_for_your_own_chat_messages_within_24_hours_t");
+    public static final FeatureBoolSetting GROUP_UNSEND = new FeatureBoolSetting("locket_extra_group_unsend", true,
+                    LocketPreferences.PROVIDER, "groupUnsend")
+            .desc(
+                    "Shows Undo Send for your own messages in group chats. Turn off to hide it. Applies immediately.",
+                    "locket.group_unsend_note");
+    public static final FeatureBoolSetting DELETE_FOR_ME = new FeatureBoolSetting("locket_extra_delete_for_me", true,
+                    LocketPreferences.PROVIDER, "deleteForMe")
+            .desc(
+                    "Adds Delete for me to direct and group message menus and masks hidden newest messages in the chat list preview. Hidden messages stay on Locket's servers; local only. Applies immediately.",
+                    "locket.delete_for_me_note");
+    public static final FeatureBoolSetting READ_RECEIPTS = new FeatureBoolSetting("locket_extra_read_receipts", true,
+                    LocketPreferences.PROVIDER, "readReceipts")
+            .desc(
+                    "Shows Seen or Delivered next to your latest own direct message when Locket has that marker. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.read_receipts_note");
+    public static final FeatureBoolSetting CHAT_DRAFTS = new FeatureBoolSetting("locket_extra_chat_drafts", true,
+                    LocketPreferences.PROVIDER, "chatDrafts")
+            .desc(
+                    "Keeps unsent text per conversation and restores it when you reopen the chat. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.chat_drafts_note");
+    public static final FeatureBoolSetting QUICK_REACTIONS_5 = new FeatureBoolSetting("locket_extra_quick_reactions_5", true,
+                    LocketPreferences.PROVIDER, "quickReactions5")
+            .desc(
+                    "Shows up to five emojis in the chat composer quick-reaction row instead of three. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.quick_reactions_5_note");
+    public static final FeatureBoolSetting MUTE_CHAT = new FeatureBoolSetting("locket_extra_mute_chat", true,
+                    LocketPreferences.PROVIDER, "chatMute")
+            .desc(
+                    "Lets you mute push notifications for individual direct chats from the chat preview. Applies immediately.",
+                    "locket.mute_chat_note");
+    public static final FeatureBoolSetting SEARCH_CHAT = new FeatureBoolSetting("locket_extra_search_chat", true,
+                    LocketPreferences.PROVIDER, "chatSearch")
+            .desc(
+                    "Adds a search button in the chat screen to find text in loaded messages and load older ones while searching. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.chat_search_note");
     public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
                     "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
             .desc("Records the file size and dimensions of photo moment uploads for this session.",
@@ -1348,6 +1383,34 @@ public final class LocketSettings {
 
     public static void markUnsendMessagePatchApplied() {
         markApplied("unsendMessage");
+    }
+
+    public static void markGroupUnsendPatchApplied() {
+        markApplied("groupUnsend");
+    }
+
+    public static void markDeleteForMePatchApplied() {
+        markApplied("deleteForMe");
+    }
+
+    public static void markReadReceiptsPatchApplied() {
+        markApplied("readReceipts");
+    }
+
+    public static void markChatDraftsPatchApplied() {
+        markApplied("chatDrafts");
+    }
+
+    public static void markQuickReactions5PatchApplied() {
+        markApplied("quickReactions5");
+    }
+
+    public static void markChatMutePatchApplied() {
+        markApplied("chatMute");
+    }
+
+    public static void markChatSearchPatchApplied() {
+        markApplied("chatSearch");
     }
 
     public static void markGhostChatPatchApplied() {

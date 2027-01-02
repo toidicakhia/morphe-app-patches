@@ -86,13 +86,17 @@ val locketChatExportPatch = patch(
     }
 }
 
-private fun MutableMethod.bindChatExport(stateField: String, viewModel: Int, composer: Int) {
+internal fun MutableMethod.bindChatExport(stateField: String, viewModel: Int, composer: Int) {
     val body = instructions.toList()
     val index = body.indexOfFirst {
         it.opcode == Opcode.IGET_OBJECT && (it as ReferenceInstruction).reference.toString() == stateField
     }
     val state = body.getOrNull(index) as? TwoRegisterInstruction
-    if (state?.registerB != viewModel || body.getOrNull(index - 1)?.opcode != Opcode.IF_EQZ) {
+    // Another Locket Extra chat hook (for example Search in chat) may have inserted its
+    // call between the Compose restart guard and the state read, so look past up to four
+    // inserted instructions for the guard.
+    val guarded = (index - 1 downTo maxOf(0, index - 5)).any { body[it].opcode == Opcode.IF_EQZ }
+    if (state?.registerB != viewModel || !guarded) {
         throw PatchException("Chat export: unexpected conversation composition.")
     }
     // Inside the restart group and after the skip branch, with both arguments live.
