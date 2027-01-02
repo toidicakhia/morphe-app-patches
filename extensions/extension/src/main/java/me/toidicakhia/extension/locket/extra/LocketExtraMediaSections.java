@@ -589,7 +589,10 @@ final class LocketExtraMediaSections {
                 "countdown milestone date sticker photo review", enabled -> LocketCountdownSticker.syncButton());
         self.search.addFeatureToggle(host, card, LocketSettings.LEVEL_LINE, "ic_photo_camera", true,
                 LocketStrings.t("locket.level_line"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "horizon straight tilt gyro middle center bar line viewfinder hide remove", enabled -> LocketLevelLine.apply(host));
+                "horizon straight tilt gyro middle center bar line viewfinder hide remove", enabled -> {
+                    LocketLevelLine.apply(host);
+                    LocketViewfinderDrawer.refresh();
+                });
         self.search.addFeatureToggle(host, card, LocketSettings.SHAKE_TO_FLIP, "ic_photo_camera", true,
                 LocketStrings.t("locket.shake_to_flip"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
                 "shake flick wrist motion accelerometer switch flip front back lens", enabled -> LocketShakeToFlip.apply(host));
