@@ -318,17 +318,29 @@ internal object T2sRuleListFingerprint : Fingerprint(
 )
 
 /**
- * Custom rules section header trailing content (Ll/uv5;->e(Ll/uv5;Ll/xo4;Ll/fn0;I)V):
- * renders the overflow menu (3-dot) button at the end of the "Custom rules"
- * header row; patched to render the search field right before the button,
- * between the "Custom rules" title and the 3-dot menu.
+ * Pre-made rules section header item lambda (Ll/ew5;->I(Object,Object,Object)Object):
+ * renders the "Pre-made rules" section header (`Ll/ta;->d`); patched to render
+ * the search bar above it.
  */
-internal object T2sRuleCustomHeaderTrailingFingerprint : Fingerprint(
-    definingClass = "Ll/uv5;",
-    name = "e",
-    parameters = listOf("Ll/uv5;", "Ll/xo4;", "Ll/fn0;", "I"),
+internal object T2sPremadeHeaderLambdaFingerprint : Fingerprint(
+    definingClass = "Ll/ew5;",
+    name = "I",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * Rule list empty-state composable (Ll/tw5;->b(Ll/gx2;ZLl/fn0;I)V): renders
+ * the "Tap + to create a process rule" footer; patched to show a generic
+ * "not found" message while a search query filters every rule out.
+ */
+internal object T2sRuleEmptyStateFingerprint : Fingerprint(
+    definingClass = "Ll/tw5;",
+    name = "b",
+    parameters = listOf("Ll/gx2;", "Z", "Ll/fn0;", "I"),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**

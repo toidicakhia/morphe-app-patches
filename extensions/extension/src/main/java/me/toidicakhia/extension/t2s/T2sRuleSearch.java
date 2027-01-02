@@ -36,6 +36,7 @@ public final class T2sRuleSearch {
 
     private static final int SEARCH_LABEL_RES = 0x7f110233; // search_menu_title
     private static final int SEARCH_HINT_RES = 0x7f110013; // abc_search_hint
+    private static final int NO_RESULT_RES = 0x7f110170; // find_result_not_found
 
     private static volatile Context appContext;
     private static volatile Object queryLiveData;
@@ -359,6 +360,15 @@ public final class T2sRuleSearch {
 
     public static boolean hasQuery(String query) {
         return !normalize(query).isEmpty();
+    }
+
+    /**
+     * Empty-state footer text for the rule list: keep the stock "create rule"
+     * hint when nothing is filtered, and show a generic "not found" message
+     * while a search query hides every custom rule.
+     */
+    public static int emptyStateString(int stockRes) {
+        return queryNeedle.isEmpty() ? stockRes : NO_RESULT_RES;
     }
 
     private static void setQuery(String value) {

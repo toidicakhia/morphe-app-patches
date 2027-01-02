@@ -135,6 +135,11 @@ class T2sRuleSearchTest {
     }
 
     @Test
+    void emptyStateStringKeepsStockTextWhenNoQueryIsActive() {
+        assertEquals(0x7f1102e7, T2sRuleSearch.emptyStateString(0x7f1102e7));
+    }
+
+    @Test
     void blankQueryLeavesListUntouched() {
         List<Object> rules = Arrays.asList(new FakeRule("a", "b", null));
         assertSame(rules, T2sRuleSearch.filterCustom(rules, null));
