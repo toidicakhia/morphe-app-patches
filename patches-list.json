@@ -993,6 +993,40 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.iqchess.iqchess",
+          "name": "IQChess",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4F46E5",
+          "signatures": [
+            "4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.5",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.",
       "default": true,
       "category": null,
@@ -4953,6 +4987,40 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics and Sessions collection, removes the AppMeasurement upload services and drops Analytics Connector while keeping Firebase Messaging (FCM) push notifications. Also turns off Facebook automatic app events and advertising-ID collection; rewarded ad mediation is kept.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.iqchess.iqchess",
+          "name": "IQChess",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4F46E5",
+          "signatures": [
+            "4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.5",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -10518,6 +10586,64 @@
     },
     {
       "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Firebase Cloud Messaging push registration to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so push works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.iqchess.iqchess",
+          "name": "IQChess",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4F46E5",
+          "signatures": [
+            "4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.5",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of IQChess's original signing certificate, presented by MicroG for package and signature spoofing.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "d309e880ed90a1a07b76a80b7e9d7dec8f5f42f7",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
       "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
@@ -12145,6 +12271,40 @@
                 "ARMEABI_V7A": 22,
                 "X86_64": 22,
                 "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.iqchess.iqchess",
+          "name": "IQChess",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4F46E5",
+          "signatures": [
+            "4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.5",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -15034,6 +15194,40 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for native Java/WebView HTTPS traffic so it can be inspected. Dart/Flutter HTTP traffic still uses the system CA store.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.iqchess.iqchess",
+          "name": "IQChess",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4F46E5",
+          "signatures": [
+            "4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.5",
+              "versionCodes": {
+                "ARM64_V8A": 283,
+                "ARMEABI_V7A": 283,
+                "X86_64": 283,
+                "X86": 283
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
