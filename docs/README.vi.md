@@ -105,6 +105,10 @@ Chess DNA 1.0.21 là vỏ Flutter tải web app từ xa `https://chessdna.app` t
 
 Các ứng dụng Flutter trong bộ này (Azota Student, TDTU Student, Chess DNA) dùng trust store BoringSSL riêng của Dart, đọc kho CA hệ thống (`/system/etc/security/cacerts`) và bỏ qua network security config của Android. Vì vậy bản vá `network_security_config` chỉ bao được traffic Java/WebView native của các ứng dụng đó, không áp dụng cho HTTP của Dart. HTTP Sniffer vốn đã có cấu hình tin CA người dùng, còn Universal Copy mặc định xóa quyền INTERNET.
 
+### WiFi Map — bản đồ Google trống trên bản ký lại
+
+WiFi Map 8.6.83 vẽ bản đồ mặc định bằng Google Maps SDK. Google Play services xin API token cho ứng dụng bằng cách đọc chứng chỉ ký của APK **trong tiến trình GMS**, rồi Google đối chiếu chứng chỉ đó với Maps API key nhúng trong app. Bản ký lại/đóng gói lại mang chứng chỉ của patcher thay vì của WiFi Map, nên Google từ chối cặp này: app ghi log `Google Android Maps SDK: Authorization failure`, GMS ghi `Error requesting API token. StatusCode=INVALID_ARGUMENT`, và màn bản đồ trống (xám tối) dù phần còn lại của app — khởi động, onboarding, tài khoản, danh sách Wi-Fi và cài đặt — vẫn hoạt động. Giả mạo chứng chỉ trong tiến trình app không có tác dụng vì GMS đọc chứng chỉ thật. Bản stock hiển thị bản đồ bình thường trên cùng máy. Bản vá chỉ hiện bản đồ khi có Google Maps API key chấp nhận chứng chỉ ký lại; gói vá không có key như vậy. Xem `WIFIMAP-MAPS-001` trong [PATCH_QA_BUGS.md](PATCH_QA_BUGS.md) và [tools/wifimap/NOTES.md](../tools/wifimap/NOTES.md).
+
 ## Tự build từ mã nguồn
 
 Yêu cầu **JDK 21**, **Android SDK 36** (`ANDROID_HOME` hoặc `sdk.dir` trong `local.properties`) và tài khoản GitHub có token quyền `read:packages` cho Morphe GitHub Packages registry.
