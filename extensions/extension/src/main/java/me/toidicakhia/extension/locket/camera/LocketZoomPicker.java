@@ -307,7 +307,8 @@ public final class LocketZoomPicker {
         if (!front && LocketCameraControls.isStandaloneUltrawide() && ratio == .5f) return true;
         float min = LocketCameraZoom.capturedMinZoom(front);
         float max = LocketCameraZoom.capturedMaxZoom(front);
-        if (Float.isNaN(min) || Float.isNaN(max)) {
+        // Without a captured controller the range reads 0..0 rather than NaN.
+        if (!(min > 0f) || !(max > 0f)) {
             min = LocketCameraControls.zoomMinRatio();
             max = LocketCameraControls.zoomMaxRatio();
         }

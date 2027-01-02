@@ -307,6 +307,10 @@ public final class LocketFilmStyle {
     private static final Object CAROUSEL_TAG = new Object();
     private static final Object CAROUSEL_ROW_TAG = new Object();
     static final int CAROUSEL_STATE_TAG_KEY = 0x5F170001;
+
+    /** Visible film button diameter; follows the drawer's collapsed size for the live viewfinder. */
+    private static float filmButtonSizeDp = LocketViewfinderDrawer.BTN_SIZE_DP;
+
     private static final ConcurrentHashMap<String, Integer> SWATCH_CACHE = new ConcurrentHashMap<>();
 
     private static final class TileViews {
@@ -932,13 +936,12 @@ public final class LocketFilmStyle {
         });
     }
 
-    /** Accessible 48dp ImageView trigger using a crisp Canvas chevron icon. */
+    /** Accessible 48dp trigger drawn as the viewfinder drawer's collapsed {@code ^} circle. */
     private static ImageView createFilmButton(Activity activity) {
         float density = activity.getResources().getDisplayMetrics().density;
         int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
         ImageView button = new ImageView(activity);
         button.setTag(BUTTON_TAG);
-        button.setScaleType(ImageView.ScaleType.CENTER);
         button.setMinimumWidth(touchPx);
         button.setMinimumHeight(touchPx);
         button.setClickable(true);
@@ -958,22 +961,15 @@ public final class LocketFilmStyle {
         // syncFilmButtonVisibility), following the live preview rect.
         float density = activity.getResources().getDisplayMetrics().density;
         int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(touchPx, touchPx, Gravity.START | Gravity.TOP);
-        params.setMarginStart(LocketUiKit.dp(density, 12));
-        params.topMargin = LocketUiKit.dp(density, 12);
-        return params;
+        return new FrameLayout.LayoutParams(touchPx, touchPx, Gravity.START | Gravity.TOP);
     }
 
     private static void updateButtonStyle(Context context, ImageView button, boolean active,
             boolean carouselOpen, float density) {
         int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
-        int visualPx = LocketUiKit.dp(density, LocketViewfinderDrawer.BTN_SIZE_DP);
-        int accentOrWhite = active ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY;
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(LocketViewfinderDrawer.COLOR_DRAWER_BG_COLLAPSED);
-        button.setBackground(LocketUiKit.createInsetTouchTarget(circle, visualPx, touchPx));
-        button.setImageDrawable(LocketUiKit.upDownChevronDrawable(context, accentOrWhite, !carouselOpen));
+        int visualPx = LocketUiKit.dp(density, filmButtonSizeDp);
+        Drawable anchor = new LocketViewfinderDrawer.AnchorDrawable(context, density, active, carouselOpen);
+        button.setBackground(LocketUiKit.createInsetTouchTarget(anchor, visualPx, touchPx));
         String currentLabel = localizedLabelFor(LocketSettings.getCameraFilmStyle());
         button.setContentDescription(
                 carouselOpen
@@ -1235,8 +1231,8 @@ public final class LocketFilmStyle {
 
         /**
          * Shows the real FILM button only while a camera preview is on
-         * screen, pinned to the preview's bottom-left corner (inside the
-         * viewfinder, clear of the shutter row and mode pill).
+         * screen, mirroring the viewfinder drawer's {@code ^} circle in the
+         * preview's opposite bottom corner (same size, inset, and height).
          */
         private void syncFilmButtonVisibility(Rect preview) {
             if (!(getParent() instanceof ViewGroup)) {
@@ -1256,12 +1252,13 @@ public final class LocketFilmStyle {
             }
             if (button.getLayoutParams() instanceof FrameLayout.LayoutParams) {
                 float density = getResources().getDisplayMetrics().density;
-                int margin = LocketUiKit.dp(density, 12);
+                float[] insets = LocketViewfinderDrawer.computeMirroredTouchInsetsDp(preview.height() / density);
+                int margin = Math.round(insets[0] * density);
                 int size = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
                 FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
                 boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                 int start = rtl ? Math.max(0, getWidth() - preview.right + margin) : preview.left + margin;
-                int top = preview.bottom - margin - size;
+                int top = preview.bottom - Math.round(insets[1] * density) - size;
                 int expectedGravity = Gravity.START | Gravity.TOP;
                 if (shouldUpdateButtonLayoutParams(desired, params.gravity, expectedGravity, params.getMarginStart(),
                         params.topMargin, start, top)) {
@@ -1274,10 +1271,13 @@ public final class LocketFilmStyle {
                 }
             }
             String currentStyleId = LocketSettings.getCameraFilmStyle();
-            if (button instanceof ImageView && !currentStyleId.equals(lastButtonStyleId)) {
+            float density = getResources().getDisplayMetrics().density;
+            float sizeDp = LocketViewfinderDrawer.resolveDrawerCollapsedSizeDp(preview.height(), density);
+            if (button instanceof ImageView
+                    && (!currentStyleId.equals(lastButtonStyleId) || sizeDp != filmButtonSizeDp)) {
                 lastButtonStyleId = currentStyleId;
+                filmButtonSizeDp = sizeDp;
                 boolean active = LocketSettings.isCameraFilmStyleActive();
-                float density = getResources().getDisplayMetrics().density;
                 boolean carouselOpen = ((ViewGroup) getParent()).findViewWithTag(CAROUSEL_TAG) != null;
                 updateButtonStyle(getContext(), (ImageView) button, active, carouselOpen, density);
             }
