@@ -201,9 +201,10 @@ private val DEX_PROTECTOR_STUB_X86_64: ByteArray = byteArrayOf(
  *    0x3e3f8 zero-mix poison),
  *  - forces the native-dispatch selection to the real dispatcher (0x720dc
  *    cbz -> b, avoiding the poison JNI CallStaticObjectMethod pointer),
- *  - writes a 100-byte Thumb block at libdp+0x3d95a (replacing the tag check)
+ *  - writes a 104-byte Thumb block at libdp+0x3d95a (replacing the tag check)
  *    that stores the original DexProtector master key into the stack context
- *    ([sp,#176]) and branches to the post-check code at libdp+0x3d9ca,
+ *    ([sp,#176]), restores r5 from [sp,#72] like the skipped tag-check block
+ *    did (0x3d98c), and branches to the post-check code at libdp+0x3d9ca,
  *  - restores the page protection and returns to JNI_OnLoad with r1=r6=0.
  *
  * All offsets and the master key target WiFi Map 8.6.83 armeabi-v7a.
@@ -238,7 +239,7 @@ private val DEX_PROTECTOR_STUB_ARMV7: ByteArray = byteArrayOf(
         0xc0.toByte(), 0xf2.toByte(), 0x07.toByte(), 0x01.toByte(), 0x04.toByte(), 0xeb.toByte(), 0x01.toByte(), 0x00.toByte(), 0x4e.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x05.toByte(), 0x05.toByte(), 0x80.toByte(), 0x42.toByte(), 0xf2.toByte(),
         0x00.toByte(), 0x05.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x07.toByte(), 0x05.toByte(), 0x04.toByte(), 0xeb.toByte(), 0x05.toByte(), 0x00.toByte(), 0x4f.toByte(), 0xf4.toByte(), 0x80.toByte(), 0x51.toByte(), 0x05.toByte(), 0x22.toByte(),
         0x7d.toByte(), 0x27.toByte(), 0x00.toByte(), 0xdf.toByte(), 0x4d.toByte(), 0xf6.toByte(), 0x5a.toByte(), 0x11.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x01.toByte(), 0x04.toByte(), 0xeb.toByte(), 0x01.toByte(), 0x00.toByte(),
-        0x0b.toByte(), 0xa2.toByte(), 0x19.toByte(), 0x23.toByte(), 0x52.toByte(), 0xf8.toByte(), 0x04.toByte(), 0x1b.toByte(), 0x40.toByte(), 0xf8.toByte(), 0x04.toByte(), 0x1b.toByte(), 0x01.toByte(), 0x3b.toByte(), 0xf9.toByte(), 0xd1.toByte(),
+        0x0b.toByte(), 0xa2.toByte(), 0x1a.toByte(), 0x23.toByte(), 0x52.toByte(), 0xf8.toByte(), 0x04.toByte(), 0x1b.toByte(), 0x40.toByte(), 0xf8.toByte(), 0x04.toByte(), 0x1b.toByte(), 0x01.toByte(), 0x3b.toByte(), 0xf9.toByte(), 0xd1.toByte(),
         0x4d.toByte(), 0xf2.toByte(), 0x00.toByte(), 0x05.toByte(), 0xc0.toByte(), 0xf2.toByte(), 0x03.toByte(), 0x05.toByte(), 0x04.toByte(), 0xeb.toByte(), 0x05.toByte(), 0x00.toByte(), 0x4f.toByte(), 0xf4.toByte(), 0x80.toByte(), 0x51.toByte(),
         0x05.toByte(), 0x22.toByte(), 0x7d.toByte(), 0x27.toByte(), 0x00.toByte(), 0xdf.toByte(), 0xbf.toByte(), 0xbc.toByte(), 0x00.toByte(), 0x21.toByte(), 0x00.toByte(), 0x26.toByte(), 0x00.toByte(), 0xbd.toByte(), 0x00.toByte(), 0xbf.toByte(),
         0x49.toByte(), 0xf2.toByte(), 0xb7.toByte(), 0x00.toByte(), 0xcf.toByte(), 0xf6.toByte(), 0x5b.toByte(), 0x70.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xb0.toByte(), 0x00.toByte(), 0x47.toByte(), 0xf6.toByte(), 0xb2.toByte(), 0x00.toByte(),
@@ -247,7 +248,7 @@ private val DEX_PROTECTOR_STUB_ARMV7: ByteArray = byteArrayOf(
         0x43.toByte(), 0xf6.toByte(), 0x76.toByte(), 0x30.toByte(), 0xc0.toByte(), 0xf6.toByte(), 0xd0.toByte(), 0x00.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xc0.toByte(), 0x00.toByte(), 0x4c.toByte(), 0xf2.toByte(), 0x9f.toByte(), 0x40.toByte(),
         0xc3.toByte(), 0xf6.toByte(), 0x43.toByte(), 0x50.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xc4.toByte(), 0x00.toByte(), 0x49.toByte(), 0xf6.toByte(), 0xa7.toByte(), 0x50.toByte(), 0xcb.toByte(), 0xf6.toByte(), 0x54.toByte(), 0x50.toByte(),
         0xcd.toByte(), 0xf8.toByte(), 0xc8.toByte(), 0x00.toByte(), 0x49.toByte(), 0xf6.toByte(), 0x23.toByte(), 0x40.toByte(), 0xcc.toByte(), 0xf2.toByte(), 0xfe.toByte(), 0x50.toByte(), 0xcd.toByte(), 0xf8.toByte(), 0xcc.toByte(), 0x00.toByte(),
-        0x00.toByte(), 0xf0.toByte(), 0x06.toByte(), 0xb8.toByte()
+        0x12.toByte(), 0x9d.toByte(), 0x00.toByte(), 0xf0.toByte(), 0x05.toByte(), 0xb8.toByte(), 0xbf.toByte(), 0x00.toByte()
     )
 
 internal data class Elf64PatchSpec(
