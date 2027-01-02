@@ -137,6 +137,57 @@ final class LocketCubeLut {
         }
     }
 
+    int size() {
+        return size;
+    }
+
+    boolean isCube() {
+        return cube;
+    }
+
+    float[] domainMin() {
+        return min.clone();
+    }
+
+    /** Table steps per unit of input, per channel. */
+    float[] domainScale() {
+        return scale.clone();
+    }
+
+    /** Blue slices per texture row, so the largest cube stays within every GPU's texture limit. */
+    int textureColumns() {
+        return (int) Math.ceil(Math.sqrt(size));
+    }
+
+    /** {@code {width, height}} of {@link #texturePixels()}. */
+    int[] textureSize() {
+        if (!cube) {
+            return new int[] {256, 1};
+        }
+        int columns = textureColumns();
+        return new int[] {columns * size, (size + columns - 1) / columns * size};
+    }
+
+    /** The table as opaque pixels: blue slices laid out in a grid, or 256 mapped levels for a 1D table. */
+    int[] texturePixels() {
+        int[] dimensions = textureSize();
+        int[] pixels = new int[dimensions[0] * dimensions[1]];
+        if (!cube) {
+            for (int i = 0; i < pixels.length; i++) {
+                pixels[i] = 0xFF000000 | map(i, i, i);
+            }
+            return pixels;
+        }
+        int columns = textureColumns();
+        for (int i = 0; i < data.length / 3; i++) {
+            int slice = i / (size * size);
+            int x = slice % columns * size + i % size;
+            int y = slice / columns * size + i / size % size;
+            pixels[y * dimensions[0] + x] = 0xFF000000 | pack(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+        }
+        return pixels;
+    }
+
     /** Maps one 8-bit colour, interpolating between table entries. Returns {@code 0x00RRGGBB}. */
     int map(int r, int g, int b) {
         float x = position(r, 0);

@@ -48,8 +48,17 @@ final class LocketLutStore {
     private static final LocketFilmStyle.Preset[] NONE = {};
 
     private static volatile LocketFilmStyle.Preset[] cached;
-    private static String loadedId;
-    private static LocketCubeLut loaded;
+    private static volatile Table loaded;
+
+    private static final class Table {
+        final String id;
+        final LocketCubeLut lut;
+
+        Table(String id, LocketCubeLut lut) {
+            this.id = id;
+            this.lut = lut;
+        }
+    }
 
     private LocketLutStore() {}
 
@@ -82,10 +91,17 @@ final class LocketLutStore {
         return CATEGORY.equals(preset.category);
     }
 
+    /** The table if it is already in memory. Never waits for a table that is being read. */
+    static LocketCubeLut peek(LocketFilmStyle.Preset preset) {
+        Table table = loaded;
+        return table != null && table.id.equals(preset.id) ? table.lut : null;
+    }
+
     /** Parses the table on first use; only the last one used stays in memory. */
     static synchronized LocketCubeLut load(LocketFilmStyle.Preset preset) throws IOException {
-        if (preset.id.equals(loadedId)) {
-            return loaded;
+        LocketCubeLut known = peek(preset);
+        if (known != null) {
+            return known;
         }
         File dir = directory();
         if (dir == null) {
@@ -93,8 +109,7 @@ final class LocketLutStore {
         }
         try (InputStream input = new FileInputStream(new File(dir, preset.label + ".cube"))) {
             LocketCubeLut lut = LocketCubeLut.parse(new InputStreamReader(input, StandardCharsets.UTF_8));
-            loaded = lut;
-            loadedId = preset.id;
+            loaded = new Table(preset.id, lut);
             return lut;
         }
     }
@@ -163,7 +178,6 @@ final class LocketLutStore {
             LocketLogger.w(TAG, "Could not remove " + preset.id);
         }
         synchronized (LocketLutStore.class) {
-            loadedId = null;
             loaded = null;
         }
         cached = null;

@@ -29,10 +29,14 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -801,6 +805,21 @@ public final class LocketViewfinderDrawer {
     }
 
     /**
+     * Computes the {@code [side, bottom]} insets (dp) of a {@code 48dp} touch target whose centered
+     * circle mirrors the collapsed anchor in the opposite bottom corner. Unlike the hit-box margins
+     * above these are not clamped, so the visible circles stay level on tight viewfinders.
+     */
+    static float[] computeMirroredTouchInsetsDp(float heightDp) {
+        float extra = (COLLAPSED_HIT_SIZE_DP - resolveDrawerCollapsedSizeDp(heightDp, 1f)) * 0.5f;
+        return new float[] {resolveDrawerRightDp(heightDp, 1f) - extra, resolveDrawerBottomDp(heightDp, 1f) - extra};
+    }
+
+    /** Distance (dp) from the viewfinder's bottom edge to the collapsed anchor's center line. */
+    static float computeAnchorCenterBottomDp(float heightDp) {
+        return resolveDrawerBottomDp(heightDp, 1f) + resolveDrawerCollapsedSizeDp(heightDp, 1f) * 0.5f;
+    }
+
+    /**
      * Computes the start margin (dp) of the bottom-start active timer badge, mirroring the
      * bottom-end drawer anchor and shifting clear when LocketFilmStyle's bottom-left button is on.
      */
@@ -1492,6 +1511,49 @@ public final class LocketViewfinderDrawer {
         return r;
     }
 
+    /**
+     * The collapsed {@code ^} circle as a plain {@link Drawable}, painted by the drawer's own
+     * renderer so the bottom-start film button stays identical to this drawer's anchor.
+     */
+    static final class AnchorDrawable extends Drawable {
+        private final float density;
+        private final boolean active;
+        private final boolean open;
+        private final boolean rtl;
+        private final RectF bounds = new RectF();
+
+        AnchorDrawable(Context context, float density, boolean active, boolean open) {
+            this.density = density;
+            this.active = active;
+            this.open = open;
+            this.rtl = isRtl(context);
+        }
+
+        @Override
+        protected void onBoundsChange(Rect rect) {
+            bounds.set(rect);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (!bounds.isEmpty()) {
+                renderer().drawCollapsedAnchor(canvas, bounds, density, active, open, rtl);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {}
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {}
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
     // =========================================================================
     // Zero-Allocation Hardware Canvas Renderer (invoked inside Compose drawBehind)
     // =========================================================================
@@ -1627,14 +1689,9 @@ public final class LocketViewfinderDrawer {
             // Capsule border: no stroke idle collapsed; 1.15dp gold rim if active collapsed; 1dp 0x3DFFFFFF expanded
             boolean goldRimCollapsed = anyActive && progress < 0.5f;
             if (goldRimCollapsed || progress > 0.01f) {
-                float strokeW = (goldRimCollapsed ? 1.15f : 1.0f) * d;
-                capsuleStrokePaint.setStrokeWidth(strokeW);
-                capsuleStrokePaint.setColor(
+                scratchRectF.set(capsule[0], capsule[1], capsule[2], capsule[3]);
+                drawCapsuleRim(canvas, scratchRectF, (goldRimCollapsed ? 1.15f : 1.0f) * d,
                         goldRimCollapsed ? COLOR_BTN_STROKE_ON : withAlpha(COLOR_DRAWER_STROKE, progress));
-                float halfStroke = strokeW * 0.5f;
-                scratchRectF.set(capsule[0] + halfStroke, capsule[1] + halfStroke,
-                        capsule[2] - halfStroke, capsule[3] - halfStroke);
-                canvas.drawRoundRect(scratchRectF, radius - halfStroke, radius - halfStroke, capsuleStrokePaint);
             }
 
             // Clipped interior tool slots + hairline divider
@@ -1681,38 +1738,73 @@ public final class LocketViewfinderDrawer {
             }
 
             // Morphing '^' -> 'v' chevron (rotates 180 deg smoothly with progress)
-            canvas.save();
             float collapsedScale = resolveDrawerCollapsedSizeDp(height, d) / BTN_SIZE_DP;
             float expandedScale = computeDrawerLayoutScale(height, d, visibleIcons.length);
             float chevLayoutScale = collapsedScale + (expandedScale - collapsedScale) * progress;
-            if (chevLayoutScale < 0.999f) {
-                canvas.scale(chevLayoutScale, chevLayoutScale, handleCx, handleCy);
+            drawHandleChevron(canvas, handleCx, handleCy, d, chevLayoutScale, progress);
+
+            // Active top-start gold indicator dot on collapsed '^' circle
+            if (anyActive && progress < 0.35f) {
+                scratchRectF.set(capsule[0], capsule[1], capsule[2], capsule[3]);
+                drawActiveDot(canvas, scratchRectF, d, collapsedScale, 1f - (progress / 0.35f), rtl);
             }
-            canvas.rotate(180f * progress, handleCx, handleCy);
+
+            canvas.restore();
+        }
+
+        /** Draws the collapsed {@code ^} circle on its own, for view-based buttons that must match it. */
+        void drawCollapsedAnchor(Canvas canvas, RectF bounds, float density, boolean active, boolean open,
+                boolean rtl) {
+            float d = density > 0f ? density : 1f;
+            float scale = bounds.width() / (BTN_SIZE_DP * d);
+            float radius = bounds.width() * 0.5f;
+            ensurePaints(null);
+            capsuleFillPaint.setColor(COLOR_DRAWER_BG_COLLAPSED);
+            canvas.drawRoundRect(bounds, radius, radius, capsuleFillPaint);
+            if (active) {
+                drawCapsuleRim(canvas, bounds, 1.15f * d, COLOR_BTN_STROKE_ON);
+            }
+            drawHandleChevron(canvas, bounds.centerX(), bounds.centerY(), d, scale, open ? 1f : 0f);
+            if (active && !open) {
+                drawActiveDot(canvas, bounds, d, scale, 1f, rtl);
+            }
+        }
+
+        private void drawCapsuleRim(Canvas canvas, RectF bounds, float strokeW, int color) {
+            capsuleStrokePaint.setStrokeWidth(strokeW);
+            capsuleStrokePaint.setColor(color);
+            float half = strokeW * 0.5f;
+            float radius = bounds.width() * 0.5f - half;
+            canvas.drawRoundRect(bounds.left + half, bounds.top + half, bounds.right - half, bounds.bottom - half,
+                    radius, radius, capsuleStrokePaint);
+        }
+
+        private void drawHandleChevron(Canvas canvas, float cx, float cy, float d, float scale, float progress) {
+            canvas.save();
+            if (scale < 0.999f) {
+                canvas.scale(scale, scale, cx, cy);
+            }
+            canvas.rotate(180f * progress, cx, cy);
             btnIconPaint.setColor(COLOR_CHEVRON);
             btnIconPaint.setStrokeWidth(1.85f * d);
             float chevW = 5.2f * d;
             float chevH = 3.2f * d;
-            canvas.drawLine(handleCx - chevW, handleCy + chevH * 0.5f, handleCx, handleCy - chevH * 0.7f, btnIconPaint);
-            canvas.drawLine(handleCx, handleCy - chevH * 0.7f, handleCx + chevW, handleCy + chevH * 0.5f, btnIconPaint);
+            canvas.drawLine(cx - chevW, cy + chevH * 0.5f, cx, cy - chevH * 0.7f, btnIconPaint);
+            canvas.drawLine(cx, cy - chevH * 0.7f, cx + chevW, cy + chevH * 0.5f, btnIconPaint);
             canvas.restore();
+        }
 
-            // Active top-start gold indicator dot on collapsed '^' circle
-            if (anyActive && progress < 0.35f) {
-                float dotAlpha = 1f - (progress / 0.35f);
-                float dotR = 3.0f * d * collapsedScale;
-                float dotOffset = 5.5f * d * collapsedScale;
-                float dotCx = rtl ? capsule[2] - dotOffset : capsule[0] + dotOffset;
-                float dotCy = capsule[1] + dotOffset;
-                dotRingPaint.setStrokeWidth(1.4f * d);
-                dotRingPaint.setAlpha(Math.round(0xD9 * dotAlpha));
-                dotFillPaint.setColor(COLOR_BTN_ICON_ON);
-                dotFillPaint.setAlpha(Math.round(0xFF * dotAlpha));
-                canvas.drawCircle(dotCx, dotCy, dotR + 0.7f * d, dotRingPaint);
-                canvas.drawCircle(dotCx, dotCy, dotR, dotFillPaint);
-            }
-
-            canvas.restore();
+        private void drawActiveDot(Canvas canvas, RectF bounds, float d, float scale, float alpha, boolean rtl) {
+            float dotR = 3.0f * d * scale;
+            float dotOffset = 5.5f * d * scale;
+            float dotCx = rtl ? bounds.right - dotOffset : bounds.left + dotOffset;
+            float dotCy = bounds.top + dotOffset;
+            dotRingPaint.setStrokeWidth(1.4f * d);
+            dotRingPaint.setAlpha(Math.round(0xD9 * alpha));
+            dotFillPaint.setColor(COLOR_BTN_ICON_ON);
+            dotFillPaint.setAlpha(Math.round(0xFF * alpha));
+            canvas.drawCircle(dotCx, dotCy, dotR + 0.7f * d, dotRingPaint);
+            canvas.drawCircle(dotCx, dotCy, dotR, dotFillPaint);
         }
 
         void drawActiveTimerBadge(Canvas canvas, float width, float height, float density, Context context,

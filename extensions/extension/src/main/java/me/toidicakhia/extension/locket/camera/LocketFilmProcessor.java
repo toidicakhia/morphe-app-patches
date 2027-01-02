@@ -401,6 +401,129 @@ final class LocketFilmProcessor {
     }
 
     /**
+     * The preset's effect on one flat color: no lens, vignette, grain, dither or blur. Crushed blacks
+     * and blown highlights stay outside 0..255, because whatever draws the fit clips them as well.
+     */
+    private static void flatColorInto(Preset preset, LocketCubeLut lut, int r, int g, int b, double[] outRgb) {
+        int packed;
+        if (lut != null) {
+            packed = lut.map(r, g, b);
+        } else if (preset.pixelPalette != null && preset.pixelPalette.length > 0) {
+            packed = nearestPaletteColor(r, g, b, preset.pixelPalette);
+        } else if ("lofi".equals(preset.id)) {
+            int[] in = {r, g, b};
+            for (int i = 0; i < 3; i++) {
+                double color = (in[i] / 255.0 - 0.5) * preset.contrast + 0.5 + preset.brightness / 255.0;
+                outRgb[i] = (0.06 + 0.9 * color) * 255.0;
+            }
+            return;
+        } else {
+            gradePixelInto(preset, r, g, b, outRgb);
+            return;
+        }
+        outRgb[0] = (packed >> 16) & 0xFF;
+        outRgb[1] = (packed >> 8) & 0xFF;
+        outRgb[2] = packed & 0xFF;
+    }
+
+    /**
+     * Least-squares 4x5 color matrix for the whole color grade, for previews that can only run a
+     * matrix. Near-neutral colors weigh most because photos are mostly made of them.
+     */
+    static float[] fitColorMatrix(Preset preset, LocketCubeLut lut) {
+        double[][] system = new double[4][7];
+        double[] out = new double[3];
+        int step = 51;
+        for (int r = 0; r <= 255; r += step) {
+            for (int g = 0; g <= 255; g += step) {
+                for (int b = 0; b <= 255; b += step) {
+                    flatColorInto(preset, lut, r, g, b, out);
+                    double chroma = (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b))) / 255.0;
+                    double weight = 1.0 / (0.1 + chroma);
+                    double[] in = {r, g, b, 1};
+                    for (int i = 0; i < 4; i++) {
+                        for (int j = 0; j < 4; j++) {
+                            system[i][j] += weight * in[i] * in[j];
+                        }
+                        for (int c = 0; c < 3; c++) {
+                            system[i][4 + c] += weight * in[i] * out[c];
+                        }
+                    }
+                }
+            }
+        }
+        // Gauss-Jordan; the normal matrix of the full color grid is always well conditioned.
+        for (int pivot = 0; pivot < 4; pivot++) {
+            for (int i = 0; i < 4; i++) {
+                if (i == pivot) {
+                    continue;
+                }
+                double factor = system[i][pivot] / system[pivot][pivot];
+                for (int j = pivot; j < 7; j++) {
+                    system[i][j] -= factor * system[pivot][j];
+                }
+            }
+        }
+        float[] matrix = new float[20];
+        for (int c = 0; c < 3; c++) {
+            for (int i = 0; i < 4; i++) {
+                matrix[c * 5 + (i == 3 ? 4 : i)] = (float) (system[i][4 + c] / system[i][i]);
+            }
+        }
+        matrix[18] = 1f;
+        return matrix;
+    }
+
+    /**
+     * Translucent wash closest to the grade, for previews drawn outside the window where nothing
+     * but an overlay can reach. It can only lower contrast and saturation, never raise them.
+     */
+    static int fitOverlayColor(Preset preset) {
+        int levels = 6;
+        int count = levels * levels * levels;
+        double[][] in = new double[count][3];
+        double[][] want = new double[count][3];
+        double[] weight = new double[count];
+        double total = 0;
+        for (int n = 0; n < count; n++) {
+            int r = n % levels * 51;
+            int g = n / levels % levels * 51;
+            int b = n / (levels * levels) * 51;
+            in[n] = new double[] {r, g, b};
+            flatColorInto(preset, null, r, g, b, want[n]);
+            weight[n] = 1.0 / (0.1 + (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b))) / 255.0);
+            total += weight[n];
+            for (int c = 0; c < 3; c++) {
+                want[n][c] = clamp(want[n][c]);
+            }
+        }
+        int best = 0;
+        double lowest = Double.MAX_VALUE;
+        for (int alpha = 13; alpha <= 153; alpha += 5) {
+            double cover = alpha / 255.0;
+            int color = alpha << 24;
+            double error = 0;
+            for (int c = 0; c < 3; c++) {
+                double sum = 0;
+                for (int n = 0; n < count; n++) {
+                    sum += weight[n] * (want[n][c] - (1 - cover) * in[n][c]);
+                }
+                int channel = clamp(sum / total / cover);
+                color |= channel << (16 - 8 * c);
+                for (int n = 0; n < count; n++) {
+                    double off = (1 - cover) * in[n][c] + cover * channel - want[n][c];
+                    error += weight[n] * off * off;
+                }
+            }
+            if (error < lowest) {
+                lowest = error;
+                best = color;
+            }
+        }
+        return best;
+    }
+
+    /**
      * Returns a∘b for row-major 4x5 color matrices (b applied first).
      */
     static float[] multiply4x5(float[] a, float[] b) {

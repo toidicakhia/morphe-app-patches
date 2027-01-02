@@ -75,9 +75,9 @@ class LocketFilmStyleTest {
         int original = LocketFilmStyle.previewTintColor(LocketFilmStyle.presetFor("original"));
         assertEquals(0, original >>> 24);
         int warm = LocketFilmStyle.previewTintColor(LocketFilmStyle.presetFor("leica_m6"));
-        assertTrue((warm >>> 24) > 0 && ((warm >> 16) & 0xFF) == 255, "warm tint is reddish");
-        int cool = LocketFilmStyle.previewTintColor(LocketFilmStyle.presetFor("digicam"));
-        assertTrue((cool >>> 24) > 0 && (cool & 0xFF) == 255, "cool tint is bluish");
+        assertTrue((warm >>> 24) > 0 && ((warm >> 16) & 0xFF) > (warm & 0xFF), "warm tint is reddish");
+        int cool = LocketFilmStyle.previewTintColor(LocketFilmStyle.presetFor("kx_cinestill800t"));
+        assertTrue((cool >>> 24) > 0 && (cool & 0xFF) > ((cool >> 16) & 0xFF), "cool tint is bluish");
     }
 
     @Test
@@ -302,13 +302,6 @@ class LocketFilmStyleTest {
         int b = center & 0xFF;
         assertTrue(r > g && g > b,
                 "positive halation on bright pixel should warm highlights: r=" + r + " g=" + g + " b=" + b);
-    }
-
-    @Test
-    void fisheyeRenderEffectReflectionResolvesRuntimeShaderMethods() {
-        assertTrue(
-                LocketFilmStyle.hasFisheyeRenderEffectHandles(),
-                "RuntimeShader.setFloatUniform and RenderEffect.createRuntimeShaderEffect handles must resolve");
     }
 
     @Test

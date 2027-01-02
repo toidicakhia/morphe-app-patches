@@ -36,7 +36,7 @@ public final class LocketReviewFilter {
 
     private static final String TAG = "LocketReviewFilter";
     /** Same size the sent photo is graded at, so grain and sharpening look alike. */
-    private static final int MAX_EDGE = 1080;
+    static final int MAX_EDGE = 1080;
 
     private static final Map<Bitmap, Bitmap> GRADED = new WeakHashMap<>();
     private static String gradedStyle = "";
