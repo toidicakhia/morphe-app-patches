@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 435 bản vá cho 28 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 436 bản vá cho 28 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-435-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-436-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,13 +21,13 @@
 
 ## Danh sách ứng dụng
 
-Bộ này có **435 bản vá** cho **28 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
+Bộ này có **436 bản vá** cho **28 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
 
 | # | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `17` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](PATCHES.md#azota-student-aztazt)** | `6` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
-| 3 | **[Chess DNA](PATCHES.md#chess-dna-combase69a04516fd2be6e9fdd5fbdeapp)** | `4` | `1.0.21` | [`com.base69a04516fd2be6e9fdd5fbde.app`](https://play.google.com/store/apps/details?id=com.base69a04516fd2be6e9fdd5fbde.app) |
+| 3 | **[Chess DNA](PATCHES.md#chess-dna-combase69a04516fd2be6e9fdd5fbdeapp)** | `5` | `1.0.21` | [`com.base69a04516fd2be6e9fdd5fbde.app`](https://play.google.com/store/apps/details?id=com.base69a04516fd2be6e9fdd5fbde.app) |
 | 4 | **[Claude](PATCHES.md#claude-comanthropicclaude)** | `13` | `1.261231.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 5 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.13.1224`, `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 6 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `14` | `3.3` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
@@ -99,7 +99,7 @@ Zalo 26.12.02.r1 dùng socket API trong `libznetwork.so`/`libcurl.so` với kho 
 
 ### Chess DNA — web app từ xa và telemetry web
 
-Chess DNA 1.0.21 là vỏ Flutter tải web app từ xa `https://chessdna.app` trong WebView; tài khoản, quyền Pro, phân tích ván và telemetry web nằm ở server. Các bản vá lõi chỉ bao phần native: bỏ qua kiểm tra giấy phép PairIP, tắt Firebase Analytics (giữ push FCM/OneSignal), xóa quyền quảng cáo ID và tùy chọn tin CA người dùng cho HTTPS của WebView/Java. Telemetry riêng của web (PostHog, Contentsquare và pixel Google Ads) vẫn được tải từ site từ xa và không bị các bản vá này chặn. Đã kiểm chứng trên emulator tới onboarding và trang khách; các luồng sau đăng nhập như import ván, tính năng Pro và mua hàng vẫn cần tài khoản test.
+Chess DNA 1.0.21 là vỏ Flutter tải web app từ xa `https://chessdna.app` trong WebView; tài khoản, quyền Pro, phân tích ván và telemetry web nằm ở server. Các bản vá lõi chỉ bao phần native: bỏ qua kiểm tra giấy phép PairIP, tắt Firebase Analytics (giữ push FCM/OneSignal), xóa quyền quảng cáo ID và tùy chọn tin CA người dùng cho HTTPS của WebView/Java. Bản vá tùy chọn **MicroG-RE support** chuyển Google Play Services, Firebase Cloud Messaging và đăng ký push OneSignal sang MicroG để push vẫn hoạt động trên bản build đã ký lại hoặc thiếu Google Play services; đăng nhập tài khoản diễn ra trên web app trong trình duyệt hệ thống, không dùng Google Sign-In native hay AndroidX Credential Manager. Telemetry riêng của web (PostHog, Contentsquare và pixel Google Ads) vẫn được tải từ site từ xa và không bị các bản vá này chặn. Đã kiểm chứng trên emulator tới onboarding và trang khách; các luồng sau đăng nhập như import ván, tính năng Pro và mua hàng vẫn cần tài khoản test.
 
 ### Kiểm tra TLS — ứng dụng Flutter
 

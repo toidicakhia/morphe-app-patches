@@ -682,11 +682,16 @@ internal fun requireMethodRegistersAndParamBelow16(
  * Applies the standard MicroG-RE hooks (Play Services availability, signature verifier,
  * Credential Manager framework bypass, routing gate + PendingIntent BAL opt-in, response/exception
  * intent Bundle fallbacks), rewrites GMS string literals, and populates [MicroGResourceSession].
+ *
+ * Set [includeCredentialManager] to false for apps that bundle no `androidx.credentials`
+ * classes (for example Flutter WebView shells whose sign-in runs in the system browser);
+ * the credential-routing gate remains a no-op when those classes are absent.
  */
 internal fun applyStandardMicroGHooks(
     vendorGroupId: String,
     spoofedPackageName: String,
     spoofedSignatureSha1: String,
+    includeCredentialManager: Boolean = true,
 ) {
     val normalizedVendor = normalizeVendorGroupId(vendorGroupId)
     if (!isValidVendorGroupId(normalizedVendor)) {
@@ -699,10 +704,12 @@ internal fun applyStandardMicroGHooks(
 
     GooglePlayServicesAvailableFingerprint.match().method.returnEarly(0)
     injectGoogleSignatureVerifier(GoogleSignatureVerifierFingerprint.match().method, normalizedVendor)
-    FrameworkCredentialProviderAvailableFingerprint.match().method.returnEarly(false)
+    if (includeCredentialManager) {
+        FrameworkCredentialProviderAvailableFingerprint.match().method.returnEarly(false)
+        resolveAndInjectCredentialResponseFromIntent(GetCredentialResponseFromIntentFingerprint.match().method)
+        resolveAndInjectCredentialExceptionFromIntent(GetCredentialExceptionFromIntentFingerprint.match().method)
+    }
     patchPlayServicesCredentialRouting()
-    resolveAndInjectCredentialResponseFromIntent(GetCredentialResponseFromIntentFingerprint.match().method)
-    resolveAndInjectCredentialExceptionFromIntent(GetCredentialExceptionFromIntentFingerprint.match().method)
 
     val permissionReplacements = rewriteMicroGStrings(normalizedVendor)
     MicroGResourceSession.pending = normalizedVendor to permissionReplacements

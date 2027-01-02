@@ -9,12 +9,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.shared.Constants.CHESSDNA_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CHESSDNA_COMPATIBILITY
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
 
 class ChessDnaPatchesTest {
 
     private val allPatches: List<Patch> = listOf(
         chessDnaBypassPairIpPatch,
         chessDnaDisableAnalyticsPatch,
+        chessDnaMicroGSupportPatch,
         chessDnaRemoveAdIdPermissionsPatch,
         chessDnaTrustUserCertificatesPatch,
     )
@@ -43,6 +45,7 @@ class ChessDnaPatchesTest {
             listOf(
                 "Bypass PairIP",
                 "Disable analytics / telemetry",
+                "MicroG-RE support",
                 "Remove ad ID permissions",
                 "Trust user certificates",
             ),
@@ -62,12 +65,13 @@ class ChessDnaPatchesTest {
     fun `default-on patches match the published selection`() {
         assertTrue(chessDnaBypassPairIpPatch.default)
         assertTrue(chessDnaDisableAnalyticsPatch.default)
+        assertFalse(chessDnaMicroGSupportPatch.default)
         assertTrue(chessDnaRemoveAdIdPermissionsPatch.default)
         assertFalse(chessDnaTrustUserCertificatesPatch.default)
     }
 
     @Test
-    fun `privacy and analytics patches depend on the PairIP bypass`() {
+    fun `all feature patches depend on the PairIP bypass`() {
         for (patch in allPatches) {
             if (patch === chessDnaBypassPairIpPatch) continue
             assertTrue(
@@ -75,6 +79,7 @@ class ChessDnaPatchesTest {
                 "Expected ${patch.name} to depend on chessDnaBypassPairIpPatch",
             )
         }
+        assertTrue(microGResourcePatch in chessDnaMicroGSupportPatch.dependencies)
     }
 
     @Test

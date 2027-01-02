@@ -758,7 +758,8 @@ object Constants {
     // 4e9d26aee1490e8d1519daf35cbb94f48f2a40dcb29a7b9ff7fe4a05939568d2).
     // The app is a Flutter WebView shell whose business logic lives in the
     // remote chessdna.app web bundle, so the core patches cover PairIP 1.x,
-    // Firebase Analytics, AD_ID permissions and TLS inspection support.
+    // Firebase Analytics, AD_ID permissions, TLS inspection support and
+    // optional MicroG-RE redirection for FCM/OneSignal push.
     // Signing certificate SHA-256
     // edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f.
     val CHESSDNA_COMPATIBILITY = Compatibility(
