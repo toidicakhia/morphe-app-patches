@@ -196,23 +196,27 @@ manual loader:
 - Implemented `armeabi-v7a` native patch (`WiFiMapNativePatch.kt`):
   - appends a 10th `PT_LOAD` segment at file/vaddr `0x70000` (R|X,
     align `0x4000`) holding the relocated program-header table at
-    `0x70000` and a 468-byte Thumb-2 stub at `0x70200`;
+    `0x70000` and a 548-byte Thumb-2 stub at `0x70200`;
   - points `e_phoff=0x70000`, `e_phnum=10` and `PT_PHDR` at the new table;
   - replaces the 4 bytes at `JNI_OnLoad+0x1a` (`0x30a`, original
     `movs r1,#0; movs r6,#0`) with a Thumb `bl 0x70200`.
   - The stub derives the libdp base from the entry pointer in `r2`
     (`(r2 & ~1) - 0x3cec8`), `mprotect`s `base+0x3d000`, `base+0x1c000`,
-    `base+0x24000` and `base+0x51000` to RWX, writes `movs r0,#0` (0x2000)
-    at `base+0x3d512` and `base+0x3d944` to suppress both hash-mismatch
-    branches, patches the APK signing-block validator (mirroring
-    arm64/x86_64): `base+0x1c710` `bhi.n +2` -> `b.n +2` (0xe002) to skip
-    the signer-count check and `base+0x1c784` `bne.w` -> `nop.w`
-    (0xf3af 0x8000) to force the SipHash compare to match, forces the
-    dex-container image-hash checks to match (`base+0x246b0` `clz r4,r4`
-    -> `movs r4,#32; nop` = 0xbf002420 and `base+0x246e4` `orrs.w r5,r0,r1`
-    -> `movs r5,#0; nop` = 0xbf002500), forces the class-loader image-hash
-    compare to match (`base+0x51d8a` `bne.n 0x51dc4` -> `nop` = 0x483bbf00
-    keeping the following `ldr`), copies a 100-byte Thumb block to
+    `base+0x24000`, `base+0x3e000` and `base+0x51000` to RWX, writes
+    `movs r0,#0` (0x2000) at `base+0x3d512` and `base+0x3d944` to suppress
+    both hash-mismatch branches, patches the APK signing-block validator
+    (mirroring arm64/x86_64): `base+0x1c710` `bhi.n +2` -> `b.n +2`
+    (0xe002) to skip the signer-count check and `base+0x1c784` `bne.w` ->
+    `nop.w` (0xf3af 0x8000) to force the SipHash compare to match, forces
+    the dex-container image-hash checks to match (`base+0x246b0`
+    `clz r4,r4` -> `movs r4,#32; nop` = 0xbf002420 and `base+0x246e4`
+    `orrs.w r5,r0,r1` -> `movs r5,#0; nop` = 0xbf002500), forces the
+    class-loader image-hash compare to match (`base+0x51d8a` `bne.n
+    0x51dc4` -> `nop` = 0x483bbf00 keeping the following `ldr`), skips the
+    entry self-hash mismatch responses (`base+0x3e048` `beq.n 0x3e066` ->
+    `b.n 0x3e066` = 0xe00d, avoiding the 7-call poison chain at 0x3e04a,
+    and `base+0x3e3f8` `beq.n 0x3e40c` -> `b.n 0x3e40c` = 0xe008, avoiding
+    the zero-mix 0x55084 at 0x3e408), copies a 100-byte Thumb block to
     `base+0x3d95a` that stores the original master key at `[sp,#176..204]`
     and branches to `base+0x3d9ca`, restores RX on all pages and sets
     `r1=r6=0` before returning to `blx r2`.
@@ -230,10 +234,11 @@ manual loader:
   `0x51d84..0x51d8a`). They are the armv7 analogues of arm64 `0x6c7b8` /
   `0x83afc` and x86_64 `0x94940` / `0xa4f80`.
 - Unicorn checks: stub patches libdp as expected (0x3d512/0x3d944,
-  0x1c710, 0x1c784, 0x246b0, 0x246e4, 0x51d8a); injected Thumb block
-  writes `b7905bff...cfec5` at `sp+176` and lands at `0x3d9ca`; patched
-  `JNI_OnLoad` runs the stub before `blx r2` and returns 4.
+  0x1c710, 0x1c784, 0x246b0, 0x246e4, 0x51d8a, 0x3e048, 0x3e3f8);
+  injected Thumb block writes `b7905bff...cfec5` at `sp+176` and lands
+  at `0x3d9ca`; patched `JNI_OnLoad` runs the stub before `blx r2` and
+  returns 4.
 - Morphe CLI applied the native + signature + ad-ID patches to the
-  armeabi-v7a XAPK cleanly with the v3 stub embedded.
+  armeabi-v7a XAPK cleanly with the v3/v4 stubs embedded.
 - Still no real armv7 device/emulator runtime validation (x86_64 emulator
   cannot run ARM32 native code).
