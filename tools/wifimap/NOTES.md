@@ -196,7 +196,7 @@ manual loader:
 - Implemented `armeabi-v7a` native patch (`WiFiMapNativePatch.kt`):
   - appends a 10th `PT_LOAD` segment at file/vaddr `0x70000` (R|X,
     align `0x4000`) holding the relocated program-header table at
-    `0x70000` and a 612-byte Thumb-2 stub at `0x70200`;
+    `0x70000` and a 616-byte Thumb-2 stub at `0x70200`;
   - points `e_phoff=0x70000`, `e_phnum=10` and `PT_PHDR` at the new table;
   - replaces the 4 bytes at `JNI_OnLoad+0x1a` (`0x30a`, original
     `movs r1,#0; movs r6,#0`) with a Thumb `bl 0x70200`.
@@ -222,10 +222,10 @@ manual loader:
     matching branch at 0x720e6 loads the PC-relative real dispatcher
     `0x724dd` instead of the poison JNI `CallStaticObjectMethod` pointer
     at `[env+0x1c8]`, the same gate as x86_64 0x53ba8 / arm64 0x4075c),
-    copies a 100-byte Thumb block to `base+0x3d95a` that stores the
-    original master key at `[sp,#176..204]` and branches to
-    `base+0x3d9ca`, restores RX on all pages and sets `r1=r6=0` before
-    returning to `blx r2`.
+    copies a 104-byte Thumb block to `base+0x3d95a` that stores the
+    original master key at `[sp,#176..204]`, restores `r5` from
+    `[sp,#72]`, and branches to `base+0x3d9ca`, restores RX on all pages
+    and sets `r1=r6=0` before returning to `blx r2`.
 - The signing-block validator error codes on armv7 (`0x2d2`, `0x2ca`,
   `0x2c9`, `0x2ce`, `0x2cc`, `0x2ee`, `0x2d1`) and the 64-bit
   constant `0x9c86dad541d663d6` were found at `0x1c1ce..0x1c2f0`; the
@@ -253,5 +253,16 @@ manual loader:
   `blx r2` and returns 4.
 - Morphe CLI applied the native + signature + ad-ID patches to the
   armeabi-v7a XAPK cleanly with the v3/v4/v5 stubs embedded.
-- Still no real armv7 device/emulator runtime validation (x86_64 emulator
-  cannot run ARM32 native code).
+- Real-device validation (Samsung SM-A135F, Android 14/armv7-only, Android
+  selects `primaryCpuAbi=armeabi-v7a` for this APK): the v5 stub/100-byte
+  block crashed the app with `SIGSEGV` at `libdp+0x3d9d0`
+  (`ldr r0, [r5, #0]`, fault addr 0) right after branching to `0x3d9ca`.
+  The original tag-check block did `ldr r5, [sp, #72]` at `0x3d98c` on
+  every path; the injected block skipped it, leaving `r5` (the JNIEnv /
+  application context pointer consumed at `0x3d9d0`) uninitialised and
+  returning the stub's untouched `r5` from `JNI_OnLoad`. Fix: the injected
+  block is now 104 bytes and ends with `ldr r5, [sp, #72]; b.w 0x3d9ca`
+  (same as the skipped block, before its tag-compare branch). With that
+  fix the patched armv7 APK installs and reaches the WiFi Map onboarding
+  screen (`MainActivity` displayed, no crash in logcat) on the real
+  device.

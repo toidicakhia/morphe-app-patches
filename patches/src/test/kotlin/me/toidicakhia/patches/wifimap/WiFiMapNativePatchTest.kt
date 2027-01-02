@@ -139,6 +139,19 @@ class WiFiMapNativePatchTest {
     }
 
     @Test
+    fun `armv7 default stub restores r5 before branching to post-check code`() {
+        val patched = patchWiFiMapDexProtectorElf32(fakeArmv7())
+        // code_data starts at stub + 0x200 (0x70400); the injected block at
+        // libdp+0x3d95a ends with `ldr r5, [sp, #72]; b.w 0x3d9ca` (offsets 96..101).
+        val codeData = 0x70400
+        assertEquals(0x231a, patched.getU16Le(0x703d2)) // movs r3, #26
+        assertTrue(patched.size >= codeData + 104)
+        assertEquals(0x9d12, patched.getU16Le(codeData + 96))
+        assertEquals(0xf000, patched.getU16Le(codeData + 98))
+        assertEquals(0xb805, patched.getU16Le(codeData + 100))
+    }
+
+    @Test
     fun `armv7 rejects unexpected hook bytes or wrong class`() {
         val badHook = fakeArmv7().also { it.putU32Le(0x30a, 0x11223344L) }
         assertFailsWith<PatchException> { patchWiFiMapDexProtectorElf32(badHook, ByteArray(16)) }
