@@ -12065,6 +12065,40 @@
       "options": []
     },
     {
+      "name": "Read receipts in direct chat",
+      "description": "Shows Seen or Delivered next to your latest own direct message when Locket reports the other person's read or delivery marker. A Locket Extra switch controls it. Applies immediately.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Record video",
       "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,

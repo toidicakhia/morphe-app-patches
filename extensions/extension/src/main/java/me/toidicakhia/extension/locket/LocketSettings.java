@@ -395,6 +395,11 @@ public final class LocketSettings {
             .desc(
                     "Adds Delete for me to direct and group message menus. Hidden messages stay on Locket's servers; local only. Applies immediately.",
                     "locket.delete_for_me_note");
+    public static final FeatureBoolSetting READ_RECEIPTS = new FeatureBoolSetting("locket_extra_read_receipts", true,
+                    LocketPreferences.PROVIDER, "readReceipts")
+            .desc(
+                    "Shows Seen or Delivered next to your latest own direct message when Locket has that marker. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.read_receipts_note");
     public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
                     "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
             .desc("Records the file size and dimensions of photo moment uploads for this session.",
@@ -1366,6 +1371,10 @@ public final class LocketSettings {
 
     public static void markDeleteForMePatchApplied() {
         markApplied("deleteForMe");
+    }
+
+    public static void markReadReceiptsPatchApplied() {
+        markApplied("readReceipts");
     }
 
     public static void markGhostChatPatchApplied() {

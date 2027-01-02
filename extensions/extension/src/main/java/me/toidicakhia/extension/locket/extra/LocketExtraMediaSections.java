@@ -787,6 +787,9 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.DELETE_FOR_ME, "ic_delete", true,
                 LocketStrings.t("locket.delete_for_me"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "chat delete for me remove hide local message menu", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.READ_RECEIPTS, "ic_eye", true,
+                LocketStrings.t("locket.read_receipts"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat read receipt seen delivered status direct message", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);
