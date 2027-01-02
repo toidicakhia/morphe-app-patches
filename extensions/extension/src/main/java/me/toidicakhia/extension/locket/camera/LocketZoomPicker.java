@@ -129,7 +129,8 @@ public final class LocketZoomPicker {
         if (LocketSettings.isPaused()) {
             return stockShowZoom;
         }
-        return !isCameraFailed(captureUi) && tapStops().length > 0;
+        return !(LocketSettings.HIDE_CORNER_ZOOM.isApplied() && LocketSettings.HIDE_CORNER_ZOOM.get())
+                && !isCameraFailed(captureUi) && tapStops().length > 0;
     }
 
     /**
@@ -298,6 +299,29 @@ public final class LocketZoomPicker {
     }
 
     static void cycleToNext() {
+        applyStop(Float.NaN);
+    }
+
+    static boolean supportsStop(float ratio) {
+        boolean front = LocketCameraControls.isFrontFacing();
+        if (!front && LocketCameraControls.isStandaloneUltrawide() && ratio == .5f) return true;
+        float min = LocketCameraZoom.capturedMinZoom(front);
+        float max = LocketCameraZoom.capturedMaxZoom(front);
+        if (Float.isNaN(min) || Float.isNaN(max)) {
+            min = LocketCameraControls.zoomMinRatio();
+            max = LocketCameraControls.zoomMaxRatio();
+        }
+        return ratio >= min && ratio <= max;
+    }
+
+    static float displayedRatio() {
+        boolean front = LocketCameraControls.isFrontFacing();
+        return computeEffectiveDisplayRatio(front, basisRatio(front));
+    }
+
+    static void applyStop(float requested) {
+        if (!Float.isNaN(requested) && (!supportsStop(requested)
+                || !LocketCameraControls.isControlsVisible() || LocketSettings.isPaused())) return;
         cancelPendingPostExitZoom();
         boolean frontFacing = LocketCameraControls.isFrontFacing();
         noteFacing(frontFacing);
@@ -314,7 +338,9 @@ public final class LocketZoomPicker {
             maxZoom = LocketCameraControls.zoomMaxRatio();
         }
         float basis = basisRatio(frontFacing);
-        ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound, tapStops());
+        ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound,
+                Float.isNaN(requested) ? tapStops() : new float[] {requested});
+        if (!Float.isNaN(requested) && standalone && effectiveUwBound && requested < 1f) return;
         if (step == null) {
             LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
             return;

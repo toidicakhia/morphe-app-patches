@@ -82,6 +82,13 @@ final class LocketExtraMediaSections {
 
     void buildGoldAndAppearanceSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
+        if (LocketSettings.CUSTOM_APP_ICON.isApplied()) {
+            self.ui.addOptionValueRow(card, LocketStrings.t("locket.custom_app_icon"),
+                    LocketStrings.t("locket.choose_image"), false,
+                    () -> host.startActivity(new android.content.Intent(host,
+                        me.toidicakhia.extension.locket.ui.LocketCustomIconActivity.class)));
+        }
+
 
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_GATED, "ic_sparkle", true, LocketStrings.t("locket.unlock_all_gated_features"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.APPEARANCE, "gold flags gates", null);
@@ -273,6 +280,18 @@ final class LocketExtraMediaSections {
             self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(flashChip[0]), null,
                     "front flash color colour", "", LocketExtraDialog.FilterCategory.CAMERA, null);
         }
+
+        if (LocketSettings.ZOOM_PILL_STOPS.isApplied()) {
+            TextView[] value = new TextView[1];
+            value[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.zoom_pill"),
+                    LocketSettings.ZOOM_PILL_STOPS.get(), false,
+                    () -> me.toidicakhia.extension.locket.camera.LocketZoomPill.edit(host,
+                        () -> value[0].setText(LocketSettings.ZOOM_PILL_STOPS.get())));
+        }
+
+        self.search.addFeatureToggle(host, card, LocketSettings.HIDE_CORNER_ZOOM, "ic_expand_content", true,
+                LocketStrings.t("locket.hide_corner_zoom"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "hide corner zoom button native show restore", null);
 
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
             final TextView[] zoomChipRef = new TextView[1];

@@ -49,7 +49,7 @@ import me.toidicakhia.patches.locket.camera.patchHistoryViewerLayout
 import me.toidicakhia.patches.locket.camera.patchVideoTransformBody
 import me.toidicakhia.patches.locket.camera.replaceRange
 import me.toidicakhia.patches.locket.camera.wrapPreviewSurfaceProvider
-import me.toidicakhia.patches.locket.extra.injectExtraPrivacyRow
+import me.toidicakhia.patches.locket.extra.injectExtraGoldRow
 import me.toidicakhia.patches.locket.history.computeCodeUnits
 import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.locket.history.isOverwrittenBeforeRead
@@ -75,7 +75,7 @@ class LocketBytecodeHelpersTest {
     }
 
     @Test
-    fun extraRowFollowsBlockedWithOrWithoutPrivacyData() {
+    fun extraRowFollowsManageSubscription() {
         val row = "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V"
         val rowArguments = """
             const/16 v9, 0
@@ -93,7 +93,7 @@ class LocketBytecodeHelpersTest {
             const/4 v0, 0x1
             const/4 v1, 0x1
             if-eqz v0, :done
-            sget-object v8, Lc9g;->J0:Lc9g;
+            sget-object v8, Lc9g;->e:Lc9g;
             sget-object v12, LTestClass;->stockAction:Lkotlin/jvm/functions/Function1;
             const/16 v19, 0
             $rowArguments
@@ -106,7 +106,7 @@ class LocketBytecodeHelpersTest {
             return-void
         """.trimIndent())
         // Traverse with both true and false values for each conditional register.
-        val helper = injectExtraPrivacyRow(method)
+        val helper = injectExtraGoldRow(method)
         val insns = method.instructions.toList()
         val stockCallIndices = insns.indices.filter { (insns[it] as? ReferenceInstruction)?.reference?.toString() == row }
         assertFalse(insns.subList(stockCallIndices[0] + 1, stockCallIndices[1]).any { writesRegister(it, 12) })
@@ -129,7 +129,7 @@ class LocketBytecodeHelpersTest {
                             continue
                         }
                     }
-                    reference == "Lc9g;->J0:Lc9g;" -> rowKind = "J0"
+                    reference == "Lc9g;->e:Lc9g;" -> rowKind = "e"
                     reference == "Lc9g;->K0:Lc9g;" -> rowKind = "K0"
                     reference == "${helper.definingClass}->${helper.name}(Lso6;)V" -> add("Extra")
                     reference == row -> add(rowKind)
@@ -137,8 +137,8 @@ class LocketBytecodeHelpersTest {
                 index++
             }
         }
-        assertEquals(listOf("J0", "Extra"), rows(render = true, optional = false))
-        assertEquals(listOf("J0", "Extra", "K0"), rows(render = true, optional = true))
+        assertEquals(listOf("e", "Extra"), rows(render = true, optional = false))
+        assertEquals(listOf("e", "Extra", "K0"), rows(render = true, optional = true))
         assertEquals(emptyList(), rows(render = false, optional = true))
     }
 

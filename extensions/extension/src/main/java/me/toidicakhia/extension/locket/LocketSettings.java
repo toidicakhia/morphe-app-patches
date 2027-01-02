@@ -577,6 +577,14 @@ public final class LocketSettings {
                     ? LocketStrings.t("locket.system")
                     : family);
     public static final FeatureStringSetting CUSTOM_QUICK_REACTIONS = new FeatureStringSetting("locket_extra_custom_quick_reactions", "", LocketPreferences.PROVIDER, "customQuickReactions");
+    public static final FeatureStringSetting ZOOM_PILL_STOPS = new FeatureStringSetting(
+            "locket_extra_zoom_pill_stops", "0.5,1,2", LocketPreferences.PROVIDER, "zoomPill");
+    public static final FeatureBoolSetting HIDE_CORNER_ZOOM = new FeatureBoolSetting(
+            "locket_extra_hide_corner_zoom", true, LocketPreferences.PROVIDER, "hideCornerZoom");
+
+    public static void markZoomPillPatchApplied() { markApplied("zoomPill"); }
+    public static void markHideCornerZoomPatchApplied() { markApplied("hideCornerZoom"); }
+
     public static final FeatureStringSetting ZOOM_TAP_STOPS = new FeatureStringSetting("locket_extra_zoom_tap_stops", "0.5,1,2,3", LocketPreferences.PROVIDER, "zoomTapStops");
     public static final FeatureStringSetting CONFIG_OVERRIDES = new FeatureStringSetting("locket_extra_config_overrides", null, LocketPreferences.PROVIDER, "configEditor");
     public static final FeatureStringSetting SPOOF_LATITUDE = new FeatureStringSetting("locket_extra_spoof_latitude", "", LocketPreferences.PROVIDER, "locationSpoof");
@@ -636,6 +644,17 @@ public final class LocketSettings {
                     "locket_extra_history_double_tap", true, LocketPreferences.PROVIDER, "historyDoubleTap")
             .desc(
                     "Double-tap a friend's Locket in History to send a yellow heart.", "locket.history_double_tap_note");
+    public static final FeatureStringSetting CUSTOM_APP_ICON = new FeatureStringSetting(
+            "locket_extra_custom_app_icon", "", LocketPreferences.PROVIDER, "customAppIcon");
+    public static void markCustomAppIconPatchApplied() { markApplied("customAppIcon"); }
+    public static final FeatureStringSetting STREAK_REMINDER_TIME = new FeatureStringSetting(
+            "locket_extra_streak_reminder_time", "20:00", LocketPreferences.PROVIDER, "streakKeeper");
+
+    public static final FeatureBoolSetting STREAK_REMINDER = new FeatureBoolSetting(
+            "locket_extra_streak_reminder", false, LocketPreferences.PROVIDER, "streakKeeper");
+    public static final FeatureStringSetting STREAK_LIT_DAY = new FeatureStringSetting(
+            "locket_extra_streak_lit_day", "", LocketPreferences.PROVIDER, "streakKeeper");
+
     public static final FeatureBoolSetting STREAK_KEEPER = new FeatureBoolSetting("locket_extra_streak_keeper", false,
                     LocketPreferences.PROVIDER, "streakKeeper")
             .desc(

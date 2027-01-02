@@ -71,12 +71,14 @@ public final class LocketWidgetTimestamp {
             float pillWidth = Math.min(availableWidth, paint.measureText(text) + 2f * horizontalPadding);
             float left = pillLeft(width, pillWidth, minLeft, maxRight, streak != null);
             float pillHeight = metrics.bottom - metrics.top + 2f * verticalPadding;
+            RectF badge = streak != null ? streak : count;
+            float top = badge == null ? inset : Math.max(0f, badge.centerY() * bitmapScale - pillHeight / 2f);
             float radius = 17f * scale * fit;
             Canvas canvas = new Canvas(bitmap);
             paint.setColor(0x4D000000);
-            canvas.drawRoundRect(left, inset, left + pillWidth, inset + pillHeight, radius, radius, paint);
+            canvas.drawRoundRect(left, top, left + pillWidth, top + pillHeight, radius, radius, paint);
             paint.setColor(Color.WHITE);
-            canvas.drawText(text, left + horizontalPadding, inset + verticalPadding - metrics.top, paint);
+            canvas.drawText(text, left + horizontalPadding, top + verticalPadding - metrics.top, paint);
             return text;
         } catch (RuntimeException error) {
             if (DRAW_WARNED.compareAndSet(false, true)) {
