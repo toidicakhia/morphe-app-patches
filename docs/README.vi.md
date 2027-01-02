@@ -8,7 +8,7 @@
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-436-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-441-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-29-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -32,27 +32,28 @@ Bộ này có **436 bản vá** cho **28 ứng dụng**. Chỉ các **phiên b�
 | 5 | **[EZVIZ](PATCHES.md#ezviz-comezviz)** | `11` | `7.6.13.1224`, `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 6 | **[G Navigation](PATCHES.md#g-navigation-comgnavigationmobile)** | `14` | `3.3` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
 | 7 | **[HTTP Sniffer](PATCHES.md#http-sniffer-comanetcapturemock)** | `7` | `3.1.3-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 8 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `160` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 9 | **[NCT](PATCHES.md#nct-htnct)** | `8` | `8.5.06` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
-| 10 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `5` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
-| 11 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.36.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
-| 12 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `5` | `1.12.14` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
-| 13 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `10` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
-| 14 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
-| 15 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `14` | `3.88.18` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
-| 16 | **[T2S: Text to Voice/Read Aloud](PATCHES.md#t2s-text-to-voiceread-aloud-hesoftt2s)** | `14` | `13.2.5` | [`hesoft.T2S`](https://play.google.com/store/apps/details?id=hesoft.T2S) |
-| 17 | **[TDTU Student](PATCHES.md#tdtu-student-tdtueduvnapptdtsinhvien)** | `11` | `2.0.21` | [`tdtu.edu.vn.apptdtsinhvien`](https://play.google.com/store/apps/details?id=tdtu.edu.vn.apptdtsinhvien) |
-| 18 | **[TeraBox](PATCHES.md#terabox-comduboxdrive)** | `1` | `4.32.5` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
-| 19 | **[TV360](PATCHES.md#tv360-comvietteltv360)** | `12` | `6.7.4` | [`com.viettel.tv360`](https://play.google.com/store/apps/details?id=com.viettel.tv360) |
-| 20 | **[TV360 SmartTV (Android TV)](PATCHES.md#tv360-smarttv-android-tv-comvietteltv360tv)** | `8` | `6.5` | [`com.viettel.tv360.tv`](https://play.google.com/store/apps/details?id=com.viettel.tv360.tv) |
-| 21 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
-| 22 | **[VTV Go for Smart TV (Android TV)](PATCHES.md#vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv)** | `10` | `13.01.01` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
-| 23 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `13.01.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
-| 24 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `32` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
-| 25 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `3` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
-| 26 | **[WiFi Map](PATCHES.md#wifi-map-iowifimapwifimap)** | `5` | `8.6.83` | [`io.wifimap.wifimap`](https://play.google.com/store/apps/details?id=io.wifimap.wifimap) |
-| 27 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.11` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
-| 28 | **[Zalo](PATCHES.md#zalo-comzingzalo)** | `5` | `26.12.02.r1` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 8 | **[IQChess](PATCHES.md#iqchess-orgiqchessiqchess)** | `5` | `2.5.5` | [`org.iqchess.iqchess`](https://play.google.com/store/apps/details?id=org.iqchess.iqchess) |
+| 9 | **[Locket Widget](PATCHES.md#locket-widget-comlocketlocket)** | `160` | `2.6.2` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 10 | **[NCT](PATCHES.md#nct-htnct)** | `8` | `8.5.06` | [`ht.nct`](https://play.google.com/store/apps/details?id=ht.nct) |
+| 11 | **[NetMonster](PATCHES.md#netmonster-czmroczisnetmonster)** | `5` | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
+| 12 | **[Proxyman](PATCHES.md#proxyman-comproxymanproxymanandroid)** | `9` | `1.36.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
+| 13 | **[QuickEdit Text Editor](PATCHES.md#quickedit-text-editor-comrhmsoftedit)** | `5` | `1.12.14` | [`com.rhmsoft.edit`](https://play.google.com/store/apps/details?id=com.rhmsoft.edit) |
+| 14 | **[Scientific Calculator 991+](PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus)** | `10` | `7.8.4.99` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
+| 15 | **[Shopee PH](PATCHES.md#shopee-ph-comshopeeph)** | `14` | `3.88.18` | [`com.shopee.ph`](https://play.google.com/store/apps/details?id=com.shopee.ph) |
+| 16 | **[Shopee VN](PATCHES.md#shopee-vn-comshopeevn)** | `14` | `3.88.18` | [`com.shopee.vn`](https://play.google.com/store/apps/details?id=com.shopee.vn) |
+| 17 | **[T2S: Text to Voice/Read Aloud](PATCHES.md#t2s-text-to-voiceread-aloud-hesoftt2s)** | `14` | `13.2.5` | [`hesoft.T2S`](https://play.google.com/store/apps/details?id=hesoft.T2S) |
+| 18 | **[TDTU Student](PATCHES.md#tdtu-student-tdtueduvnapptdtsinhvien)** | `11` | `2.0.21` | [`tdtu.edu.vn.apptdtsinhvien`](https://play.google.com/store/apps/details?id=tdtu.edu.vn.apptdtsinhvien) |
+| 19 | **[TeraBox](PATCHES.md#terabox-comduboxdrive)** | `1` | `4.32.5` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
+| 20 | **[TV360](PATCHES.md#tv360-comvietteltv360)** | `12` | `6.7.4` | [`com.viettel.tv360`](https://play.google.com/store/apps/details?id=com.viettel.tv360) |
+| 21 | **[TV360 SmartTV (Android TV)](PATCHES.md#tv360-smarttv-android-tv-comvietteltv360tv)** | `8` | `6.5` | [`com.viettel.tv360.tv`](https://play.google.com/store/apps/details?id=com.viettel.tv360.tv) |
+| 22 | **[Universal Copy](PATCHES.md#universal-copy-comcamelcorpuniversalcopy)** | `3` | `8.0.2` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
+| 23 | **[VTV Go for Smart TV (Android TV)](PATCHES.md#vtv-go-for-smart-tv-android-tv-vnvtvvtvgotv)** | `10` | `13.01.01` | [`vn.vtv.vtvgotv`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgotv) |
+| 24 | **[VTVGo](PATCHES.md#vtvgo-vnvtvvtvgo)** | `14` | `13.01.01` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
+| 25 | **[W3Schools](PATCHES.md#w3schools-comw3schoolsappprod)** | `32` | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
+| 26 | **[WeDJ](PATCHES.md#wedj-compioneerdjwedj)** | `3` | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
+| 27 | **[WiFi Map](PATCHES.md#wifi-map-iowifimapwifimap)** | `5` | `8.6.83` | [`io.wifimap.wifimap`](https://play.google.com/store/apps/details?id=io.wifimap.wifimap) |
+| 28 | **[WiFi Master](PATCHES.md#wifi-master-comhalowifikeywifilocating)** | `20` | `5.6.11` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
+| 29 | **[Zalo](PATCHES.md#zalo-comzingzalo)** | `5` | `26.12.02.r1` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 
 Xem **[PATCHES.md](PATCHES.md)** để biết mô tả, tùy chọn và lưu ý tương thích; **[CHANGELOG.md](../CHANGELOG.md)** để xem lịch sử phát hành.
 
@@ -101,9 +102,13 @@ Zalo 26.12.02.r1 dùng socket API trong `libznetwork.so`/`libcurl.so` với kho 
 
 Chess DNA 1.0.21 là vỏ Flutter tải web app từ xa `https://chessdna.app` trong WebView; tài khoản, quyền Pro, phân tích ván và telemetry web nằm ở server. Các bản vá lõi chỉ bao phần native: bỏ qua kiểm tra giấy phép PairIP, tắt Firebase Analytics (giữ push FCM/OneSignal), xóa quyền quảng cáo ID và tùy chọn tin CA người dùng cho HTTPS của WebView/Java. Bản vá tùy chọn **MicroG-RE support** chuyển Google Play Services, Firebase Cloud Messaging và đăng ký push OneSignal sang MicroG để push vẫn hoạt động trên bản build đã ký lại hoặc thiếu Google Play services; đăng nhập tài khoản diễn ra trên web app trong trình duyệt hệ thống, không dùng Google Sign-In native hay AndroidX Credential Manager. Telemetry riêng của web (PostHog, Contentsquare và pixel Google Ads) vẫn được tải từ site từ xa và không bị các bản vá này chặn. Đã kiểm chứng trên emulator tới onboarding và trang khách; các luồng sau đăng nhập như import ván, tính năng Pro và mua hàng vẫn cần tài khoản test.
 
+### IQChess — vỏ native, PairIP và telemetry
+
+IQChess 2.5.5 là ứng dụng Flutter huấn luyện cờ với engine C++ trên máy (đánh giá NNUE), tài khoản Amazon Cognito/AppSync, telemetry Firebase/Facebook và quảng cáo rewarded. PairIP 1.x chỉ kiểm tra giấy phép Play nên chỉ cần **Bypass PairIP** để bản ký lại khởi động. **Disable analytics / telemetry** tắt Firebase Analytics, Crashlytics, Sessions và Facebook automatic app events qua manifest metadata, gỡ các thành phần upload AppMeasurement nhưng vẫn giữ push FCM và mediation quảng cáo rewarded; **Remove ad ID permissions** xóa quyền quảng cáo ID/Ad Services/Install Referrer. **Trust user certificates** chỉ bao HTTPS Java/WebView native vì Dart dùng kho BoringSSL riêng. Bản vá tùy chọn **MicroG-RE support** chuyển đăng ký push FCM sang MicroG; không thể mở khóa Google Mobile Ads, Play Billing hay gói quyền trên server bằng bản vá phía client, và phần thưởng quảng cáo rewarded được xác minh phía server. Đã kiểm chứng trên emulator Android 16 x86_64 qua onboarding, màn hình chính và một ván đấu bot (engine trên máy); hai bản vá tùy chọn **Trust user certificates** và **MicroG-RE support** cũng đã áp dụng, cài và khởi động được trên emulator (chưa kiểm tra push vì không cài MicroG provider); các luồng đăng nhập, thanh toán, push và quảng cáo rewarded vẫn cần tài khoản/thiết bị.
+
 ### Kiểm tra TLS — ứng dụng Flutter
 
-Các ứng dụng Flutter trong bộ này (Azota Student, TDTU Student, Chess DNA) dùng trust store BoringSSL riêng của Dart, đọc kho CA hệ thống (`/system/etc/security/cacerts`) và bỏ qua network security config của Android. Vì vậy bản vá `network_security_config` chỉ bao được traffic Java/WebView native của các ứng dụng đó, không áp dụng cho HTTP của Dart. HTTP Sniffer vốn đã có cấu hình tin CA người dùng, còn Universal Copy mặc định xóa quyền INTERNET.
+Các ứng dụng Flutter trong bộ này (Azota Student, TDTU Student, Chess DNA, IQChess) dùng trust store BoringSSL riêng của Dart, đọc kho CA hệ thống (`/system/etc/security/cacerts`) và bỏ qua network security config của Android. Vì vậy bản vá `network_security_config` chỉ bao được traffic Java/WebView native của các ứng dụng đó, không áp dụng cho HTTP của Dart. HTTP Sniffer vốn đã có cấu hình tin CA người dùng, còn Universal Copy mặc định xóa quyền INTERNET.
 
 ## Tự build từ mã nguồn
 

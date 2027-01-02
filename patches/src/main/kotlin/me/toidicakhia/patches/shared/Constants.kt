@@ -797,4 +797,37 @@ object Constants {
             ),
         ),
     )
+
+    // IQChess 2.5.5 (version code 283), distributed as a Google Play split
+    // bundle (base APK plus config.arm64_v8a/x86_64/armeabi_v7a, config.en
+    // and config.xxhdpi/xhdpi splits; Android 7.0+). The base APKs share
+    // byte-identical DEX files and Flutter assets across the ABI bundles;
+    // only the manifest minSdk and resource table differ. Fingerprints were
+    // verified against the Play arm64 and x86_64 base APKs (SHA-256
+    // 4478fd85822e3574c4af8476440d52da3b3e8ef128dc37b63d0c597457183e55 and
+    // 2073e9007f6db95cfed036d852caa788dd674f17e558e9555496381d3be98c5f).
+    // The app is a Flutter chess coach with an on-device C++ engine, PairIP
+    // 1.x license check, Firebase/Facebook telemetry and rewarded ads; the
+    // core patches cover PairIP, analytics/telemetry, AD_ID permissions, TLS
+    // inspection support and optional MicroG-RE redirection for FCM push.
+    // minSdk is pinned to the armeabi-v7a floor (24) so every API level with
+    // an installable variant is offered the version. Signing certificate
+    // SHA-256 4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70.
+    val IQCHESS_COMPATIBILITY = Compatibility(
+        name = "IQChess",
+        packageName = "org.iqchess.iqchess",
+        description = "AI chess coach and game analysis app.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x4F46E5,
+        signatures = setOf(
+            "4e4d7480b31283774977c8acb033c4f07918fe81707fdbc1c0150ecd5dbf5a70",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "2.5.5",
+                versionCode = 283,
+                minSdk = 24,
+            ),
+        ),
+    )
 }

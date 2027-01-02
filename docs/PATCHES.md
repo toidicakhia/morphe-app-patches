@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **437 patches** across **28 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **442 patches** across **29 apps** · back to [README](../README.md)
 
 ---
 
@@ -151,6 +151,22 @@
 | **Unlock AI Professional** | Grants the AI assistant the Professional tier entitlement. |
 | **Unlock themes** | Unlocks all theme colors and removes theme purchase prompts. |
 | **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts. |
+
+---
+
+<a id="iqchess-orgiqchessiqchess"></a>
+
+## <img src="../.github/assets/apps/org.iqchess.iqchess.png" alt="" width="24" height="24"> IQChess (org.iqchess.iqchess)
+
+**Supported versions:** `2.5.5`
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP** | Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics, Crashlytics and Sessions collection, removes the AppMeasurement upload services and drops Analytics Connector while keeping Firebase Messaging (FCM) push notifications. Also turns off Facebook automatic app events and advertising-ID collection; rewarded ad mediation is kept. |
+| **MicroG-RE support** | Redirects Google Play Services and Firebase Cloud Messaging push registration to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so push works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
+| **Trust user certificates** | Trusts user-installed certificates for native Java/WebView HTTPS traffic so it can be inspected. Dart/Flutter HTTP traffic still uses the system CA store. |
 
 ---
 
