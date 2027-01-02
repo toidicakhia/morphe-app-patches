@@ -330,6 +330,18 @@ final class LocketExtraPickers {
         self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, onSaved));
     }
 
+    void showMotionPhotoModePicker(Activity host, Runnable onSaved) {
+        LocketOptionPickerDialog.Spec.Builder builder = new LocketOptionPickerDialog.Spec.Builder(
+                LocketStrings.t("locket.motion_photos"))
+                .kind(LocketOptionPickerDialog.InputKind.PRESET_ONLY)
+                .currentValue(LocketMotionPhotoMode.current().name())
+                .defaultValue(LocketMotionPhotoMode.DEFAULT.name())
+                .onSave(value -> LocketMotionPhotoMode.valueOf(value).save(host));
+        for (LocketMotionPhotoMode mode : LocketMotionPhotoMode.values()) {
+            if (mode.isAvailable()) builder.addPreset(mode.label(), mode.name());
+        }
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, builder.build(), onSaved));
+    }
     void showVideoSizePicker(Activity host, Runnable onSaved) {
         LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(LocketStrings.t("locket.video_size"))
                 .subtitle(LocketStrings.t("locket.square_upload_target_resolution_applies_to_the_next_video"))
