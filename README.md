@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**A curated collection of 428 Android app patches across 27 apps, built for [Morphe](https://morphe.software).**
+**A curated collection of 429 Android app patches across 27 apps, built for [Morphe](https://morphe.software).**
 
 [English](README.md) · [Tiếng Việt](docs/README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-428-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-27-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-429-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-27-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,7 +21,7 @@
 
 ## What's Inside
 
-This bundle has **428 patches** for **27 apps**. Only the **exact versions** below are supported; newer releases usually need updated fingerprints.
+This bundle has **429 patches** for **27 apps**. Only the **exact versions** below are supported; newer releases usually need updated fingerprints.
 
 | # | App | Patches | Supported Version | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -80,7 +80,7 @@ Re-signed `com.anthropic.claude` builds cannot sign in. Anthropic's `/auth/verif
 
 Only **Root mount** mode preserves Anthropic's original signature by bind-mounting the patched APK over the stock install, retaining its package, certificate, and data directory. Patches work there; MicroG-RE support is unnecessary and disabled. Root must stay hidden enough to pass `MEETS_DEVICE_INTEGRITY`, and **Fake clean Sift device signals** covers Claude's own root heuristics. Without root, use Claude in a browser; this upstream gate cannot be fixed by the bundle.
 
-**Web sign-in** works around the native sign-in gate on re-signed builds. Tapping *Continue with Google* or the email submit opens `https://claude.ai/login` in an in-app WebView instead of the mobile auth endpoints. Once you finish signing in there, the `sessionKey` cookie from the web session is written into the app's account and cookie stores as the signed-in account, and Claude restarts into the home screen. The app's API calls use that same cookie. Anthropic rotates `sessionKey` periodically and the app's cookie jar saves each rotated value into `user_cookies_<accountId>`, so the session renews itself while the app is used. If the cookie is revoked or fully expires, tapping the sign-in button opens the WebView again: its saved claude.ai session restores the app without retyping if the web session is still alive, otherwise sign in once more on the web.
+**Web sign-in** works around the native sign-in gate on re-signed builds. The login screen's Google, email and SSO controls are removed and replaced with a single *Sign in* button; tapping it opens `https://claude.ai/login` in an in-app WebView (with the page header hidden) instead of the mobile auth endpoints. Once you finish signing in there, the `sessionKey` cookie from the web session is written into the app's account and cookie stores as the signed-in account, and Claude restarts into the home screen. The app's API calls use that same cookie. Anthropic rotates `sessionKey` periodically and the app's cookie jar saves each rotated value into `user_cookies_<accountId>`, so the session renews itself while the app is used. If the cookie is revoked or fully expires, tapping the *Sign in* button opens the WebView again: its saved claude.ai session restores the app without retyping if the web session is still alive, otherwise sign in once more on the web.
 
 ### Locket Widget — Camera Styles limits
 
@@ -91,6 +91,10 @@ Camera Styles grades stills, thumbnails, and posters, but not video: CameraX Rec
 ### W3Schools — Quiz study helper scope
 
 Quiz study helper adds Fill answer and Learn why to lessons, Weekly Quests, Advent Calendar, checkpoints, and milestones. It remembers seen Code Clash (Battle Area) answers for instant highlighting and one-tap filling on repeats. It cannot assist with server-graded exams, and Daily Quests is preview-only. Toggle it in **Settings → W3Schools patches**.
+
+### Zalo — native TLS and signed-in flows
+
+Zalo 26.12.02.r1 keeps its API sockets in `libznetwork.so`/`libcurl.so` with a bundled CA store, so Android `network_security_config` patches do not cover that traffic; a TLS inspection patch is not included. The core patches bypass the native APK signature check, disable Firebase telemetry, remove ad-ID permissions, hide root and block the force-update dialog. They were verified on an emulator through the login screen; signed-in flows such as feed ads, chat and server-pushed updates still need a test account.
 
 ### TLS inspection — Flutter apps
 

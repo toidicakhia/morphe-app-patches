@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 428 bản vá cho 27 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 429 bản vá cho 27 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src="../.github/assets/add-to-morphe.svg" alt="Thêm vào Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-428-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-27-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-429-6366f1?style=for-the-badge" alt="Tổng số bản vá"> <img src="https://img.shields.io/badge/Apps-27-0ea5e9?style=for-the-badge" alt="Ứng dụng được hỗ trợ"> <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="Giấy phép GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/evvcz7Muyj"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,7 +21,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ này có **428 bản vá** cho **27 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
+Bộ này có **429 bản vá** cho **27 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
 
 | # | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -80,7 +80,7 @@ Bản `com.anthropic.claude` được ký lại không thể đăng nhập. `/au
 
 Chỉ chế độ **Root mount** giữ được chữ ký gốc của Anthropic bằng cách mount APK đã vá lên bản cài gốc, giữ nguyên package, chứng chỉ và thư mục dữ liệu. Các bản vá hoạt động ở chế độ này; MicroG-RE không cần thiết và bị tắt. Root phải được ẩn đủ tốt để đạt `MEETS_DEVICE_INTEGRITY`, còn **Fake clean Sift device signals** xử lý cơ chế dò root của Claude. Nếu không có root, hãy dùng Claude trên trình duyệt; bộ vá không thể thay đổi cơ chế kiểm tra từ phía Anthropic.
 
-**Web sign-in** lách được cổng đăng nhập gốc trên bản ký lại. Khi bấm *Continue with Google* hoặc gửi email, ứng dụng mở `https://claude.ai/login` trong WebView thay vì gọi các endpoint đăng nhập mobile. Sau khi đăng nhập xong trên web, cookie `sessionKey` của phiên web được ghi vào kho tài khoản và kho cookie của ứng dụng như tài khoản đã đăng nhập, rồi Claude khởi động lại vào màn hình chính. Các lời gọi API của ứng dụng dùng chính cookie đó. Anthropic xoay `sessionKey` định kỳ và cookie jar của ứng dụng lưu mọi giá trị mới vào `user_cookies_<accountId>`, nên phiên tự gia hạn trong lúc dùng app. Nếu cookie bị thu hồi hoặc hết hạn hẳn, bấm nút đăng nhập để mở lại WebView: phiên claude.ai đã lưu trong WebView khôi phục app mà không phải nhập lại nếu phiên web còn sống; nếu không thì đăng nhập lại một lần trên web.
+**Web sign-in** lách được cổng đăng nhập gốc trên bản ký lại. Giao diện đăng nhập của ứng dụng bỏ các nút Google, email và SSO, thay bằng một nút *Sign in* duy nhất; bấm nút này sẽ mở `https://claude.ai/login` trong WebView (không còn phần header) thay vì gọi các endpoint đăng nhập mobile. Sau khi đăng nhập xong trên web, cookie `sessionKey` của phiên web được ghi vào kho tài khoản và kho cookie của ứng dụng như tài khoản đã đăng nhập, rồi Claude khởi động lại vào màn hình chính. Các lời gọi API của ứng dụng dùng chính cookie đó. Anthropic xoay `sessionKey` định kỳ và cookie jar của ứng dụng lưu mọi giá trị mới vào `user_cookies_<accountId>`, nên phiên tự gia hạn trong lúc dùng app. Nếu cookie bị thu hồi hoặc hết hạn hẳn, bấm nút *Sign in* để mở lại WebView: phiên claude.ai đã lưu trong WebView khôi phục app mà không phải nhập lại nếu phiên web còn sống; nếu không thì đăng nhập lại một lần trên web.
 
 ### Locket Widget — Giới hạn của Camera Styles
 
@@ -91,6 +91,10 @@ Camera Styles xử lý ảnh tĩnh, thumbnail và poster nhưng không xử lý 
 ### W3Schools — Phạm vi của Quiz study helper
 
 Quiz study helper thêm Fill answer và Learn why vào bài học, Weekly Quests, Advent Calendar, checkpoint và milestone. Trợ lý ghi nhớ đáp án Code Clash (Battle Area) đã gặp để tô sáng và điền một chạm khi gặp lại. Trợ lý không hoạt động trong bài thi chấm phía server, còn Daily Quests chỉ là màn hình xem trước. Bật/tắt trong **Settings → W3Schools patches**.
+
+### Zalo — TLS native và luồng sau đăng nhập
+
+Zalo 26.12.02.r1 dùng socket API trong `libznetwork.so`/`libcurl.so` với kho CA nhúng sẵn, nên bản vá `network_security_config` của Android không bao được traffic đó; bộ này không kèm bản vá kiểm tra TLS. Các bản vá lõi bỏ qua kiểm tra chữ ký APK native, tắt telemetry Firebase, xóa quyền quảng cáo ID, ẩn root và chặn hộp thoại ép cập nhật. Chúng đã được kiểm chứng trên emulator tới màn hình đăng nhập; các luồng sau đăng nhập như quảng cáo feed, chat và cập nhật từ server vẫn cần tài khoản test.
 
 ### Kiểm tra TLS — ứng dụng Flutter
 

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **428 patches** across **27 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **429 patches** across **27 apps** · back to [README](../README.md)
 
 ---
 
@@ -69,6 +69,7 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Trust user certificates** | Trusts user-added certificates for TLS inspection. If app traffic still bypasses the proxy, enable the Force OkHttp engine patch as well. |
+| **Web sign-in** | Signs in through the claude.ai website in an in-app WebView: the login screen's Google, email and SSO controls are removed and replaced with a single Sign in button that opens the web login, whose page header is hidden. The resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity. |
 
 ---
 

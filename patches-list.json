@@ -16163,7 +16163,7 @@
     },
     {
       "name": "Web sign-in",
-      "description": "Signs in through the claude.ai website in an in-app WebView: the login screen's Google button and email continue open the web login, and the resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity.",
+      "description": "Signs in through the claude.ai website in an in-app WebView: the login screen's Google, email and SSO controls are removed and replaced with a single Sign in button that opens the web login, whose page header is hidden. The resulting session cookie is saved as the app's account session. Works on re-signed builds where the native sign-in endpoints reject Play Integrity.",
       "default": true,
       "category": null,
       "compatiblePackages": [
