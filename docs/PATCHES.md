@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **429 patches** across **27 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **437 patches** across **28 apps** · back to [README](../README.md)
 
 ---
 
@@ -46,6 +46,21 @@
 | **Patches settings** | Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits. |
 | **Remove app-leave watcher** | Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
+
+---
+
+<a id="chess-dna-combase69a04516fd2be6e9fdd5fbdeapp"></a>
+
+## <img src="../.github/assets/apps/com.base69a04516fd2be6e9fdd5fbde.app.png" alt="" width="24" height="24"> Chess DNA (com.base69a04516fd2be6e9fdd5fbde.app)
+
+**Supported versions:** `1.0.21`
+
+| Patch | Details |
+|---|---|
+| **Bypass PairIP** | Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks. |
+| **Disable analytics / telemetry** | Disables Firebase Analytics and Google Analytics collection, removes the AppMeasurement upload services and drops queued Firebase Analytics tasks while keeping Firebase Messaging (FCM) and OneSignal push notifications. |
+| **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
+| **Trust user certificates** | Trusts user-installed certificates for WebView and Java HTTPS traffic so HTTPS can be inspected. |
 
 ---
 
@@ -178,6 +193,7 @@
 | **Config editor** | Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used. |
 | **Countdown / Milestone Sticker** | Adds a draggable date sticker to photos on the review screen. |
 | **Crop & rotate photos** | Adds a Crop button to the photo review screen with rotate and straighten. |
+| **Custom app icon shortcut** | Choose an image in Locket Extra to create a home-screen shortcut with a custom icon. |
 | **Custom captions studio** | Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.<br><sub>Options: Initial custom caption cards</sub> |
 | **Custom font** | Replaces Locket's text with a system font or imported .ttf/.otf font file chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart. |
 | **Custom friend nicknames** | Lets you set custom display nicknames for friends in Locket Extra. |
@@ -188,6 +204,7 @@
 | **Data saver** | Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
+| **Detailed History timestamp** | Shows the local date and time beneath each History post. |
 | **Disable all telemetry** | Disables Amplitude, AppsFlyer and Sentry telemetry. The Locket Extra switch can turn Amplitude and AppsFlyer back on; Sentry auto-start stays off while this patch is applied. |
 | **Disable daily reminders** | Stops Locket's scheduled daily reminder notifications. Applies after restart. |
 | **Disable haptic feedback** | Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it. |
@@ -220,6 +237,7 @@
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart. |
 | **Groups heartbeat (data saver)** | Sets the Groups websocket heartbeat to 5 minutes instead of 30 seconds, saving data and battery. Applies after restart. |
 | **Hide birthday prompt** | Stops the automatic "When is your birthday?" bottom sheet on app launch while keeping manual birthday editing in Profile. |
+| **Hide corner zoom button** | Hides the native corner zoom button. |
 | **Hide email & phone in settings** | Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default). |
 | **Hide Gold subscribe button** | Hides the Subscribe-to-Gold button in menus. Applies after restart. |
 | **Hide Locket in recents** | Adds a Privacy switch to hide Locket from the recents/overview screen. |
@@ -279,6 +297,7 @@
 | **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Streak keeper** | Optional toggle that sends one blank photo to yourself only on a day without a Locket, to keep your streak. Nobody else receives it, but it is in your own History and on Locket's servers. Off by default. |
 | **Strip upload metadata** | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. |
+| **Three-stop zoom pill** | Adds a bottom-center camera zoom pill with exactly three ratios editable in Locket Extra. |
 | **Thumbnail and cache cleaner** | Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra. |
 | **Ultrawide camera** | Enables the standalone ultrawide lens mode where the device offers one. Applies after restart. |
 | **Unlimited captions** | Raises the Moment caption character limit from 200 to 1000 and the multi-line limit from 4 to 100 lines. |
@@ -295,7 +314,7 @@
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick and trim videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
-| **Viewfinder tool drawer** | Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose. |
+| **Viewfinder tool drawer** | Adds a collapsible camera viewfinder drawer for camera tools. Available tools depend on the applied patches. |
 | **VIP auto-save** | Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication. |
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget friends** | Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra. |
