@@ -124,6 +124,31 @@ class WiFiKeyNewPatchesTest {
     }
 
     @Test
+    fun `save password patch queues background offers until an activity resumes`() {
+        val relative = "extension/src/main/java/me/toidicakhia/extension/wifikey/WiFiKeyPasswordSaver.java"
+        val file = listOf(
+            java.io.File("../extensions/$relative"),
+            java.io.File("extensions/$relative"),
+        ).firstOrNull { it.isFile }
+        assertNotNull(file, "Missing WiFiKeyPasswordSaver.java extension")
+        val source = file.readText()
+        listOf(
+            "registerActivityLifecycleCallbacks",
+            "onActivityResumed",
+            "WiFiKeyPasswordSaverApi30.openAddNetworkScreen(",
+            "wifikey_system_saved_credentials_v2",
+        ).forEach { needle ->
+            assertTrue(source.contains(needle), "WiFiKeyPasswordSaver.java is missing $needle")
+        }
+        assertFalse(source.contains("getRunningAppProcesses"),
+            "Process importance must not gate background activity starts (Android BAL blocks them)")
+        assertTrue(
+            wifiKeySavePasswordToSystemPatch.description.orEmpty().contains("next time the app is in the foreground"),
+            "Patch description must mention queued background offers"
+        )
+    }
+
+    @Test
     fun `ad SDK patch fails wkadstrategy ad requests instead of crashing`() {
         assertTrue(FAIL_AD_REQUEST_SMALI.contains("AdLoadError"))
         assertTrue(FAIL_AD_REQUEST_SMALI.contains("invoke-interface {p4, v2}"))
