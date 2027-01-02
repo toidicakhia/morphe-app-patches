@@ -843,6 +843,65 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Disables PairIP license verification and the \"Get this app from Play\" dialog so re-signed builds start without Google Play checks.",
       "default": true,
       "category": null,
@@ -2965,6 +3024,40 @@
       "options": []
     },
     {
+      "name": "Custom app icon shortcut",
+      "description": "Choose an image in Locket Extra to create a home-screen shortcut with a custom icon.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom captions studio",
       "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
       "default": true,
@@ -3744,6 +3837,40 @@
       "description": "Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Detailed History timestamp",
+      "description": "Shows the local date and time beneath each History post.",
+      "default": false,
+      "category": "History",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4576,6 +4703,65 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics and Google Analytics collection, removes the AppMeasurement upload services and drops queued Firebase Analytics tasks while keeping Firebase Messaging (FCM) and OneSignal push notifications.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -8321,6 +8507,40 @@
       "options": []
     },
     {
+      "name": "Hide corner zoom button",
+      "description": "Hides the native corner zoom button.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide email & phone in settings",
       "description": "Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default).",
       "default": true,
@@ -11545,6 +11765,65 @@
     },
     {
       "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and Play install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
       "description": "Removes advertising ID, ad-services and install-referrer permissions.",
       "default": true,
       "category": null,
@@ -14126,6 +14405,40 @@
       "options": []
     },
     {
+      "name": "Three-stop zoom pill",
+      "description": "Adds a bottom-center camera zoom pill with exactly three ratios editable in Locket Extra.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Thumbnail and cache cleaner",
       "description": "Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra.",
       "default": false,
@@ -14211,6 +14524,65 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for WebView and Java HTTPS traffic so HTTPS can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.base69a04516fd2be6e9fdd5fbde.app",
+          "name": "Chess DNA",
+          "description": "AI chess coach and game analysis app.",
+          "apkFileType": "APKS",
+          "appIconColor": "#4ADE80",
+          "signatures": [
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 22,
+                "ARMEABI_V7A": 22,
+                "X86_64": 22,
+                "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -16042,7 +16414,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+      "description": "Adds a collapsible camera viewfinder drawer for camera tools. Available tools depend on the applied patches.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

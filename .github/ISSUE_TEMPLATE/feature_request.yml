@@ -23,6 +23,7 @@ body:
       options:
         - 1.1.1.1
         - Azota Student
+        - Chess DNA
         - Claude
         - EZVIZ
         - G Navigation

@@ -726,4 +726,50 @@ object Constants {
             ),
         ),
     )
+
+    // Chess DNA 1.0.21 (version code 22), distributed as a Google Play split
+    // bundle (base APK plus config.arm64_v8a/x86_64, config.en/vi and
+    // config.xxhdpi splits; Android 7.0+). The base APK is byte-identical
+    // across the Play arm64 and x86_64 bundles (base APK SHA-256
+    // 4e9d26aee1490e8d1519daf35cbb94f48f2a40dcb29a7b9ff7fe4a05939568d2).
+    // The app is a Flutter WebView shell whose business logic lives in the
+    // remote chessdna.app web bundle, so the core patches cover PairIP 1.x,
+    // Firebase Analytics, AD_ID permissions and TLS inspection support.
+    // Signing certificate SHA-256
+    // edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f.
+    val CHESSDNA_COMPATIBILITY = Compatibility(
+        name = "Chess DNA",
+        packageName = "com.base69a04516fd2be6e9fdd5fbde.app",
+        description = "AI chess coach and game analysis app.",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x4ADE80,
+        signatures = setOf(
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.0.21",
+                versionCode = 22,
+                minSdk = 24,
+            ),
+        ),
+    )
+
+    val CHESSDNA_APKS_COMPATIBILITY = Compatibility(
+        name = "Chess DNA",
+        packageName = "com.base69a04516fd2be6e9fdd5fbde.app",
+        description = "AI chess coach and game analysis app.",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x4ADE80,
+        signatures = setOf(
+            "edb96b87a18f2f949266772e2375b34f2594c630470e209f0a465486d825962f",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.0.21",
+                versionCode = 22,
+                minSdk = 24,
+            ),
+        ),
+    )
 }
