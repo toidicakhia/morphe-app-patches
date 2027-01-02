@@ -196,49 +196,62 @@ manual loader:
 - Implemented `armeabi-v7a` native patch (`WiFiMapNativePatch.kt`):
   - appends a 10th `PT_LOAD` segment at file/vaddr `0x70000` (R|X,
     align `0x4000`) holding the relocated program-header table at
-    `0x70000` and a 548-byte Thumb-2 stub at `0x70200`;
+    `0x70000` and a 612-byte Thumb-2 stub at `0x70200`;
   - points `e_phoff=0x70000`, `e_phnum=10` and `PT_PHDR` at the new table;
   - replaces the 4 bytes at `JNI_OnLoad+0x1a` (`0x30a`, original
     `movs r1,#0; movs r6,#0`) with a Thumb `bl 0x70200`.
   - The stub derives the libdp base from the entry pointer in `r2`
     (`(r2 & ~1) - 0x3cec8`), `mprotect`s `base+0x3d000`, `base+0x1c000`,
-    `base+0x24000`, `base+0x3e000` and `base+0x51000` to RWX, writes
-    `movs r0,#0` (0x2000) at `base+0x3d512` and `base+0x3d944` to suppress
-    both hash-mismatch branches, patches the APK signing-block validator
-    (mirroring arm64/x86_64): `base+0x1c710` `bhi.n +2` -> `b.n +2`
-    (0xe002) to skip the signer-count check and `base+0x1c784` `bne.w` ->
-    `nop.w` (0xf3af 0x8000) to force the SipHash compare to match, forces
-    the dex-container image-hash checks to match (`base+0x246b0`
-    `clz r4,r4` -> `movs r4,#32; nop` = 0xbf002420 and `base+0x246e4`
-    `orrs.w r5,r0,r1` -> `movs r5,#0; nop` = 0xbf002500), forces the
-    class-loader image-hash compare to match (`base+0x51d8a` `bne.n
-    0x51dc4` -> `nop` = 0x483bbf00 keeping the following `ldr`), skips the
-    entry self-hash mismatch responses (`base+0x3e048` `beq.n 0x3e066` ->
-    `b.n 0x3e066` = 0xe00d, avoiding the 7-call poison chain at 0x3e04a,
-    and `base+0x3e3f8` `beq.n 0x3e40c` -> `b.n 0x3e40c` = 0xe008, avoiding
-    the zero-mix 0x55084 at 0x3e408), copies a 100-byte Thumb block to
-    `base+0x3d95a` that stores the original master key at `[sp,#176..204]`
-    and branches to `base+0x3d9ca`, restores RX on all pages and sets
-    `r1=r6=0` before returning to `blx r2`.
+    `base+0x24000`, `base+0x3e000`, `base+0x51000` and `base+0x72000`
+    to RWX, writes `movs r0,#0` (0x2000) at `base+0x3d512` and
+    `base+0x3d944` to suppress both hash-mismatch branches, patches the
+    APK signing-block validator (mirroring arm64/x86_64): `base+0x1c710`
+    `bhi.n +2` -> `b.n +2` (0xe002) to skip the signer-count check and
+    `base+0x1c784` `bne.w` -> `nop.w` (0xf3af 0x8000) to force the
+    SipHash compare to match, forces the dex-container image-hash checks
+    to match (`base+0x246b0` `clz r4,r4` -> `movs r4,#32; nop` =
+    0xbf002420 and `base+0x246e4` `orrs.w r5,r0,r1` -> `movs r5,#0; nop`
+    = 0xbf002500), forces the class-loader image-hash compare to match
+    (`base+0x51d8a` `bne.n 0x51dc4` -> `nop` = 0x483bbf00 keeping the
+    following `ldr`), skips the entry self-hash mismatch responses
+    (`base+0x3e048` `beq.n 0x3e066` -> `b.n 0x3e066` = 0xe00d, avoiding
+    the 7-call poison chain at 0x3e04a, and `base+0x3e3f8` `beq.n
+    0x3e40c` -> `b.n 0x3e40c` = 0xe008, avoiding the zero-mix 0x55084 at
+    0x3e408), forces the native-dispatch selection to the real dispatcher
+    (`base+0x720dc` `cbz r0, 0x720e6` -> `b 0x720e6` = 0xe003; the
+    matching branch at 0x720e6 loads the PC-relative real dispatcher
+    `0x724dd` instead of the poison JNI `CallStaticObjectMethod` pointer
+    at `[env+0x1c8]`, the same gate as x86_64 0x53ba8 / arm64 0x4075c),
+    copies a 100-byte Thumb block to `base+0x3d95a` that stores the
+    original master key at `[sp,#176..204]` and branches to
+    `base+0x3d9ca`, restores RX on all pages and sets `r1=r6=0` before
+    returning to `blx r2`.
 - The signing-block validator error codes on armv7 (`0x2d2`, `0x2ca`,
   `0x2c9`, `0x2ce`, `0x2cc`, `0x2ee`, `0x2d1`) and the 64-bit
   constant `0x9c86dad541d663d6` were found at `0x1c1ce..0x1c2f0`; the
   signer-count check is `cmp r0,#3; bhi 0x1c718` at `0x1c70e` and the
   SipHash compare is `orrs r0,r1; bne.w 0x1c960` at `0x1c782`.
 - The armv7 XXH64 helper is at `libdp+0x1f4fc` (hashing `image[0..0x75aa0]`).
-  Its two image-hash consumers are the dex-container loader `0x24400`
+  Its two image-hash consumers are the dex-container loader `0x24518`
   (XXH64 at `0x24644`, record loop at `0x24694..0x246f2` comparing
   `[r6,#24]/lr` against `sl/r8`, mismatch branch `0x246bc` and the
   post-loop `orrs.w`/`moveq` match flag at `0x246e4..0x246ec`) and the
   class-loader/setup function `0x517d4` (XXH64 at `0x51d7c`, compare at
   `0x51d84..0x51d8a`). They are the armv7 analogues of arm64 `0x6c7b8` /
   `0x83afc` and x86_64 `0x94940` / `0xa4f80`.
+- The armv7 native-dispatch selection gate is inside the `0x71e38`
+  function at `0x720dc`: after `bl 0x1d3a8` it does `cbz r0, 0x720e6`;
+  the zero branch loads a PC-relative real dispatcher literal
+  (`0x724dd` = `[0x72130] + 0x720ec`) while the non-zero branch fetches
+  the poison JNI `CallStaticObjectMethod` pointer `[env+0x1c8]` (32-bit
+  JNI slot 114). It is the armv7 analogue of x86_64 `0x53ba8` / arm64
+  `0x4075c`.
 - Unicorn checks: stub patches libdp as expected (0x3d512/0x3d944,
-  0x1c710, 0x1c784, 0x246b0, 0x246e4, 0x51d8a, 0x3e048, 0x3e3f8);
-  injected Thumb block writes `b7905bff...cfec5` at `sp+176` and lands
-  at `0x3d9ca`; patched `JNI_OnLoad` runs the stub before `blx r2` and
-  returns 4.
+  0x1c710, 0x1c784, 0x246b0, 0x246e4, 0x51d8a, 0x3e048, 0x3e3f8,
+  0x720dc); injected Thumb block writes `b7905bff...cfec5` at `sp+176`
+  and lands at `0x3d9ca`; patched `JNI_OnLoad` runs the stub before
+  `blx r2` and returns 4.
 - Morphe CLI applied the native + signature + ad-ID patches to the
-  armeabi-v7a XAPK cleanly with the v3/v4 stubs embedded.
+  armeabi-v7a XAPK cleanly with the v3/v4/v5 stubs embedded.
 - Still no real armv7 device/emulator runtime validation (x86_64 emulator
   cannot run ARM32 native code).
