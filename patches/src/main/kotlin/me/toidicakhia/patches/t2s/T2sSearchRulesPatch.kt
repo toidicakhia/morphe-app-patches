@@ -2,6 +2,7 @@ package me.toidicakhia.patches.t2s
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -10,6 +11,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -24,10 +26,15 @@ private const val T2S_RULE_SEARCH_HELPER =
 private const val RULE_LIST_LAMBDA = "Ll/rw5;"
 private const val RULE_SCREEN_CLASS = "Ll/uv5;"
 private const val RULE_EMPTY_LAMBDA = "Ll/jw5;"
+private const val RULE_CUSTOM_HEADER_LAMBDA = "Ll/iw5;"
+private const val LAZY_LIST_SCOPE = "Ll/hz2;"
 private const val RULE_UI_HELPERS = "Ll/ta;"
 private const val QUERY_STATE_FIELD = "t2sQueryState"
+private const val CUSTOM_HEADER_KEY = "t2s_custom_rules_header"
+private const val EMPTY_STATE_TEXT_RES = 0x7f1102e7 // R.string.tts_settings_text_process_custom_item_foot
 
 private const val SEARCH_HINT_RES = 0x7f110013 // R.string.abc_search_hint
+private const val CARD_MARGIN_DP = 0x10 // 16dp, matches the section header text inset
 
 private fun MutableClass.addSyntheticStaticMethod(
     name: String,
@@ -94,7 +101,7 @@ private fun insertRuleSearchUi() {
         """,
     )
 
-    // Shared composable search box rendered in the Custom rules header row.
+    // Shared composable search box.
     helperClass.addSyntheticStaticMethod(
         name = "t2sSearchField",
         parameterTypes = listOf("Ll/h95;", "Ll/jg3;", "Ll/fn0;"),
@@ -137,30 +144,26 @@ private fun insertRuleSearchUi() {
         """,
     )
 
-    // Search box rendered inside the "Custom rules" header row, between the
-    // section title and the 3-dot overflow menu. Called from uv5.e() with its
-    // RowScope and composer. Takes the remaining row weight so the box is long
-    // horizontally, with a 40dp minimum height and no floating label so the
-    // placeholder stays vertically centered and is never clipped.
+    // Full-width search bar rendered directly below the "Custom rules" header
+    // row, inside the same LazyColumn item (which carries a stable key, so
+    // typing never recreates the field). Inset 16dp like the header text.
     helperClass.addSyntheticStaticMethod(
-        name = "t2sHeaderSearch",
-        parameterTypes = listOf("Ll/xo4;", "Ll/fn0;"),
+        name = "t2sSearchBelowCustom",
+        parameterTypes = listOf("Ll/fn0;"),
         returnType = "V",
-        registerCount = 6,
+        registerCount = 8,
         body = """
-            invoke-static {p1}, Ll/ta;->t2sObserveQuery(Ll/fn0;)Ll/dj3;
-            move-result-object v0
-            sget-object v1, Ll/jg3${'$'}a;->D:Ll/jg3${'$'}a;
-            const/high16 v2, 0x3f800000
-            const/4 v3, 0x1
-            invoke-interface {p0, v1, v2, v3}, Ll/xo4;->b(Ll/jg3;FZ)Ll/jg3;
-            move-result-object v1
+            sget-object v0, Ll/b25;->a:Ll/zt1;
+            const/high16 v1, 0x41800000
             const/4 v2, 0x0
-            const/high16 v3, 0x42200000
-            const/4 v4, 0x1
-            invoke-static {v1, v2, v3, v4}, Ll/b25;->e(Ll/jg3;FFI)Ll/jg3;
+            const/high16 v3, 0x41800000
+            const/high16 v4, 0x41400000
+            const/4 v5, 0x0
+            invoke-static/range {v0 .. v5}, Ll/fb;->H(Ll/jg3;FFFFI)Ll/jg3;
             move-result-object v1
-            invoke-static {v0, v1, p1}, Ll/ta;->t2sSearchField(Ll/h95;Ll/jg3;Ll/fn0;)V
+            invoke-static {p0}, Ll/ta;->t2sObserveQuery(Ll/fn0;)Ll/dj3;
+            move-result-object v0
+            invoke-static {v0, v1, p0}, Ll/ta;->t2sSearchField(Ll/h95;Ll/jg3;Ll/fn0;)V
             return-void
         """.trimIndent(),
     )
@@ -233,6 +236,26 @@ private fun patchRuleScreen() {
         )
     }
 
+    // rw5.M(): give the "Custom rules" header item a stable LazyColumn key.
+    // The header sits after the pre-made rows; with the default index-based
+    // key, a query that changes the number of filtered pre-made rows recreated
+    // the header item and dropped focus from the search field above it.
+    val customHeaderInit = rw5ListMethod.requireInstructionIndex("custom header lambda construction") { _, instruction ->
+        val ref = instruction.reference as? MethodReference
+        ref != null && ref.definingClass == RULE_CUSTOM_HEADER_LAMBDA && ref.name == "<init>"
+    }
+    val rw5Instructions = rw5ListMethod.implementation!!.instructions
+    val customHeaderCall = (customHeaderInit until rw5Instructions.count()).firstOrNull { index ->
+        val ref = (rw5Instructions.elementAt(index) as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.definingClass == LAZY_LIST_SCOPE && ref.name == "b" &&
+            ref.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ll/zk0;")
+    } ?: throw PatchException("Could not find the custom header item call in Ll/rw5;->M.")
+    rw5ListMethod.replaceInstruction(customHeaderCall, "const-string v5, \"$CUSTOM_HEADER_KEY\"")
+    rw5ListMethod.addInstructions(
+        customHeaderCall + 1,
+        "invoke-interface {p1, v5, v1, v3}, $LAZY_LIST_SCOPE->b(Ljava/lang/Object;Ljava/lang/Object;Ll/zk0;)V",
+    )
+
     // rw5.M(): pass the query state to the empty-state lambda.
     val jw5Init = rw5ListMethod.requireInstructionIndex("empty-state lambda construction") { _, instruction ->
         val ref = instruction.reference as? MethodReference
@@ -247,23 +270,66 @@ private fun patchRuleScreen() {
     )
     mutableClassDefBy(RULE_EMPTY_LAMBDA).addPublicInstanceField(QUERY_STATE_FIELD, "Ll/h95;")
 
-    // uv5.e(): render the search field inside the "Custom rules" header row,
-    // right before the 3-dot overflow menu button. The title keeps its
-    // weight(1f); the search field takes the other weighted slot.
-    val headerTrailingMethod = T2sRuleCustomHeaderTrailingFingerprint.matchSingle().method
-    val headerImplementation = headerTrailingMethod.implementation
-        ?: throw PatchException("$RULE_SCREEN_CLASS->e has no implementation.")
-    val overflowMenuCall = headerTrailingMethod.requireInstructionIndex("overflow menu button") { _, instruction ->
+    // iw5.I(): render the full-width search bar directly below the "Custom
+    // rules" header row. The header item carries the stable LazyColumn key, so
+    // the field keeps focus while typing filters the rule lists. The stock
+    // header row stays title + 3-dot overflow menu.
+    val customHeaderMethod = T2sCustomHeaderLambdaFingerprint.matchSingle().method
+    val customHeaderRender = customHeaderMethod.requireInstructionIndex("custom header render") { _, instruction ->
         val ref = instruction.reference as? MethodReference
-        ref != null && ref.definingClass == "Ll/th2;" && ref.name == "a"
+        ref != null && ref.definingClass == RULE_UI_HELPERS && ref.name == "d"
     }
-    val headerParametersStart = headerImplementation.registerCount - 4
-    val headerRowScope = headerParametersStart + 1
-    val headerComposer = headerParametersStart + 2
-    headerTrailingMethod.addInstructions(
-        overflowMenuCall,
-        "invoke-static {v$headerRowScope, v$headerComposer}, Ll/ta;->t2sHeaderSearch(Ll/xo4;Ll/fn0;)V",
+    customHeaderMethod.addInstructions(
+        customHeaderRender + 1,
+        "invoke-static {v3}, Ll/ta;->t2sSearchBelowCustom(Ll/fn0;)V",
     )
+}
+
+private fun patchEmptyStateMessage() {
+    // tw5.b(): swap the stock "Tap + to create a process rule" footer for a
+    // generic "not found" string while a search query filters every rule out.
+    val method = T2sRuleEmptyStateFingerprint.matchSingle().method
+    val instructions = method.implementation?.instructions?.toList()
+        ?: throw PatchException("${method.definingClass}->${method.name} has no implementation.")
+    val textResIndex = instructions.indexOfFirst { instruction ->
+        val literal = (instruction as? WideLiteralInstruction)?.wideLiteral
+        literal != null && literal == EMPTY_STATE_TEXT_RES.toLong()
+    }
+    if (textResIndex < 0) {
+        throw PatchException("Could not find the empty-state text in ${method.definingClass}->${method.name}.")
+    }
+    val textResRegister = (instructions[textResIndex] as OneRegisterInstruction).registerA
+    method.addInstructions(
+        textResIndex + 1,
+        """
+            invoke-static {v$textResRegister}, $T2S_RULE_SEARCH_HELPER->emptyStateString(I)I
+            move-result v$textResRegister
+        """.trimIndent(),
+    )
+}
+
+private fun patchCardMargins() {
+    // Give the grouped rule cards the same 16dp horizontal inset as the section
+    // header titles so the cards no longer hug the screen edges.
+    for (fingerprint in listOf(T2sPremadeRowLambdaFingerprint, T2sCustomRowLambdaFingerprint)) {
+        val method = fingerprint.matchSingle().method
+        val instructions = method.implementation?.instructions?.toList()
+            ?: throw PatchException("${method.definingClass}->${method.name} has no implementation.")
+        val paddingCall = instructions.indexOfFirst { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == "Ll/fb;" && ref.name == "G" &&
+                ref.parameterTypes == listOf("Ll/jg3;", "F", "F", "I")
+        }
+        if (paddingCall < 0) {
+            throw PatchException("Could not find the row padding call in ${method.definingClass}->${method.name}.")
+        }
+        val conversionIndex = (paddingCall - 1 downTo maxOf(0, paddingCall - 4)).firstOrNull { index ->
+            instructions[index].opcode == Opcode.INT_TO_FLOAT
+        } ?: throw PatchException("Could not find the row padding constant in ${method.definingClass}->${method.name}.")
+        val destination = (instructions[conversionIndex] as OneRegisterInstruction).registerA
+        method.replaceInstruction(conversionIndex, "int-to-float v$destination, v$destination")
+        method.addInstructions(conversionIndex, "const/16 v$destination, $CARD_MARGIN_DP")
+    }
 }
 
 private fun patchCustomRowDivider() {
@@ -304,8 +370,8 @@ private fun patchCustomRowDivider() {
 val t2sSearchRulesPatch = patch(
     name = "Search rules",
     description = "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, " +
-        "match text or replacement. The search box spans the Custom rules header row, between the section title " +
-        "and the 3-dot menu, as a slim single-line bar without a floating label.",
+        "match text or replacement. The search box is a full-width single-line bar directly below the Custom rules " +
+        "header, inset like the section headers, with no floating label so the placeholder stays centered.",
     default = true,
 ) {
     compatibleWith(T2S_COMPATIBILITY)
@@ -321,6 +387,8 @@ val t2sSearchRulesPatch = patch(
 
         insertRuleSearchUi()
         patchRuleScreen()
+        patchEmptyStateMessage()
+        patchCardMargins()
         patchCustomRowDivider()
     }
 }

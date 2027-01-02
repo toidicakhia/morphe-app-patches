@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.t2s
 
 import app.morphe.patcher.patch.*
-
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -106,6 +106,32 @@ class T2sPatchesTest {
         } finally {
             certOpt.reset()
         }
+    }
+
+    @Test
+    fun `search bar sits below the Custom rules header and keeps a stable key`() {
+        val source = File(
+            "src/main/kotlin/me/toidicakhia/patches/t2s/T2sSearchRulesPatch.kt",
+        ).readText()
+        assertTrue(
+            source.contains("name = \"t2sSearchBelowCustom\"") &&
+                source.contains("invoke-static {v3}, Ll/ta;->t2sSearchBelowCustom(Ll/fn0;)V"),
+            "Expected the search bar to render below the Custom rules header",
+        )
+        assertTrue(
+            source.contains("CUSTOM_HEADER_KEY = \"t2s_custom_rules_header\"") &&
+                source.contains("const-string v5, \\\"\$CUSTOM_HEADER_KEY\\\"") &&
+                source.contains("invoke-interface {p1, v5, v1, v3}, \$LAZY_LIST_SCOPE->b"),
+            "Expected the Custom rules header item to keep its stable LazyColumn key",
+        )
+        assertTrue(
+            source.contains("patchCardMargins()") && source.contains("CARD_MARGIN_DP = 0x10"),
+            "Expected the rule cards to adopt the 16dp header inset",
+        )
+        assertTrue(
+            source.contains("patchEmptyStateMessage()") && source.contains("EMPTY_STATE_TEXT_RES = 0x7f1102e7"),
+            "Expected the empty state to swap to a generic not-found message while filtering",
+        )
     }
 
     @Test
