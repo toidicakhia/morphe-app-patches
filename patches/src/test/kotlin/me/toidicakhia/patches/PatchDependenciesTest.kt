@@ -35,7 +35,9 @@ import me.toidicakhia.patches.gnav.watch.gnavUnlockHuaweiHealthPatch
 import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
 import me.toidicakhia.patches.httpmock.httpMockPayloadWorkspacePatch
 import me.toidicakhia.patches.locket.camera.*
+import me.toidicakhia.patches.locket.chat.locketChatDeleteForMePatch
 import me.toidicakhia.patches.locket.chat.locketChatPreviewPatch
+import me.toidicakhia.patches.locket.chat.locketGroupUnsendPatch
 import me.toidicakhia.patches.locket.debug.locketCacheCleanerPatch
 import me.toidicakhia.patches.locket.debug.locketUploadSizePatch
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -143,6 +145,8 @@ class PatchDependenciesTest {
     fun `new locket patches declare required shared, bridge, and config dependencies`() {
         assertTrue(locketExtraMenuPatch in locketChatPreviewPatch.dependencies)
         assertTrue(locketFriendInfoPatch in locketChatPreviewPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketGroupUnsendPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatDeleteForMePatch.dependencies)
 
         assertTrue(locketSettingsInitPatch in locketCacheCleanerPatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketCacheCleanerPatch.dependencies)

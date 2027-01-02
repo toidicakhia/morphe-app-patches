@@ -385,6 +385,16 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "unsendMessage")
             .desc(
                     "Shows Undo Send for your own chat messages within 24 hours. Turn off to hide it. Applies after restart.", "locket.shows_undo_send_for_your_own_chat_messages_within_24_hours_t");
+    public static final FeatureBoolSetting GROUP_UNSEND = new FeatureBoolSetting("locket_extra_group_unsend", true,
+                    LocketPreferences.PROVIDER, "groupUnsend")
+            .desc(
+                    "Shows Undo Send for your own messages in group chats. Turn off to hide it. Applies immediately.",
+                    "locket.group_unsend_note");
+    public static final FeatureBoolSetting DELETE_FOR_ME = new FeatureBoolSetting("locket_extra_delete_for_me", true,
+                    LocketPreferences.PROVIDER, "deleteForMe")
+            .desc(
+                    "Adds Delete for me to direct and group message menus. Hidden messages stay on Locket's servers; local only. Applies immediately.",
+                    "locket.delete_for_me_note");
     public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
                     "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
             .desc("Records the file size and dimensions of photo moment uploads for this session.",
@@ -1348,6 +1358,14 @@ public final class LocketSettings {
 
     public static void markUnsendMessagePatchApplied() {
         markApplied("unsendMessage");
+    }
+
+    public static void markGroupUnsendPatchApplied() {
+        markApplied("groupUnsend");
+    }
+
+    public static void markDeleteForMePatchApplied() {
+        markApplied("deleteForMe");
     }
 
     public static void markGhostChatPatchApplied() {

@@ -33,6 +33,7 @@ dependencies {
     val kotlinStdlib = "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
     testImplementation(libs.junit.jupiter.api)
     testImplementation("org.json:json:20240303")
+    testImplementation(kotlinStdlib)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(kotlinStdlib)

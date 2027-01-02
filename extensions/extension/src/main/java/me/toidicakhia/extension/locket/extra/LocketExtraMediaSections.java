@@ -781,6 +781,12 @@ final class LocketExtraMediaSections {
                 "conversation message long press hold peek unread seen", enabled -> LocketComposeBridge.notifySettingsChanged());
         self.search.addFeatureToggle(host, card, LocketSettings.UNSEND_MESSAGE, "ic_delete", true, LocketStrings.t("locket.unsend_message"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send dm 24h", null);
+        self.search.addFeatureToggle(host, card, LocketSettings.GROUP_UNSEND, "ic_delete", true, LocketStrings.t("locket.group_unsend"),
+                ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send unsend group delete",
+                enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.DELETE_FOR_ME, "ic_delete", true,
+                LocketStrings.t("locket.delete_for_me"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat delete for me remove hide local message menu", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);
