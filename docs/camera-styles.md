@@ -20,18 +20,26 @@ Metal shaders (`cameraRefinement`, `lofiGrid`, VHS tape stages).
   writers (draft-media processor and storage writer main/thumbnail)
   before JPEG/WebP compression, so uploads and thumbnails carry the look.
   Original bypasses all processing.
-- **Preview:** tint wash + fade lift + shader-style grain tile + radial
-  vignette overlay (approximates the grade). **Fisheye additionally
-  warps live frames**: on API 33+ via a RuntimeShader `RenderEffect`
-  on the stock preview TextureView (same remap as the still warp;
-  applies immediately on style change; based on Dino's private
-  locketwidget research); on older API levels the PreviewView surface provider is
-  wrapped at the controller's delegation site (`ga2.b` in 2.6.2) and
-  frames are rendered through a GLES shader (lens warp + mode-12
-  grade + tone curve) on an overlay TextureView while Fisheye is
-  selected. Any setup failure delegates to the stock provider before
-  a surface is provided, leaving the stock preview untouched (see
-  Limitations).
+- **Preview:** how close the live view gets depends on the Android version.
+  - **Android 13+ (API 33):** `LocketFilmShader` writes one AGSL shader per
+    preset that runs the same passes as the capture, in the same order, as a
+    `RenderEffect` on the stock preview TextureView (an approach based on
+    Dino's private locketwidget research): lens warp, color grade,
+    tone curve, vignette, grain, sharpening, blur/halation/bloom, light leak,
+    lofi dither, mosaic, palettes and imported LUTs. Pixel-sized details are
+    scaled from the 1080px grading size to the view. **Any change to the
+    capture math in `LocketFilmProcessor` must be made there too.**
+  - **Android 12 (API 31-32):** the least-squares color matrix closest to the
+    grade runs on the view, with vignette and grain drawn on top.
+  - **Older:** the preview is a SurfaceView that effects cannot reach, so a
+    translucent wash fitted to the grade is drawn over it with vignette and
+    grain. It cannot raise contrast or saturation.
+  - **Fisheye below API 33:** the PreviewView surface provider is wrapped at
+    the controller's delegation site (`ga2.b` in 2.6.2) and frames are
+    rendered through a GLES shader (lens warp + mode-12 grade + tone curve)
+    on an overlay TextureView while Fisheye is selected. Any setup failure
+    delegates to the stock provider before a surface is provided, leaving the
+    stock preview untouched (see Limitations).
 
 ## Rendering pipeline (capture path)
 
@@ -42,7 +50,7 @@ blur/halation mix → optional Super 8 leak/dust → setPixels. The warp
 runs on the already-scaled/rotated writer bitmap, is rotationally
 symmetric (so stock rotation/mirroring order cannot skew it), and is
 applied exactly once per writer path. Original bypasses it entirely.
-Preview uses the overlay approximation above. Video *frames* are not
+The preview is described above. Video *frames* are not
 GPU-processed (CameraX Recorder bypasses the bitmap writers); video
 posters/thumbnails flow through the same image writers and do get graded.
 
@@ -92,20 +100,16 @@ and edge clamping (no black mask at the fixed square corners).
 
 ## Limitations
 
-- Live GPU preview interposition exists only for Fisheye. The
-  RenderEffect path (API 33+) engages/disengages immediately on style
-  change; the legacy GLES surface warp (API < 33) only engages when
-  Fisheye is selected at surface-request time — switching styles
-  mid-session re-reads the preset per frame (non-Fisheye renders an
-  identity copy through the same renderer) until the next surface
-  request restores the stock path. The preview warp runs in
-  display-frame space; the capture warp on the final bitmap remains
-  authoritative. All other styles keep the overlay approximation.
-  On-device verification of framing/rotation on front and rear
-  cameras is still needed.
+- The legacy GLES surface warp (API < 33) only engages when Fisheye is
+  selected at surface-request time; switching styles mid-session renders an
+  identity copy through the same renderer until the next surface request
+  restores the stock path. On-device verification of framing/rotation on
+  front and rear cameras is still needed.
+- The live view cannot predict what is random per photo: Super 8 dust specks
+  are left out and its light leak is shown at the middle of its range.
 - Recorded **video frames** are not graded (recorder writes directly);
   stills, thumbnails and posters are.
-- VHS geometry and Super 8 motion are capture-only (still-frame
-  leak/dust/grain); no animated preview/recorded-video artifacts.
+- VHS and Super 8 are still-frame looks; grain and leak do not animate in the
+  preview or in recorded video.
 - Exact iOS preset looks cannot be matched without the app's chosen
   per-preset parameters and pass order, which remain unverified.

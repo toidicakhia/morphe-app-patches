@@ -165,15 +165,4 @@ class LocketPhotoToolsTest {
         assertFalse(LocketPreviewTracker.isSettled(false, true, true));
         assertFalse(LocketPreviewTracker.isSettled(true, false, true));
     }
-
-    @Test
-    void grayPreviewKeepsMidGrayAndHasNoColor() {
-        float[] matrix = LocketFilmStyle.grayMatrix(LocketFilmStyle.presetFor("mono"));
-        for (int i = 0; i < 5; i++) {
-            assertEquals(matrix[i], matrix[5 + i]);
-            assertEquals(matrix[i], matrix[10 + i]);
-        }
-        assertEquals(127.5f, (matrix[0] + matrix[1] + matrix[2]) * 127.5f + matrix[4], 0.1f);
-        assertEquals(1f, matrix[18]);
-    }
 }
