@@ -6,8 +6,14 @@ package me.toidicakhia.patches.claude.system
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.*
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -17,6 +23,8 @@ private const val WEB_LOGIN_ACTIVITY_CLASS =
     "me.toidicakhia.extension.claude.ClaudeWebLoginActivity"
 private const val WEB_LOGIN_ENTRY =
     "Lme/toidicakhia/extension/claude/ClaudeWebLoginActivity;"
+private const val SIGN_IN_BUTTON_LABEL_RES = 0x7f1317d2
+private const val SIGN_IN_LABEL_RES = 0x7f1302f8
 
 /**
  * Google sign-in start (`RX(Context, String)` in 1.261230.19). The method
@@ -45,6 +53,75 @@ private object EmailSignInSubmitFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     strings = listOf("@"),
+)
+
+/**
+ * Google button and "OR" divider of the Welcome screen (`K(m9, z, z6,
+ * onGoogle, modifier, composer, changed, default)` in 1.261230.19). It
+ * renders the Google button content and the OR divider right above the email
+ * form; removing it leaves the login screen's hero and footer intact.
+ */
+private object GoogleSignInRowFingerprint : Fingerprint(
+    definingClass = "Li05/f9;",
+    name = "K",
+    parameters = listOf("Li05/m9;", "Z", "Z", "Lq29/b;", "Lj6/w;", "Lh9/n;", "I", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            instruction is ReferenceInstruction &&
+                (instruction.reference as? MethodReference)?.let { reference ->
+                    reference.definingClass == "Li05/f9;" && reference.name == "J"
+                } == true
+        } == true
+    },
+)
+
+/**
+ * Native sign-in form slot (`N(m9, mode, modifier, composer, changed)` in
+ * 1.261230.19). It dispatches to the Google/email/Sign-in-another-way screen
+ * (`bf.G`) or the Welcome-back email entry (`f62.d6.X`). Replacing it with the
+ * single Sign in button drops every native sign-in control at once.
+ */
+private object SignInFormFingerprint : Fingerprint(
+    definingClass = "Li05/bf;",
+    name = "N",
+    parameters = listOf("Li05/m9;", "Li05/lq;", "Lj6/w;", "Lh9/n;", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val references = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+            (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        }
+        references.any { it.definingClass == "Li05/bf;" && it.name == "G" } &&
+            references.any { it.definingClass == "Lf62/d6;" && it.name == "X" }
+    },
+)
+
+/**
+ * Content of the pill button used by the login screen's Google button
+ * (`i05.dw.invoke` in 1.261230.19). It draws the Google logo painter and the
+ * "Continue with Google" label; the patch removes the logo and switches the
+ * label to the app's "Sign in" string so the same pill renders a plain Sign in
+ * button on the login screen.
+ */
+private object SignInButtonContentFingerprint : Fingerprint(
+    definingClass = "Li05/dw;",
+    name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        instructions.any { instruction ->
+            (instruction as? NarrowLiteralInstruction)?.narrowLiteral == SIGN_IN_BUTTON_LABEL_RES
+        } && instructions.any { instruction ->
+            instruction is ReferenceInstruction &&
+                (instruction.reference as? MethodReference)?.let { reference ->
+                    reference.definingClass == "Ld4/t;" && reference.name == "F"
+                } == true
+        }
+    },
 )
 
 private fun addWebLoginActivity(document: Document) {
@@ -77,6 +154,55 @@ private fun openWebSignInSmali(contextParam: String): String =
     """.trimIndent()
 
 /**
+ * Replaces the native sign-in form with one Sign in pill. The click callback
+ * is the app's own Google-sign-in lambda (`i05.bj` case 1), whose `m9.RX` is
+ * patched above to open the web sign-in screen; the pill itself is the app's
+ * `f9.G` button with its label switched to "Sign in".
+ */
+private fun signInButtonSmali(): String =
+    """
+        invoke-static {p3}, Li05/bp;->V(Lh9/n;)Landroid/content/Context;
+        move-result-object v0
+        new-instance v1, Li05/bj;
+        const/4 v2, 0x1
+        invoke-direct {v1, p0, v0, v2}, Li05/bj;-><init>(Li05/m9;Landroid/content/Context;B)V
+        const/4 v2, 0x0
+        move-object v3, p3
+        const/4 v4, 0x0
+        move-object v5, v1
+        const/4 v6, 0x1
+        const/4 v7, 0x0
+        invoke-static/range {v2 .. v7}, Li05/f9;->G(ILh9/n;Lj6/w;Lq29/b;ZZ)V
+        return-void
+    """.trimIndent()
+
+private fun patchSignInButtonContent(method: MutableMethod) {
+    val instructions = method.implementation?.instructions
+        ?: throw PatchException("Claude Web sign-in: Sign in button content has no instructions")
+    val snapshot = instructions.toList()
+    val labelIndex = snapshot.indexOfFirst { instruction ->
+        (instruction as? NarrowLiteralInstruction)?.narrowLiteral == SIGN_IN_BUTTON_LABEL_RES
+    }
+    val logoIndex = snapshot.indexOfFirst { instruction ->
+        instruction is ReferenceInstruction &&
+            (instruction.reference as? MethodReference)?.let { reference ->
+                reference.definingClass == "Ld4/t;" && reference.name == "F"
+            } == true
+    }
+    if (labelIndex < 0 || logoIndex < 0) {
+        throw PatchException(
+            "Claude Web sign-in: Sign in button content was missing the logo or label to patch",
+        )
+    }
+    val register = (snapshot[labelIndex] as OneRegisterInstruction).registerA
+    method.replaceInstruction(
+        labelIndex,
+        "const v$register, 0x${SIGN_IN_LABEL_RES.toString(16)}",
+    )
+    method.replaceInstruction(logoIndex, "nop")
+}
+
+/**
  * Routes Claude's sign-in buttons to the claude.ai website inside an in-app
  * WebView instead of the native login endpoints.
  *
@@ -92,8 +218,9 @@ private fun openWebSignInSmali(contextParam: String): String =
 val claudeWebSignInPatch = patch(
     name = "Web sign-in",
     description = "Signs in through the claude.ai website in an in-app WebView: the " +
-        "login screen's Google button and email continue open the web login, and the " +
-        "resulting session cookie is saved as the app's account session. Works on " +
+        "login screen's Google, email and SSO controls are removed and replaced with a " +
+        "single Sign in button that opens the web login, whose page header is hidden. " +
+        "The resulting session cookie is saved as the app's account session. Works on " +
         "re-signed builds where the native sign-in endpoints reject Play Integrity.",
     default = true,
 ) {
@@ -107,5 +234,11 @@ val claudeWebSignInPatch = patch(
         GoogleSignInStartFingerprint.match().method.addInstructions(0, openWebSignInSmali("p1"))
         // S1(int, Context, String, boolean): p0 = login manager, p2 = Context.
         EmailSignInSubmitFingerprint.match().method.addInstructions(0, openWebSignInSmali("p2"))
+
+        // Drop the Google button + OR divider and replace every native sign-in
+        // form (email, SSO, Welcome back) with one Sign in pill.
+        GoogleSignInRowFingerprint.match().method.addInstructions(0, "return-void")
+        SignInFormFingerprint.match().method.addInstructions(0, signInButtonSmali())
+        patchSignInButtonContent(SignInButtonContentFingerprint.match().method)
     }
 }

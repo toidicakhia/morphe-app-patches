@@ -44,7 +44,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -86,7 +85,6 @@ public final class ClaudeWebLoginActivity extends Activity {
     private static final int COLOR_BACKGROUND = 0xFFFAF9F5;
     private static final int COLOR_TEXT_PRIMARY = 0xFF1F1E1D;
     private static final int COLOR_TEXT_SECONDARY = 0xFF6B6965;
-    private static final int COLOR_DIVIDER = 0x1F000000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -192,31 +190,6 @@ public final class ClaudeWebLoginActivity extends Activity {
         column.setOrientation(LinearLayout.VERTICAL);
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(COLOR_BACKGROUND);
-        header.setPadding(dp(16), dp(8), dp(8), dp(8));
-
-        TextView title = new TextView(this);
-        title.setText("Sign in to Claude");
-        title.setTextColor(COLOR_TEXT_PRIMARY);
-        title.setTextSize(18f);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Button cancel = new Button(this);
-        cancel.setText("Cancel");
-        cancel.setAllCaps(false);
-        cancel.setOnClickListener(v -> finish());
-        header.addView(cancel, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        column.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        View divider = new View(this);
-        divider.setBackgroundColor(COLOR_DIVIDER);
-        column.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.WHITE);
