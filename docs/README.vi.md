@@ -2,7 +2,7 @@
 
 # toidicakhia's Morphe Patches
 
-**Tổng hợp 436 bản vá cho 28 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
+**Tổng hợp 441 bản vá cho 29 ứng dụng Android, dùng với [Morphe](https://morphe.software).**
 
 [English](../README.md) · [Tiếng Việt](README.vi.md)
 
@@ -21,7 +21,7 @@
 
 ## Danh sách ứng dụng
 
-Bộ này có **436 bản vá** cho **28 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
+Bộ này có **441 bản vá** cho **29 ứng dụng**. Chỉ các **phiên bản chính xác** bên dưới được hỗ trợ; bản mới thường cần cập nhật fingerprint.
 
 | # | Ứng dụng | Số bản vá | Phiên bản hỗ trợ | Package ID |
 | ---: | --- | :---: | :---: | --- |
@@ -113,6 +113,10 @@ Các ứng dụng Flutter trong bộ này (Azota Student, TDTU Student, Chess DN
 ### WiFi Map — bản đồ Google trống trên bản ký lại
 
 WiFi Map 8.6.83 vẽ bản đồ mặc định bằng Google Maps SDK. Google Play services xin API token cho ứng dụng bằng cách đọc chứng chỉ ký của APK **trong tiến trình GMS**, rồi Google đối chiếu chứng chỉ đó với Maps API key nhúng trong app. Bản ký lại/đóng gói lại mang chứng chỉ của patcher thay vì của WiFi Map, nên Google từ chối cặp này: app ghi log `Google Android Maps SDK: Authorization failure`, GMS ghi `Error requesting API token. StatusCode=INVALID_ARGUMENT`, và màn bản đồ trống (xám tối) dù phần còn lại của app — khởi động, onboarding, tài khoản, danh sách Wi-Fi và cài đặt — vẫn hoạt động. Giả mạo chứng chỉ trong tiến trình app không có tác dụng vì GMS đọc chứng chỉ thật. Bản stock hiển thị bản đồ bình thường trên cùng máy. Bản vá chỉ hiện bản đồ khi có Google Maps API key chấp nhận chứng chỉ ký lại; gói vá không có key như vậy. Xem `WIFIMAP-MAPS-001` trong [PATCH_QA_BUGS.md](PATCH_QA_BUGS.md) và [tools/wifimap/NOTES.md](../tools/wifimap/NOTES.md).
+
+### NetMonster — bản đồ Google trống trên bản ký lại
+
+NetMonster 5.5.0 cũng vẽ bản đồ bằng Google Maps SDK, nên cùng phép kiểm tra chứng chỉ trong tiến trình GMS: bản ký lại ghi log `Error requesting API token` và bản đồ trống. Giả mạo chứng chỉ trong tiến trình app không đổi được chứng chỉ mà GMS đọc, nên bản vá **Fix Google Maps** cũ (giả mạo chứng chỉ trong app kèm tùy chọn `mapsApiKey`) đã được bỏ. Bản vá tùy chọn **MicroG-RE support** khắc phục bằng cách chuyển Google Play Services sang MicroG (Morphe MicroG 8 / MicroG-RE) kèm giả mạo package và chữ ký: MicroG gửi digest chứng chỉ gốc đã giả mạo cùng Maps API key của NetMonster rồi vẽ bản đồ qua module maps dựa trên Mapbox của nó. Cần cài sẵn ứng dụng MicroG. Xem `NM-001` trong [PATCH_QA_BUGS.md](PATCH_QA_BUGS.md) và [tools/netmonster/NOTES.md](../tools/netmonster/NOTES.md).
 
 ## Tự build từ mã nguồn
 

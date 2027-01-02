@@ -51,8 +51,30 @@ val SubscriptionExpiryDisplayFingerprint = Fingerprint(
 )
 
 /**
- * NetMonster's Application class. PairIP's Application extends it, so onCreate
- * still runs after the license check wrapper has been installed.
+ * Google Play services availability check in NetMonster 5.5.0 (`GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)`).
+ * R8 renamed the class and method to `Lasko;->jtmfsm`; the method keeps the
+ * `GooglePlayServicesUtil` log tag and the GMS package/meta-data strings, so
+ * the defining class is pinned and the signature narrows the match.
  */
-val NetMonsterAppOnCreateFingerprint = Fingerprint(definingClass = "Lcz/mroczis/kotlin/App;",
-    name = "onCreate", returnType = "V")
+internal val NetMonsterPlayServicesAvailableFingerprint = Fingerprint(
+    definingClass = "Lasko;",
+    name = "jtmfsm",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+/**
+ * Google Signature Verifier (`GoogleSignatureVerifier.zza(PackageInfo, boolean)`)
+ * in NetMonster 5.5.0, R8-renamed to `Lgusrzhoxu;->onjfe`. The static method
+ * checks the caller's package signature against the stock GMS/vending
+ * certificates; the MicroG patch accepts the configured vendor package before
+ * the original check runs.
+ */
+internal val NetMonsterSignatureVerifierFingerprint = Fingerprint(
+    definingClass = "Lgusrzhoxu;",
+    name = "onjfe",
+    parameters = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+)

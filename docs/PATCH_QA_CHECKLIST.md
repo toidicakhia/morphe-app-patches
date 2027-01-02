@@ -34,12 +34,6 @@ Patch sources at `d0d56e4` — **411 patches, 410 app/patch cases across 25 apps
 - [ ] **Widget friends** — Lets you choose which friends can appear on the home-screen widget. A Locket from anyone else leaves the current photo in place. Choose friends in Locket Extra. **BLOCKED (requires the home-screen widget on a launcher, not exercised):** widget friends filter hook present in the applied build
 - [ ] **Widget refresh interval** — Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. **BLOCKED (requires the home-screen widget on a launcher, not exercised):** widget refresh interval patch applied in the 148-patch build
 
-### NetMonster
-
-`cz.mroczis.netmonster` · 5.5.0 · 1 case
-
-- [ ] **Fix Google Maps** — Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key. **BLOCKED (no valid Google Maps API key was available to test the map: the default build spoofs the signing certificate E9:4E…, but Google rejects the embedded API key with INVALID_ARGUMENT / Authorization failure and the map stays blank; the custom mapsApiKey option is injected correctly but no valid key was available to test — see NM-001):** build-time certificate-spoof and mapsApiKey injection are in place; map rendering could not be verified.
-
 ### Shopee PH
 
 `com.shopee.ph` · 3.88.18 · 4 cases
