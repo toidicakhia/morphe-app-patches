@@ -790,6 +790,9 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.READ_RECEIPTS, "ic_eye", true,
                 LocketStrings.t("locket.read_receipts"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "chat read receipt seen delivered status direct message", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.CHAT_DRAFTS, "ic_text", true,
+                LocketStrings.t("locket.chat_drafts"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat draft unsent text persist restore conversation", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);

@@ -36,6 +36,7 @@ import me.toidicakhia.patches.gnav.watch.gnavUnlockMiFitnessPatch
 import me.toidicakhia.patches.httpmock.httpMockPayloadWorkspacePatch
 import me.toidicakhia.patches.locket.camera.*
 import me.toidicakhia.patches.locket.chat.locketChatDeleteForMePatch
+import me.toidicakhia.patches.locket.chat.locketChatDraftsPatch
 import me.toidicakhia.patches.locket.chat.locketChatPreviewPatch
 import me.toidicakhia.patches.locket.chat.locketChatReceiptsPatch
 import me.toidicakhia.patches.locket.chat.locketGroupUnsendPatch
@@ -149,6 +150,7 @@ class PatchDependenciesTest {
         assertTrue(locketExtraMenuPatch in locketGroupUnsendPatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketChatDeleteForMePatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketChatReceiptsPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatDraftsPatch.dependencies)
 
         assertTrue(locketSettingsInitPatch in locketCacheCleanerPatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketCacheCleanerPatch.dependencies)
