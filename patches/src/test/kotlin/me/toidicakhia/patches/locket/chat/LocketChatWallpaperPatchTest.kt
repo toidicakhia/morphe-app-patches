@@ -18,6 +18,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 
 class LocketChatWallpaperPatchTest {
     @Test
@@ -95,6 +98,82 @@ class LocketChatWallpaperPatchTest {
         """.trimIndent())
 
         assertFailsWith<PatchException> { method.hookConversationSheetWallpaper() }
+    }
+
+    @Test
+    fun `binds the per-chat wallpaper button before the conversation state read`() {
+        val method = method(12, emptyList(), """
+            if-eqz v4, :skip
+            iget-object v4, v4, Ltf4;->h:Lzhc;
+            :skip
+            return-void
+        """.trimIndent())
+
+        method.bindChatWallpaper("Ltf4;->h:Lzhc;", viewModel = 4, composer = 10)
+
+        val body = method.instructions.toList()
+        val state = body.indexOfFirst {
+            it.opcode == Opcode.IGET_OBJECT &&
+                (it as ReferenceInstruction).reference.toString() == "Ltf4;->h:Lzhc;"
+        }
+        val bind = body[state - 1]
+        assertEquals(Opcode.INVOKE_STATIC, bind.opcode)
+        assertEquals(
+            "Lme/toidicakhia/extension/locket/chat/LocketChatWallpaper;->bind(Ljava/lang/Object;Ljava/lang/Object;)V",
+            (bind as ReferenceInstruction).reference.toString(),
+        )
+        val registers = bind as FiveRegisterInstruction
+        assertEquals(2, registers.registerCount)
+        assertEquals(4, registers.registerC)
+        assertEquals(10, registers.registerD)
+    }
+
+    @Test
+    fun `binds after chat export and search hooks already inserted at the same read`() {
+        val method = method(12, emptyList(), """
+            if-eqz v2, :skip
+            invoke-static {v2, v7}, Lme/toidicakhia/extension/locket/chat/LocketChatExport;->bind(Ljava/lang/Object;Ljava/lang/Object;)V
+            invoke-static {v2, v7}, Lme/toidicakhia/extension/locket/chat/LocketChatSearch;->bind(Ljava/lang/Object;Ljava/lang/Object;)V
+            iget-object v1, v2, Ld87;->p:Lzhc;
+            :skip
+            return-void
+        """.trimIndent())
+
+        method.bindChatWallpaper("Ld87;->p:Lzhc;", viewModel = 2, composer = 7)
+
+        val body = method.instructions.toList()
+        val state = body.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
+        assertEquals(
+            "Lme/toidicakhia/extension/locket/chat/LocketChatWallpaper;->bind(Ljava/lang/Object;Ljava/lang/Object;)V",
+            (body[state - 1] as ReferenceInstruction).reference.toString(),
+        )
+        assertEquals(
+            "Lme/toidicakhia/extension/locket/chat/LocketChatSearch;->bind(Ljava/lang/Object;Ljava/lang/Object;)V",
+            (body[state - 2] as ReferenceInstruction).reference.toString(),
+        )
+        assertEquals(
+            "Lme/toidicakhia/extension/locket/chat/LocketChatExport;->bind(Ljava/lang/Object;Ljava/lang/Object;)V",
+            (body[state - 3] as ReferenceInstruction).reference.toString(),
+        )
+    }
+
+    @Test
+    fun `rejects an unexpected conversation composition`() {
+        val method = method(12, emptyList(), """
+            iget-object v4, v6, Ltf4;->h:Lzhc;
+            return-void
+        """.trimIndent())
+
+        assertFailsWith<PatchException> {
+            method.bindChatWallpaper("Ltf4;->h:Lzhc;", viewModel = 4, composer = 10)
+        }
+    }
+
+    @Test
+    fun `patch is opt in and depends on the Locket Extra menu`() {
+        assertEquals("Chat Wallpaper Background", locketChatWallpaperPatch.name)
+        assertFalse(locketChatWallpaperPatch.default)
+        assertTrue(locketExtraMenuPatch in locketChatWallpaperPatch.dependencies)
     }
 
     private fun method(registers: Int, parameters: List<String>, smali: String): MutableMethod {

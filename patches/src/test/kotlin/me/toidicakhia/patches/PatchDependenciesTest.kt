@@ -41,6 +41,7 @@ import me.toidicakhia.patches.locket.chat.locketChatPreviewPatch
 import me.toidicakhia.patches.locket.chat.locketChatMutePatch
 import me.toidicakhia.patches.locket.chat.locketChatQuickReactionsPatch
 import me.toidicakhia.patches.locket.chat.locketChatSearchPatch
+import me.toidicakhia.patches.locket.chat.locketChatWallpaperPatch
 import me.toidicakhia.patches.locket.chat.locketChatReceiptsPatch
 import me.toidicakhia.patches.locket.chat.locketGroupUnsendPatch
 import me.toidicakhia.patches.locket.debug.locketCacheCleanerPatch
@@ -158,6 +159,7 @@ class PatchDependenciesTest {
         assertTrue(locketExtraMenuPatch in locketChatMutePatch.dependencies)
         assertTrue(locketChatPreviewPatch in locketChatMutePatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketChatSearchPatch.dependencies)
+        assertTrue(locketExtraMenuPatch in locketChatWallpaperPatch.dependencies)
 
         assertTrue(locketSettingsInitPatch in locketCacheCleanerPatch.dependencies)
         assertTrue(locketExtraMenuPatch in locketCacheCleanerPatch.dependencies)

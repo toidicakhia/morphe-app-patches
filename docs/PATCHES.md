@@ -202,7 +202,7 @@
 | **Chat Bubble Custom Colors** | Set separate colors for sent and received text bubbles in Locket Extra. Each color can be returned to the stock style. |
 | **Chat Export to TXT / JSON** | Save full direct and group chat logs to a TXT or JSON file. Open a conversation and tap the export button to load older messages and choose where to save. |
 | **Chat long-press preview** | Hold on a conversation in the Chat list to read its latest message in a popup without opening the chat or marking it as seen. |
-| **Chat Wallpaper Background** | Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra. |
+| **Chat Wallpaper Background** | Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra, and override it for a single chat from the chat screen. |
 | **Clamp camera zoom to hardware range** | Clamps every camera zoom request to the active lens's reported minimum and maximum so an out-of-range level cannot freeze the preview. |
 | **Clone app** | Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.<br><sub>Options: Package name, App name</sub> |
 | **Compact camera layout for cover screens** | Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged. |

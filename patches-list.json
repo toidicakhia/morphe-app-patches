@@ -2510,7 +2510,7 @@
     },
     {
       "name": "Chat Wallpaper Background",
-      "description": "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra.",
+      "description": "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra, and override it for a single chat from the chat screen.",
       "default": false,
       "category": "Chat",
       "compatiblePackages": [

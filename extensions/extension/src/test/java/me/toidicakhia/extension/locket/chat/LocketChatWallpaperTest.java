@@ -2,9 +2,11 @@ package me.toidicakhia.extension.locket.chat;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -85,5 +87,69 @@ class LocketChatWallpaperTest {
     void centerCropCoversPortraitAndLandscapeMessageLists() {
         assertEquals(3f, LocketChatWallpaper.coverScale(100, 300, 200, 100));
         assertEquals(3f, LocketChatWallpaper.coverScale(300, 100, 100, 200));
+    }
+
+    public static final class FakeDirectVm {
+        public String d = "peer-1";
+        public String e = "conv-1";
+    }
+
+    public static final class FakeGroupVm {
+        public String b = "group-1";
+    }
+
+    @Test
+    void perChatKeysComeFromTheOpenConversationViewModel() {
+        LocketChatWallpaper.captureDirect(new FakeDirectVm());
+        assertEquals("p:peer-1", LocketChatWallpaper.activeChatKeyForTest());
+
+        FakeDirectVm convOnly = new FakeDirectVm();
+        convOnly.d = null;
+        LocketChatWallpaper.captureDirect(convOnly);
+        assertEquals("d:conv-1", LocketChatWallpaper.activeChatKeyForTest());
+
+        LocketChatWallpaper.captureGroup(new FakeGroupVm());
+        assertEquals("g:group-1", LocketChatWallpaper.activeChatKeyForTest());
+
+        LocketChatWallpaper.captureGroup(new Object());
+        assertNull(LocketChatWallpaper.activeChatKeyForTest());
+        LocketChatWallpaper.setActiveChatKeyForTest(null);
+    }
+
+    @Test
+    void perChatOverrideWinsOverGlobalWallpaperAndCanBeCleared() throws Exception {
+        var preferences = new InMemorySharedPreferences();
+        ReflectField cache = Reflect.declaredField(LocketPreferences.class, "cachedPreferences");
+        Object previous = cache.get(null);
+        String featureId = LocketChatWallpaper.FEATURE.featureId();
+        boolean wasApplied = LocketChatWallpaper.FEATURE.isApplied();
+        cache.set(null, preferences);
+        try {
+            LocketSettings.unmarkApplied(featureId);
+            LocketChatWallpaper.writeChatMode(preferences, "p:peer-1", Mode.AMOLED);
+            assertEquals(Mode.AMOLED, LocketChatWallpaper.savedChatMode("p:peer-1"));
+            assertEquals(Mode.STOCK, LocketChatWallpaper.modeFor("p:peer-1"));
+
+            LocketChatWallpaper.markApplied();
+            preferences.edit().putInt("locket_extra_chat_wallpaper_mode", 1).apply();
+            assertEquals(Mode.CUSTOM_IMAGE, LocketChatWallpaper.modeFor("p:other"));
+            assertEquals(Mode.AMOLED, LocketChatWallpaper.modeFor("p:peer-1"));
+            assertTrue(LocketChatWallpaper.hasChatOverride("p:peer-1"));
+            assertFalse(LocketChatWallpaper.hasChatOverride("p:other"));
+
+            // Overriding back to Stock works while the global mode is not Stock.
+            LocketChatWallpaper.writeChatMode(preferences, "p:peer-1", Mode.STOCK);
+            assertEquals(Mode.STOCK, LocketChatWallpaper.modeFor("p:peer-1"));
+
+            LocketChatWallpaper.writeChatMode(preferences, "p:peer-1", null);
+            assertNull(LocketChatWallpaper.savedChatMode("p:peer-1"));
+            assertEquals(Mode.CUSTOM_IMAGE, LocketChatWallpaper.modeFor("p:peer-1"));
+
+            LocketSettings.PAUSED.set(preferences, true);
+            assertEquals(Mode.STOCK, LocketChatWallpaper.modeFor("p:peer-1"));
+        } finally {
+            if (!wasApplied) LocketSettings.unmarkApplied(featureId);
+            cache.set(null, previous);
+        }
     }
 }
