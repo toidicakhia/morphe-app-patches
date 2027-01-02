@@ -793,6 +793,9 @@ final class LocketExtraMediaSections {
         self.search.addFeatureToggle(host, card, LocketSettings.CHAT_DRAFTS, "ic_text", true,
                 LocketStrings.t("locket.chat_drafts"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
                 "chat draft unsent text persist restore conversation", enabled -> LocketComposeBridge.notifySettingsChanged());
+        self.search.addFeatureToggle(host, card, LocketSettings.QUICK_REACTIONS_5, "ic_heart", true,
+                LocketStrings.t("locket.quick_reactions_5"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "chat quick reaction emoji row five limit", enabled -> LocketComposeBridge.notifySettingsChanged());
 
         if (LocketChatBubbleColors.FEATURE.isApplied()) {
             addChatBubbleColorRow(host, card, true);

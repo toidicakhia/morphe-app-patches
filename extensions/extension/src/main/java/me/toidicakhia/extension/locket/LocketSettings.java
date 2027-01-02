@@ -405,6 +405,11 @@ public final class LocketSettings {
             .desc(
                     "Keeps unsent text per conversation and restores it when you reopen the chat. A Locket Extra switch controls it. Applies immediately.",
                     "locket.chat_drafts_note");
+    public static final FeatureBoolSetting QUICK_REACTIONS_5 = new FeatureBoolSetting("locket_extra_quick_reactions_5", true,
+                    LocketPreferences.PROVIDER, "quickReactions5")
+            .desc(
+                    "Shows up to five emojis in the chat composer quick-reaction row instead of three. A Locket Extra switch controls it. Applies immediately.",
+                    "locket.quick_reactions_5_note");
     public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
                     "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
             .desc("Records the file size and dimensions of photo moment uploads for this session.",
@@ -1384,6 +1389,10 @@ public final class LocketSettings {
 
     public static void markChatDraftsPatchApplied() {
         markApplied("chatDrafts");
+    }
+
+    public static void markQuickReactions5PatchApplied() {
+        markApplied("quickReactions5");
     }
 
     public static void markGhostChatPatchApplied() {
