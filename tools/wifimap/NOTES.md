@@ -266,3 +266,48 @@ manual loader:
   fix the patched armv7 APK installs and reaches the WiFi Map onboarding
   screen (`MainActivity` displayed, no crash in logcat) on the real
   device.
+
+## Google Maps SDK authorization on re-signed builds (known limitation)
+
+The map screen on 8.6.83 uses the Google Maps SDK for Android
+(`com.google.android.gms.maps.MapView`, `kh0.c`/`kh0.e`; `kh0.f` calls
+`MapsInitializer.initialize`) for the "Google maps" map mode; the app also
+ships a GLOBMAP/GLMap vector engine (`libglmap.so`, `globus.glmap.GLMapView`,
+`gh0.g`) for its other map modes. The Google Maps SDK needs an API token
+issued by Google Play services, which the app requests from GMS's
+`com.google.android.gms.maps.auth.ApiTokenService`
+(`ApiTokenChimeraService`). GMS reads the calling app's signing certificate
+**in the GMS process** (`cmuz.a` → `azqn.k` →
+`PackageManager.getPackageInfo(pkg, GET_SIGNING_CERTIFICATES)`), sends it with
+the manifest's `com.google.android.geo.API_KEY`
+(`AIzaSyBhe5w4ATTBB-IJDZwhYDBx_q_UX4jyx24`, also in
+`res/values/strings.xml` and the `place_search` remote-config default) to
+Google, and returns the API token or an error code. Google validates the
+key/certificate pair server-side.
+
+- Patched/re-signed build (Morphe key, cert SHA-1
+  `61:C3:37:DD:C1:29:36:6B:73:FD:31:9A:9A:79:92:D3:08:8C:73:61`): the app
+  logs `Google Android Maps SDK: Authorization failure. … API Key:
+  AIzaSyBhe5w4ATTBB-IJDZwhYDBx_q_UX4jyx24 … Android Application
+  (<cert_fingerprint>;<package_name>): D4:98:F7:18:8B:BE:00:99:36:8C:FA:47:E6:8B:C6:EA:F3:BE:6B:6F;io.wifimap.wifimap`
+  and GMS logs `Google Maps Android API … Error requesting API token.
+  StatusCode=INVALID_ARGUMENT`. The map stays blank (dark grey) with no error
+  dialog; tiles and markers are never rendered.
+- An in-app certificate spoof (e.g. `SignatureSpoof`, rewriting
+  `PackageInfo.signatures`/`SigningInfo` in the app process) does **not** help:
+  the certificate that matters is the one GMS reads in its own process.
+- Stock 8.6.83, same device, same GMS (`PrebuiltGmsCore` 25.26.35, maps
+  renderer 264320701): the map renders normally ("93 WiFi lân cận", tiles and
+  markers), and neither log line appears. The device has working internet
+  (tiles resolve and the stock app renders them), so this is not a network or
+  GLMap renderer issue.
+- Consequence: a patched 8.6.83 build can only show the Google map if it is
+  given a Google Maps API key that accepts the re-signed certificate (e.g. a
+  key without Android-app restrictions, or one restricted to
+  `io.wifimap.wifimap` + the re-signed SHA-1). No such key is available to
+  the patch bundle, so the Google map stays blank on re-signed builds; this
+  is tracked as `WIFIMAP-MAPS-001` in `docs/PATCH_QA_BUGS.md`. Everything
+  else (startup, onboarding, account, Wi-Fi lists, app features) works.
+- Investigated fix that is not shipped: a `mapsApiKey` patch option replacing
+  the key in the manifest/remote config. It needs a valid key to be useful and
+  could not be validated; none was embedded in the bundle.

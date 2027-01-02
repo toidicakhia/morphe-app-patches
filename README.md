@@ -105,6 +105,10 @@ Chess DNA 1.0.21 is a Flutter shell that loads the remote `https://chessdna.app`
 
 Flutter apps in this bundle (Azota Student, TDTU Student, Chess DNA) use Dart's own BoringSSL trust store, which reads the system CA store (`/system/etc/security/cacerts`) and ignores the Android network security config. A `network_security_config` patch can therefore only cover native Java/WebView traffic in those apps, not Dart HTTP. HTTP Sniffer already ships a config that trusts user CAs, and Universal Copy removes INTERNET permission by default.
 
+### WiFi Map — Google map blank on re-signed builds
+
+WiFi Map 8.6.83 draws its default map with the Google Maps SDK. Google Play services requests an API token for the app by reading the APK's signing certificate **in the GMS process**, and Google checks that certificate against the app's embedded Maps API key. Re-signed/repackaged builds carry the patcher's certificate instead of WiFi Map's, so Google rejects the pair: the app logs `Google Android Maps SDK: Authorization failure`, GMS logs `Error requesting API token. StatusCode=INVALID_ARGUMENT`, and the map screen stays blank (dark grey) even though the rest of the app — startup, onboarding, account, Wi-Fi lists and settings — works. Spoofing the certificate inside the app does not help because GMS reads the real one. The stock app renders the map normally on the same device. A patched build shows the map only with a Google Maps API key that accepts the re-signed certificate; the bundle has no such key. See `WIFIMAP-MAPS-001` in [PATCH_QA_BUGS.md](docs/PATCH_QA_BUGS.md) and [tools/wifimap/NOTES.md](tools/wifimap/NOTES.md).
+
 ## Build from Source
 
 Requires **JDK 21**, **Android SDK 36** (`ANDROID_HOME` or `sdk.dir` in `local.properties`), and GitHub credentials with `read:packages` for the Morphe GitHub Packages registry.
