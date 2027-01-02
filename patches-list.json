@@ -13612,7 +13612,7 @@
     },
     {
       "name": "Search rules",
-      "description": "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box is a full-width single-line bar above the rule lists, inset like the section headers, with no floating label so the placeholder stays centered.",
+      "description": "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement. The search box is a full-width single-line bar directly below the Custom rules header, inset like the section headers, with no floating label so the placeholder stays centered.",
       "default": true,
       "category": null,
       "compatiblePackages": [

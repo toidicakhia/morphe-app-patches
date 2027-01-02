@@ -144,28 +144,26 @@ private fun insertRuleSearchUi() {
         """,
     )
 
-    // Full-width search bar rendered above the "Pre-made rules" header. Called
-    // from ew5.I() with the list's base modifier and composer. Padding matches
-    // the section header inset (16dp) and leaves breathing room above/below;
-    // the placeholder stays vertically centered because there is no floating
-    // label.
+    // Full-width search bar rendered directly below the "Custom rules" header
+    // row, inside the same LazyColumn item (which carries a stable key, so
+    // typing never recreates the field). Inset 16dp like the header text.
     helperClass.addSyntheticStaticMethod(
-        name = "t2sTopSearch",
-        parameterTypes = listOf("Ll/jg3;", "Ll/fn0;"),
+        name = "t2sSearchBelowCustom",
+        parameterTypes = listOf("Ll/fn0;"),
         returnType = "V",
         registerCount = 8,
         body = """
-            move-object v0, p0
+            sget-object v0, Ll/b25;->a:Ll/zt1;
             const/high16 v1, 0x41800000
-            const/high16 v2, 0x41400000
+            const/4 v2, 0x0
             const/high16 v3, 0x41800000
-            const/high16 v4, 0x40800000
+            const/high16 v4, 0x41400000
             const/4 v5, 0x0
             invoke-static/range {v0 .. v5}, Ll/fb;->H(Ll/jg3;FFFFI)Ll/jg3;
             move-result-object v1
-            invoke-static {p1}, Ll/ta;->t2sObserveQuery(Ll/fn0;)Ll/dj3;
+            invoke-static {p0}, Ll/ta;->t2sObserveQuery(Ll/fn0;)Ll/dj3;
             move-result-object v0
-            invoke-static {v0, v1, p1}, Ll/ta;->t2sSearchField(Ll/h95;Ll/jg3;Ll/fn0;)V
+            invoke-static {v0, v1, p0}, Ll/ta;->t2sSearchField(Ll/h95;Ll/jg3;Ll/fn0;)V
             return-void
         """.trimIndent(),
     )
@@ -272,17 +270,18 @@ private fun patchRuleScreen() {
     )
     mutableClassDefBy(RULE_EMPTY_LAMBDA).addPublicInstanceField(QUERY_STATE_FIELD, "Ll/h95;")
 
-    // ew5.I(): place the full-width search bar above the "Pre-made rules"
-    // section header, as the first thing in the LazyColumn. The stock
-    // "Custom rules" header row keeps only its title and 3-dot overflow menu.
-    val premadeHeaderMethod = T2sPremadeHeaderLambdaFingerprint.matchSingle().method
-    val premadeHeaderCall = premadeHeaderMethod.requireInstructionIndex("pre-made header render") { _, instruction ->
+    // iw5.I(): render the full-width search bar directly below the "Custom
+    // rules" header row. The header item carries the stable LazyColumn key, so
+    // the field keeps focus while typing filters the rule lists. The stock
+    // header row stays title + 3-dot overflow menu.
+    val customHeaderMethod = T2sCustomHeaderLambdaFingerprint.matchSingle().method
+    val customHeaderRender = customHeaderMethod.requireInstructionIndex("custom header render") { _, instruction ->
         val ref = instruction.reference as? MethodReference
         ref != null && ref.definingClass == RULE_UI_HELPERS && ref.name == "d"
     }
-    premadeHeaderMethod.addInstructions(
-        premadeHeaderCall,
-        "invoke-static {v1, v3}, Ll/ta;->t2sTopSearch(Ll/jg3;Ll/fn0;)V",
+    customHeaderMethod.addInstructions(
+        customHeaderRender + 1,
+        "invoke-static {v3}, Ll/ta;->t2sSearchBelowCustom(Ll/fn0;)V",
     )
 }
 
@@ -371,8 +370,8 @@ private fun patchCustomRowDivider() {
 val t2sSearchRulesPatch = patch(
     name = "Search rules",
     description = "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, " +
-        "match text or replacement. The search box is a full-width single-line bar above the rule lists, " +
-        "inset like the section headers, with no floating label so the placeholder stays centered.",
+        "match text or replacement. The search box is a full-width single-line bar directly below the Custom rules " +
+        "header, inset like the section headers, with no floating label so the placeholder stays centered.",
     default = true,
 ) {
     compatibleWith(T2S_COMPATIBILITY)

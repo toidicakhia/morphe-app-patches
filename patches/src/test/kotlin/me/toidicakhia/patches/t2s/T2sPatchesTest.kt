@@ -109,14 +109,14 @@ class T2sPatchesTest {
     }
 
     @Test
-    fun `search bar sits above the lists and custom header keeps a stable key`() {
+    fun `search bar sits below the Custom rules header and keeps a stable key`() {
         val source = File(
             "src/main/kotlin/me/toidicakhia/patches/t2s/T2sSearchRulesPatch.kt",
         ).readText()
         assertTrue(
-            source.contains("name = \"t2sTopSearch\"") &&
-                source.contains("invoke-static {v1, v3}, Ll/ta;->t2sTopSearch(Ll/jg3;Ll/fn0;)V"),
-            "Expected the search bar to render above the Pre-made rules header",
+            source.contains("name = \"t2sSearchBelowCustom\"") &&
+                source.contains("invoke-static {v3}, Ll/ta;->t2sSearchBelowCustom(Ll/fn0;)V"),
+            "Expected the search bar to render below the Custom rules header",
         )
         assertTrue(
             source.contains("CUSTOM_HEADER_KEY = \"t2s_custom_rules_header\"") &&

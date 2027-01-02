@@ -318,12 +318,12 @@ internal object T2sRuleListFingerprint : Fingerprint(
 )
 
 /**
- * Pre-made rules section header item lambda (Ll/ew5;->I(Object,Object,Object)Object):
- * renders the "Pre-made rules" section header (`Ll/ta;->d`); patched to render
- * the search bar above it.
+ * Custom rules section header item lambda (Ll/iw5;->I(Object,Object,Object)Object):
+ * renders the "Custom rules" header row (`Ll/ta;->d`, title + 3-dot menu);
+ * patched to render the search bar directly below it.
  */
-internal object T2sPremadeHeaderLambdaFingerprint : Fingerprint(
-    definingClass = "Ll/ew5;",
+internal object T2sCustomHeaderLambdaFingerprint : Fingerprint(
+    definingClass = "Ll/iw5;",
     name = "I",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
