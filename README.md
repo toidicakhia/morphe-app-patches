@@ -2,13 +2,13 @@
 
 # toidicakhia's Morphe Patches
 
-**A curated collection of 435 Android app patches across 28 apps, built for [Morphe](https://morphe.software).**
+**A curated collection of 436 Android app patches across 28 apps, built for [Morphe](https://morphe.software).**
 
 [English](README.md) · [Tiếng Việt](docs/README.vi.md)
 
 <p> <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches"> <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="185" height="48"> </a> </p>
 
-<p> <img src="https://img.shields.io/badge/Patches-435-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
+<p> <img src="https://img.shields.io/badge/Patches-436-6366f1?style=for-the-badge" alt="Total Patches"> <img src="https://img.shields.io/badge/Apps-28-0ea5e9?style=for-the-badge" alt="Supported Apps"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=for-the-badge" alt="License GPL-3.0"></a> <a href="https://github.com/toidicakhia/morphe-app-patches/issues"><img src="https://img.shields.io/github/issues/toidicakhia/morphe-app-patches?style=for-the-badge&color=f59e0b" alt="GitHub Issues"></a> <a href="https://discord.gg/gRhemP3fE4"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a> </p>
 
 <p> <a href="https://ko-fi.com/toidicakhia"> <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"> </a> </p>
 
@@ -21,13 +21,13 @@
 
 ## What's Inside
 
-This bundle has **435 patches** for **28 apps**. Only the **exact versions** below are supported; newer releases usually need updated fingerprints.
+This bundle has **436 patches** for **28 apps**. Only the **exact versions** below are supported; newer releases usually need updated fingerprints.
 
 | # | App | Patches | Supported Version | Package ID |
 | ---: | --- | :---: | :---: | --- |
 | 1 | **[1.1.1.1](docs/PATCHES.md#1111-comcloudflareonedotonedotonedotone)** | `17` | `6.38.12` | [`com.cloudflare.onedotonedotonedotone`](https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone) |
 | 2 | **[Azota Student](docs/PATCHES.md#azota-student-aztazt)** | `6` | `9.7.3`, `9.7.2` | [`azt.azt`](https://play.google.com/store/apps/details?id=azt.azt) |
-| 3 | **[Chess DNA](docs/PATCHES.md#chess-dna-combase69a04516fd2be6e9fdd5fbdeapp)** | `4` | `1.0.21` | [`com.base69a04516fd2be6e9fdd5fbde.app`](https://play.google.com/store/apps/details?id=com.base69a04516fd2be6e9fdd5fbde.app) |
+| 3 | **[Chess DNA](docs/PATCHES.md#chess-dna-combase69a04516fd2be6e9fdd5fbdeapp)** | `5` | `1.0.21` | [`com.base69a04516fd2be6e9fdd5fbde.app`](https://play.google.com/store/apps/details?id=com.base69a04516fd2be6e9fdd5fbde.app) |
 | 4 | **[Claude](docs/PATCHES.md#claude-comanthropicclaude)** | `13` | `1.261231.19` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 5 | **[EZVIZ](docs/PATCHES.md#ezviz-comezviz)** | `11` | `7.6.13.1224`, `7.6.12.1208`, `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 6 | **[G Navigation](docs/PATCHES.md#g-navigation-comgnavigationmobile)** | `14` | `3.3` | [`com.gnavigation.mobile`](https://play.google.com/store/apps/details?id=com.gnavigation.mobile) |
@@ -99,7 +99,7 @@ Zalo 26.12.02.r1 keeps its API sockets in `libznetwork.so`/`libcurl.so` with a b
 
 ### Chess DNA — remote web app and telemetry
 
-Chess DNA 1.0.21 is a Flutter shell that loads the remote `https://chessdna.app` web app in a WebView; accounts, Pro entitlements, game analysis and web telemetry live on the server. The bundle's core patches only cover the native shell: bypass the PairIP license check, disable Firebase Analytics (FCM/OneSignal push is kept), remove ad-ID permissions, and optionally trust user certificates for WebView/Java HTTPS. The web app's own analytics (PostHog, Contentsquare and Google Ads pixels) still load from the remote site and are not blocked by these patches. Verified on an emulator through onboarding and guest home; signed-in flows such as game import, Pro features and purchases still need a test account.
+Chess DNA 1.0.21 is a Flutter shell that loads the remote `https://chessdna.app` web app in a WebView; accounts, Pro entitlements, game analysis and web telemetry live on the server. The bundle's core patches only cover the native shell: bypass the PairIP license check, disable Firebase Analytics (FCM/OneSignal push is kept), remove ad-ID permissions, and optionally trust user certificates for WebView/Java HTTPS. An optional **MicroG-RE support** patch redirects Google Play Services, Firebase Cloud Messaging and OneSignal push registration to MicroG so push keeps working on de-Googled or re-signed builds; account sign-in runs on the web app in the system browser and does not use native Google Sign-In or AndroidX Credential Manager. The web app's own analytics (PostHog, Contentsquare and Google Ads pixels) still load from the remote site and are not blocked by these patches. Verified on an emulator through onboarding and guest home; signed-in flows such as game import, Pro features and purchases still need a test account.
 
 ### TLS inspection — Flutter apps
 

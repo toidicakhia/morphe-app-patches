@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **436 patches** across **28 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.6** (`dev`) · **437 patches** across **28 apps** · back to [README](../README.md)
 
 ---
 
@@ -59,6 +59,7 @@
 |---|---|
 | **Bypass PairIP** | Bypasses the PairIP license check and the Play licensing error dialog so re-signed builds start without Google Play signature or installer checks. |
 | **Disable analytics / telemetry** | Disables Firebase Analytics and Google Analytics collection, removes the AppMeasurement upload services and drops queued Firebase Analytics tasks while keeping Firebase Messaging (FCM) and OneSignal push notifications. |
+| **MicroG-RE support** | Redirects Google Play Services, Firebase Cloud Messaging and OneSignal push registration to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so push works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ad ID permissions** | Removes advertising ID, ad-services and Play install-referrer permissions. |
 | **Trust user certificates** | Trusts user-installed certificates for WebView and Java HTTPS traffic so HTTPS can be inspected. |
 
