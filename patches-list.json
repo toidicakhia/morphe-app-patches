@@ -313,15 +313,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -543,7 +568,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -551,12 +576,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -656,7 +681,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -664,12 +689,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1457,7 +1482,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -1465,12 +1490,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1533,15 +1558,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1601,15 +1651,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1942,7 +2017,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -1950,12 +2025,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4104,15 +4179,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4410,15 +4510,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4561,7 +4686,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -4569,12 +4694,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5174,7 +5299,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5182,12 +5307,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5471,7 +5596,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5479,12 +5604,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5698,7 +5823,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5706,12 +5831,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5800,7 +5925,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -5808,12 +5933,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -6131,15 +6256,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -6586,15 +6736,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -6863,15 +7038,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -7634,7 +7834,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -7642,12 +7842,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -7722,15 +7922,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -8156,7 +8381,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -8164,12 +8389,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -8788,7 +9013,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -8796,12 +9021,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -10027,15 +10252,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -10441,7 +10691,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -10449,12 +10699,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12403,7 +12653,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -12411,12 +12661,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -12919,7 +13169,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -12927,12 +13177,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13318,7 +13568,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -13326,12 +13576,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13428,7 +13678,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -13436,12 +13686,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -13479,40 +13729,6 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Skip region check",
-      "description": "Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.halo.wifikey.wifilocating",
-          "name": "WiFi Master",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#30A0FC",
-          "signatures": [
-            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.6.9",
-              "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
-              },
-              "isExperimental": false,
-              "minSdk": 23,
               "description": null
             }
           ]
@@ -13628,15 +13844,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -13928,7 +14169,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -13936,12 +14177,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -14004,7 +14245,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -14012,12 +14253,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -14072,7 +14313,7 @@
           "packageName": "com.halo.wifikey.wifilocating",
           "name": "WiFi Master",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#30A0FC",
           "signatures": [
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
@@ -14080,12 +14321,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.6.9",
+              "version": "5.6.11",
               "versionCodes": {
-                "ARM64_V8A": 2612191,
-                "ARMEABI_V7A": 2612191,
-                "X86_64": 2612191,
-                "X86": 2612191
+                "ARM64_V8A": 2612311,
+                "ARMEABI_V7A": 2612311,
+                "X86_64": 2612311,
+                "X86": 2612311
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -14608,15 +14849,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -16551,15 +16817,40 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261230.19",
+              "version": "1.261231.19",
               "versionCodes": {
-                "ARM64_V8A": 26123019,
-                "ARMEABI_V7A": 26123019,
-                "X86_64": 26123019,
-                "X86": 26123019
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#D97757",
+          "signatures": [
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.261231.19",
+              "versionCodes": {
+                "ARM64_V8A": 26123119,
+                "ARMEABI_V7A": 26123119,
+                "X86_64": 26123119,
+                "X86": 26123119
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

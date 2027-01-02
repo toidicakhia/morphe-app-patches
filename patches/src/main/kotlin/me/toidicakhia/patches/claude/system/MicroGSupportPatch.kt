@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.CLAUDE_XAPK_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
 import me.toidicakhia.patches.util.localRegisterCountOrNull
 
@@ -387,7 +388,7 @@ val claudeMicroGSupportPatch = patch(
         "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
-    compatibleWith(CLAUDE_COMPATIBILITY)
+    compatibleWith(CLAUDE_COMPATIBILITY, CLAUDE_XAPK_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = CLAUDE_ORIGINAL_CERT_SHA1,

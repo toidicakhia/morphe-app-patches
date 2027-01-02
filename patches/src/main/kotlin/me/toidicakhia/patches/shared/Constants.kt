@@ -333,23 +333,24 @@ object Constants {
         ),
     )
 
-    // WiFi Master 5.6.9 (version code 2612191), distributed as an APKM
-    // bundle with a base APK plus arm64-v8a/armeabi-v7a, density and locale
-    // splits (Android 6.0+). All fingerprints were verified against this
-    // exact build (base APK SHA-256
-    // 8d5b31f8c4ec3eb47c92ebfae97af3f1c13cb2f050e40697967c108639cca921).
+    // WiFi Master 5.6.11 (version code 2612311), distributed as an XAPK from
+    // APKPure with a base APK plus arm64-v8a, density and locale splits
+    // (Android 6.0+). All fingerprints were verified against this exact build
+    // (base APK SHA-256
+    // c8a678586fb09e00992fed4679c3e1a70db8f331878e41d27d3ae41efe61b183; XAPK
+    // SHA-256 16ac33906ebe51069226166256086c94b7f094fd97427dd3ceced57b75b54664).
     val WIFIMASTER_COMPATIBILITY = Compatibility(
         name = "WiFi Master",
         packageName = "com.halo.wifikey.wifilocating",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x30A0FC,
         signatures = setOf(
             "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af",
         ),
         targets = listOf(
             AppTarget(
-                version = "5.6.9",
-                versionCode = 2612191,
+                version = "5.6.11",
+                versionCode = 2612311,
                 minSdk = 23,
             ),
         ),
@@ -416,11 +417,14 @@ object Constants {
         ),
     )
 
-    // Claude 1.261230.19 (version code 26123019), distributed as an APKCube
-    // APKS split bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 10+). All fingerprints were verified against this exact build
-    // (base APK SHA-256
-    // 54419b0078504e9f5d4d8c2458b63242261768a965bb3f3b179541c1d7f3ce22).
+    // Claude 1.261231.19 (version code 26123119), distributed as an APKS
+    // split bundle (APKCube) and as an XAPK (APKPure), each with a base APK
+    // plus arm64-v8a and density splits (Android 8.0+). The APKPure XAPK and
+    // Play split base APKs carry byte-identical DEX files; all fingerprints
+    // were verified against them (APKPure XAPK base APK SHA-256
+    // 9c84fe2cc5fd123e11c3dc4ca334e49521b1c56119ca12b8af7fce4b9a9c0f11,
+    // Play base APK SHA-256
+    // 589d3e449f478164d5c0470e08d97df4e6260974fdc4d0c3962e5cc83fabed1b).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -432,9 +436,29 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261230.19",
-                versionCode = 26123019,
-                minSdk = 29,
+                version = "1.261231.19",
+                versionCode = 26123119,
+                minSdk = 26,
+            ),
+        ),
+    )
+
+    // Same 1.261231.19 build distributed as an APKPure XAPK. The DEX files
+    // are byte-identical to the APKS/Play builds above, so it shares every
+    // fingerprint and the signature hash.
+    val CLAUDE_XAPK_COMPATIBILITY = Compatibility(
+        name = "Claude",
+        packageName = "com.anthropic.claude",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xD97757,
+        signatures = setOf(
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.261231.19",
+                versionCode = 26123119,
+                minSdk = 26,
             ),
         ),
     )

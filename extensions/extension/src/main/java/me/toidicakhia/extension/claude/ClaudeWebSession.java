@@ -47,7 +47,7 @@ import java.util.TimeZone;
  * very same {@code sessionKey} cookie for its API calls, so copying the web
  * cookie into the app's cookie store signs the app in.</p>
  *
- * <p>The layout written here mirrors the stock app (1.261230.19):
+ * <p>The layout written here mirrors the stock app (1.261231.19):
  * <ul>
  *   <li>{@code app_prefs}: {@code app_last_account_id} plus the account id in
  *       {@code app_known_account_ids};</li>
